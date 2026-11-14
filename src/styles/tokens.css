@@ -69,6 +69,11 @@
   --info-soft: #eff6ff;
   --info-ink: #1d4ed8;
 
+  --warning: #b45309;
+  --warning-soft: #fffbeb;
+  --warning-ink: #92400e;
+  --warning-line: #fde68a;
+
   /* ---------- data colours: priority ----------
    * Not UI chrome. These encode a value, so they get a full ramp per key
    * instead of borrowing the neutral scale. Naming is `<key>-<role>`:
@@ -253,6 +258,39 @@
   --n-slate-100: 241 245 249;
   --n-slate-700: 51 65 85;
 
+  --n-blue-50: 239 246 255;
+  --n-blue-100: 219 234 254;
+  --n-blue-200: 191 219 254;
+  --n-blue-500: 59 130 246;
+  --n-blue-600: 37 99 235;
+  --n-blue-700: 29 78 216;
+  --n-blue-800: 30 64 175;
+  --n-blue-900: 30 58 138;
+
+  --n-emerald-50: 236 253 245;
+  --n-emerald-100: 209 250 229;
+  --n-emerald-500: 16 185 129;
+  --n-emerald-600: 5 150 105;
+  --n-emerald-700: 4 120 87;
+  --n-emerald-800: 6 95 70;
+  --n-emerald-900: 6 78 59;
+
+  --n-red-50: 254 242 242;
+  --n-red-100: 254 226 226;
+  --n-red-500: 239 68 68;
+  --n-red-600: 220 38 38;
+  --n-red-700: 185 28 28;
+  --n-red-800: 153 27 27;
+  --n-red-900: 127 29 29;
+
+  --n-amber-50: 255 251 235;
+  --n-amber-100: 254 243 199;
+  --n-amber-500: 245 158 11;
+  --n-amber-600: 217 119 6;
+  --n-amber-700: 180 83 9;
+  --n-amber-800: 146 64 14;
+  --n-amber-900: 120 53 15;
+
   /* The dimmer behind a modal. Darker in the dark theme: a black panel over a
    * black page needs more separation, not less. */
   --scrim: rgb(0 0 0 / 0.2);
@@ -348,6 +386,11 @@
   --info-soft: #17233a;
   --info-ink: #8ab4f8;
 
+  --warning: #fcd34d;
+  --warning-soft: #2e2311;
+  --warning-ink: #fde68a;
+  --warning-line: #4d3814;
+
   --scrollbar-thumb: #2f353e;
   --scrollbar-thumb-hover: #3d444e;
 
@@ -404,6 +447,39 @@
   --n-gray-900: 242 244 247;
   --n-slate-100: 24 29 36;
   --n-slate-700: 196 204 214;
+
+  --n-blue-50: 22 36 58;
+  --n-blue-100: 44 69 107;
+  --n-blue-200: 55 85 130;
+  --n-blue-500: 122 167 247;
+  --n-blue-600: 146 183 247;
+  --n-blue-700: 155 189 247;
+  --n-blue-800: 195 216 251;
+  --n-blue-900: 230 238 252;
+
+  --n-emerald-50: 22 48 31;
+  --n-emerald-100: 44 90 60;
+  --n-emerald-500: 52 211 153;
+  --n-emerald-600: 16 185 129;
+  --n-emerald-700: 111 214 140;
+  --n-emerald-800: 143 229 166;
+  --n-emerald-900: 199 247 212;
+
+  --n-red-50: 58 31 30;
+  --n-red-100: 90 50 48;
+  --n-red-500: 248 113 113;
+  --n-red-600: 239 68 68;
+  --n-red-700: 242 184 181;
+  --n-red-800: 246 169 165;
+  --n-red-900: 255 205 202;
+
+  --n-amber-50: 46 35 17;
+  --n-amber-100: 77 56 20;
+  --n-amber-500: 245 158 11;
+  --n-amber-600: 217 119 6;
+  --n-amber-700: 245 205 128;
+  --n-amber-800: 252 211 77;
+  --n-amber-900: 254 240 188;
 
   --scrim: rgb(0 0 0 / 0.55);
   --inverse-hover: #ffffff;

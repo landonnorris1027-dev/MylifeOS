@@ -54,11 +54,17 @@ const TimePickerModal: React.FC<TimePickerModalProps> = ({ task: currentTask, da
       onClose={onClose}
       size="xl"
       sheet
-      title={t('schedule_task')}
+      title={
+        <div className="flex items-center gap-2.5">
+          <span>{t('schedule_task')}</span>
+          <span className={`text-xs px-2.5 py-0.5 rounded-full font-medium ${styles.tag} ${styles.text}`}>
+            {task.priority === 'none' ? t('no_priority') : task.priority}
+          </span>
+        </div>
+      }
       icon={<CalendarClock size={16} aria-hidden="true" />}
-      headerClassName={`${styles.bg} ${styles.text}`}
       closeLabel={t('close')}
-      closeTone="inherit"
+      closeTone="muted"
       ariaLabel={t('schedule_task')}
       bodyPadding="sm"
     >
@@ -138,16 +144,18 @@ const TimePickerModal: React.FC<TimePickerModalProps> = ({ task: currentTask, da
                   onClick={() => slot.isAvailable && onConfirm(slot.time)}
                   disabled={!slot.isAvailable}
                   className={[
-                    'px-4 py-3 text-left rounded-xl border transition-colors',
+                    'px-4 py-3 text-left rounded-xl border transition-all',
                     slot.isAvailable
-                      ? 'border-emerald-100 bg-emerald-50/60 hover:bg-emerald-50 text-gray-800'
-                      : 'border-red-100 bg-red-50/60 text-gray-400 cursor-not-allowed',
+                      ? 'border-emerald-100 bg-emerald-50/60 hover:bg-emerald-100 text-gray-900 cursor-pointer'
+                      : slot.isPast
+                        ? 'border-gray-200 bg-gray-100/50 text-gray-400 cursor-not-allowed opacity-75'
+                        : 'border-red-100 bg-red-50/60 text-gray-500 cursor-not-allowed',
                   ].join(' ')}
                 >
                   <div className="flex items-center justify-between gap-3">
                     <div>
-                      <div className="font-semibold text-sm">{slot.time}</div>
-                      <div className="text-xs mt-1">
+                      <div className={`font-semibold text-sm ${slot.isAvailable ? 'text-gray-900' : 'text-gray-500'}`}>{slot.time}</div>
+                      <div className="text-xs mt-1 text-gray-500">
                         {slot.isAvailable
                           ? t('schedule_slot_no_overlap')
                           : slot.isPast
@@ -157,7 +165,13 @@ const TimePickerModal: React.FC<TimePickerModalProps> = ({ task: currentTask, da
                             : t('schedule_slot_out_of_bounds')}
                       </div>
                     </div>
-                    <div className={`text-xs font-semibold px-2 py-1 rounded-full ${slot.isAvailable ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
+                    <div className={`text-xs font-semibold px-2 py-1 rounded-full ${
+                      slot.isAvailable
+                        ? 'bg-emerald-100 text-emerald-700'
+                        : slot.isPast
+                          ? 'bg-gray-100 text-gray-500'
+                          : 'bg-red-100 text-red-700'
+                    }`}>
                       {slot.isAvailable
                         ? t('schedule_slot_available')
                         : slot.isPast
