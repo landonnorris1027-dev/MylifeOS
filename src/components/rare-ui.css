@@ -2,9 +2,11 @@
 .rare-duration-surface { display:inline-flex; align-items:center; max-width:100%; font-size:14px; }
 .rare-duration-segment { display:flex; align-items:center; flex-shrink:0; gap:4px; height:48px; background:var(--rare-surface); }
 .rare-duration-first { padding-left:8px; }
-.rare-duration-input { min-width:0; padding:0; border:0; background:transparent; color:var(--ink); font-size:15px; font-variant-numeric:tabular-nums; }
+.rare-duration-input { min-width:0; padding:0; border:0; background:transparent; color:var(--foreground); font-size:15px; font-variant-numeric:tabular-nums; }
+.rare-duration-input::placeholder { color:var(--foreground); opacity:1; }
 .rare-duration-unit { color:var(--rare-ink); font-size:12px; font-weight:550; white-space:nowrap; }
 .rare-duration-toggle { display:grid; place-items:center; width:48px; height:48px; flex-shrink:0; color:var(--rare-ink); background:var(--rare-surface); }
+.rare-duration-toggle:hover:not(:disabled) { color:var(--foreground); }
 .rare-duration-hint { margin-top:8px; color:var(--ink-soft); font-size:11px; line-height:1.6; }
 .rare-duration-input:focus-visible { outline:0; box-shadow:inset 0 -2px var(--primary); border-radius:var(--radius-sm); }
 .rare-duration-toggle:focus-visible, .rare-delete-anchor button:focus-visible { outline:2px solid var(--ring); outline-offset:-3px; }
