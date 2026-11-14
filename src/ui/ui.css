@@ -151,6 +151,7 @@
   cursor: not-allowed;
 }
 .ui-control[aria-invalid="true"],
+.ui-control:user-invalid,
 .ui-field[data-invalid] .ui-control {
   border-color: var(--ui-danger);
   background: var(--ui-danger-soft);
@@ -374,6 +375,7 @@
   background: var(--scrim);
   -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
+  overscroll-behavior: contain;
 }
 .ui-dialog-overlay[data-layer="alert"] { z-index: var(--ui-z-alert); }
 .ui-dialog-overlay[data-layer="critical"] { z-index: var(--ui-z-critical); }
@@ -388,6 +390,7 @@
   border-radius: var(--ui-radius-dialog);
   box-shadow: var(--ui-shadow-dialog);
   overflow: hidden;
+  overscroll-behavior: contain;
 }
 .ui-dialog[data-size="sm"] { max-width: 24rem; }
 .ui-dialog[data-size="md"] { max-width: 28rem; }
@@ -413,7 +416,7 @@
   line-height: 1.3;
   color: inherit;
 }
-.ui-dialog-body { padding: 24px; overflow-y: auto; min-height: 0; }
+.ui-dialog-body { padding: 24px; overflow-y: auto; min-height: 0; overscroll-behavior: contain; }
 .ui-dialog-body[data-padding="sm"] { padding: 16px; }
 .ui-dialog-body[data-padding="none"] { padding: 0; }
 .ui-dialog-footer { display: flex; justify-content: flex-end; gap: 8px; padding-top: 8px; }

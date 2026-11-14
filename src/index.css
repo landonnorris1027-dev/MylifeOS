@@ -7,6 +7,7 @@ html {
   padding: var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) var(--safe-area-inset-right, env(safe-area-inset-right, 0px))
     var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
   background: var(--page);
+  scrollbar-gutter: stable;
 }
 .safe-area-padding {
   padding: calc(1rem + var(--safe-area-inset-top, env(safe-area-inset-top, 0px)))
@@ -39,7 +40,7 @@ body {
 :focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: var(--ring-offset);
-  border-radius: var(--radius-sm);
+  border-radius: inherit;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -53,20 +54,31 @@ body {
   }
 }
 
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+/* Modern standard scrollbar with contrast-safe thumb */
+html,
+body,
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
 }
 
-::-webkit-scrollbar-track {
-  background: transparent;
-}
+/* Legacy fallback for WebKit/Blink browsers lacking standard scrollbar-color */
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
 
-::-webkit-scrollbar-thumb {
-  background: var(--scrollbar-thumb);
-  border-radius: var(--radius-sm);
-}
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
 
-::-webkit-scrollbar-thumb:hover {
-  background: var(--scrollbar-thumb-hover);
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: var(--radius-sm);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--scrollbar-thumb-hover);
+  }
 }

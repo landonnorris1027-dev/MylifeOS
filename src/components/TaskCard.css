@@ -8,9 +8,13 @@
 
 .task-card,
 .task-card.motion-task {
+  container-type: inline-size;
   transition: background-color 160ms ease, border-color 160ms ease,
     color 160ms ease, box-shadow 240ms ease,
     translate 300ms var(--motion-ease), scale 160ms var(--motion-ease);
+}
+.task-card:focus-visible {
+  border-radius: var(--radius-xl);
 }
 .task-card .task-title,
 .task-card .task-meta,
