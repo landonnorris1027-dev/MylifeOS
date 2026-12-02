@@ -39,7 +39,7 @@
 .motion-shortcut-trigger:hover { background: var(--motion-soft); color: var(--motion-ink); }
 .motion-shortcut { font-family: inherit; font-size: 13px; line-height: 1.2; padding: 3px 5px; border-radius: var(--radius-sm); color: var(--motion-muted); background: var(--muted); white-space: nowrap; }
 .motion-segments { position: relative; isolation: isolate; display: inline-grid; grid-template-columns: repeat(var(--segments),minmax(0,1fr)); align-items: stretch; padding: 4px; border-radius: var(--radius-pill); background: var(--muted); flex-shrink: 0; }
-.motion-segment-plate { position: absolute; z-index: -1; inset: 4px auto 4px 4px; width: calc((100% - 8px) / var(--segments)); border-radius: var(--radius-pill); background: var(--motion-primary); box-shadow: 0 2px 5px var(--primary)18; transform: translateX(calc(var(--selected) * 100%)); transition: transform 420ms var(--motion-spring); }
+.motion-segment-plate { position: absolute; z-index: -1; inset: 4px auto 4px 4px; width: calc((100% - 8px) / var(--segments)); border-radius: var(--radius-pill); background: var(--motion-primary); box-shadow: 0 2px 5px color-mix(in srgb, var(--primary) 10%, transparent); transform: translateX(calc(var(--selected) * 100%)); transition: transform 420ms var(--motion-spring); }
 .motion-segment-button { padding: 8px 17px; border-radius: var(--radius-pill); font-size: 14px; font-weight: 550; line-height: 1.3; color: var(--motion-muted); white-space: nowrap; transition: color 160ms; }
 .motion-segment-button[aria-pressed="true"], .motion-segment-button[aria-current="page"] { color: var(--primary-foreground); }
 .motion-main-nav .motion-segment-button { padding-inline: 23px; font-size: 14px; }
@@ -64,8 +64,8 @@
 .motion-overload-note { color: var(--danger); font-size: 13px; margin-bottom: 12px; }
 .motion-planner-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .motion-date-tools, .motion-schedule-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.motion-date-input { display: flex; align-items: center; gap: 8px; padding: 8px 9px; color: var(--motion-muted); }
-.motion-date-input input { min-width: 0; width: 124px; background: transparent; color: var(--motion-ink); font-size: 14px; font-variant-numeric: tabular-nums; }
+.motion-date-input { display: flex; align-items: center; gap: 8px; padding: 6px; color: var(--motion-muted); }
+.motion-date-input input { min-width: 0; width: 110px; background: transparent; color: var(--motion-ink); font-size: 14px; font-variant-numeric: tabular-nums; }
 .motion-today { background: var(--surface-card); border: 1px solid var(--motion-line); min-height: 36px; padding: 7px 15px; }
 .motion-today[aria-pressed="true"] { color: var(--motion-primary); border-color: var(--primary-line); background: var(--primary-soft); }
 .motion-interval-label { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--motion-muted); padding-left: 12px; }
@@ -76,15 +76,19 @@
 .motion-recovery-entry { margin-top: 16px; padding: 10px 16px; border-radius: var(--radius-lg); font-size: 14px; color: var(--primary-ink); background: var(--primary-soft); }
 .motion-planner-grid { display: grid; grid-template-columns: 320px minmax(0,1fr); gap: 24px; align-items: start; }
 .motion-inbox-column, .motion-timeline-column { min-width: 0; }
-.motion-panel { background: var(--motion-panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-2xl); padding: 22px; box-shadow: 0 2px 5px #19191903, 0 14px 36px #19191903; }
+.motion-panel { background: var(--motion-panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-2xl); padding: 22px; box-shadow: 0 2px 5px rgb(25 25 25 / 0.012), 0 14px 36px rgb(25 25 25 / 0.012); }
 .motion-inbox-panel { min-height: 500px; }
 .motion-panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
 .motion-panel-heading h2 { display: flex; align-items: center; gap: 9px; font-size: 16px; font-weight: 600; }
 .motion-panel-heading h2 > svg { color: var(--motion-muted); }
+.motion-panel-subtitle { margin: -12px 0 16px; font-size: 13px; line-height: 1.5; color: var(--motion-muted); }
 .motion-panel-count { min-width: 28px; padding: 4px 9px; border-radius: var(--radius-pill); font-size: 13px; text-align: center; background: var(--motion-soft); color: var(--motion-muted); }
 .motion-inbox-footer { padding-top: 18px; margin-top: 20px; border-top: 1px solid var(--motion-line); }
 .motion-inbox-footer .motion-button { width: 100%; }
-.motion-task-schedule-hint { margin-top: 10px; font-size: 12px; line-height: 1.5; color: var(--motion-primary); }
+@media (min-width:768px) {
+  .motion-inbox-column { position: sticky; top: calc(92px + var(--safe-area-inset-top, 0px)); }
+  .motion-inbox-panel { min-height: min(500px, calc(100dvh - 116px - var(--safe-area-inset-top, 0px))); max-height: calc(100dvh - 116px - var(--safe-area-inset-top, 0px)); overflow-y: auto; overscroll-behavior: contain; }
+}
 .motion-timeline-heading-actions { display: flex; align-items: center; gap: 10px; }
 .motion-desktop-time-jump { min-height: 32px; padding: 6px 10px; font-size: 13px; }
 @media (max-width:767px) { .motion-desktop-time-jump { display: none; } }
@@ -105,7 +109,7 @@
 .motion-task-footer { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 .motion-task-focus { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: var(--radius-pill); min-height: 30px; padding: 6px 10px; background: var(--surface-card); border: 1px solid var(--border); font-size: 14px; line-height: 1.3; font-weight: 550; white-space: nowrap; transition: background-color 160ms, scale 120ms var(--motion-ease); }
 .motion-task-focus:hover { background: var(--primary-soft); color: var(--motion-primary); border-color: var(--primary-line); }
-.motion-task-actions { display: flex; gap: 2px; margin-left: auto; opacity: 0; transition: opacity 150ms; }
+.motion-task-actions { display: flex; gap: 2px; margin-left: auto; opacity: .55; transition: opacity 150ms; }
 .motion-task:hover .motion-task-actions, .motion-task:focus-within .motion-task-actions { opacity: 1; }
 .motion-task-actions .motion-icon-button { min-height: 28px; width: 28px; padding: 5px; }
 .motion-danger:hover { color: var(--danger); background: var(--danger-hover); }
@@ -163,7 +167,7 @@
   .motion-date-input { gap: 4px; padding-inline: 3px; }.motion-date-input input { width: 118px; font-size: 13px; }
   .motion-date-tools .motion-icon-button { width: 30px; }.motion-today { padding-inline: 10px; }
   .motion-schedule-tools { width: 100%; justify-content: space-between; }.motion-interval-label { padding-left: 0; }
-  .motion-operation-toolbar { padding-bottom: 12px; gap: 1px; }.motion-operation-toolbar .motion-shortcut { display: none; }
+  .motion-operation-toolbar { padding-bottom: 12px; gap: 1px; }.motion-operation-toolbar .motion-shortcut, .motion-shortcut-trigger { display: none; }
     .motion-planner-grid { grid-template-columns: minmax(0,1fr); gap: 16px; }
   .motion-mobile-panes { display: flex; align-items: center; gap: 8px; }.motion-mobile-panes .motion-segments { flex: 1; }
   .motion-panel { padding: 20px; }.motion-inbox-panel { min-height: 300px; }
@@ -186,10 +190,10 @@
 /* Keep existing modal layouts while sharing the calendar-inspired palette. */
 .motion-ui > button.bg-gray-900, .motion-ui [role="dialog"] button.bg-gray-900 { background-color: var(--motion-primary); }
 .motion-ui > button.bg-gray-900:hover, .motion-ui [role="dialog"] button.bg-gray-900:hover { background-color: var(--primary-hover); }
-.motion-ui .motion-priority-choice[aria-checked="true"] { color: var(--motion-ink); border-color: transparent; --tw-ring-color: var(--primary-line); }
-.motion-ui .motion-priority-choice.priority-P1[aria-checked="true"] { background: var(--motion-p1); }
-.motion-ui .motion-priority-choice.priority-P2[aria-checked="true"] { background: var(--motion-p2); color: var(--motion-ink); }
-.motion-ui .motion-priority-choice.priority-P3[aria-checked="true"] { background: var(--motion-p3); }
+.motion-ui .motion-priority-choice[aria-checked="true"] { border-color: transparent; --tw-ring-color: var(--primary-line); }
+.motion-ui .motion-priority-choice.priority-P1[aria-checked="true"] { background: var(--motion-p1); color: var(--p1-on-solid); }
+.motion-ui .motion-priority-choice.priority-P2[aria-checked="true"] { background: var(--motion-p2); color: var(--p2-on-solid); }
+.motion-ui .motion-priority-choice.priority-P3[aria-checked="true"] { background: var(--motion-p3); color: var(--p3-on-solid); }
 .motion-ui .motion-priority-choice[aria-checked="true"] > div { background: currentColor; }
 
 .motion-focus-panel.is-saved .motion-clock { height: 140px; margin-block: 20px; }
@@ -233,14 +237,13 @@
   transition: background-color 180ms, border-color 180ms, box-shadow 220ms;
 }
 .motion-scene { min-width: 0; }
-.motion-page-title h1 { animation: motion-content-enter 240ms var(--motion-ease) both; }
-.motion-panel-count { animation: motion-count-enter 320ms var(--motion-spring) both; }
-.motion-overview { animation: motion-page-enter 400ms var(--motion-ease) both; }
+.motion-page-title h1 { animation: motion-content-enter 200ms var(--motion-ease) both; }
+.motion-panel-count { animation: motion-count-enter 240ms var(--motion-spring) both; }
+.motion-overview { animation: motion-page-enter 200ms var(--motion-ease) both; }
 .motion-ui [data-timeline-time] { scroll-margin-block-start: 100px; }
-.motion-ui [data-motion-reveal="pending"] { opacity: 0; }
 .motion-ui .motion-mobile-panes + .motion-inbox-column,
-.motion-ui .motion-timeline-column { animation: motion-page-enter 380ms var(--motion-ease) both; }
-.motion-ui 
+.motion-ui .motion-timeline-column { animation: motion-page-enter 200ms var(--motion-ease) both; }
+
 /* Only animate compositor-friendly opacity and transforms on scrolling content. */
 .motion-modal-overlay { overflow-y: auto; overscroll-behavior: contain; }
 .motion-modal-overlay[data-motion-state="open"] { animation: motion-backdrop-enter 220ms ease both; }
@@ -291,5 +294,4 @@
     animation: none !important; transition: none !important;
     scroll-behavior: auto !important; scale: none !important; translate: none !important; rotate: none !important;
   }
-  .motion-ui [data-motion-reveal] { opacity: 1 !important; }
 }

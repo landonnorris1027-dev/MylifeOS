@@ -51,7 +51,6 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, onClick, onFocus, onDeleteTod
       <span>{t('minutes_short', {minutes:task.durationMinutes})}</span>
       {(hasNote || hasReview) && <span className="motion-note-badge">{t(hasReview ? 'task_review_badge' : 'task_note_badge')}</span>}
     </div>
-    {mode === 'pool' && !isCompleted && <p className="motion-task-schedule-hint">{t('ui_task_schedule_hint')}</p>}
     <div className="motion-task-footer">
       {onFocus && task.status !== 'completed' && <button type="button" className="motion-task-focus" onClick={event => action(event, () => onFocus(task))}><Play size={12} fill="currentColor"/>{t('start_focus')}</button>}
       {/* Containment: keeps action taps from also selecting the card. */}
@@ -77,7 +76,7 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, onClick, onFocus, onDeleteTod
           </MenuContent>
         </Menu>}
         {onDeleteToday && <DeleteButton compact label={t('delete_today')} onConfirm={() => onDeleteToday(task.id)} />}
-        {mode === 'pool' && onDeletePermanent && task.habitId && <DeleteButton compact label={t('delete_permanent_block')}
+        {mode === 'pool' && onDeletePermanent && task.habitId && <DeleteButton compact icon="reduce" label={t('delete_permanent_block')}
           description={t('confirm_permanent_delete')} onConfirm={() => onDeletePermanent(task.id, task.habitId!, true)} />}
       </div>
     </div>

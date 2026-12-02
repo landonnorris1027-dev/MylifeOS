@@ -11,14 +11,14 @@
 
 | 项目 | 数量 | 说明 |
 | --- | --- | --- |
-| 选择器契约 | 91 | 测试直接查询的 DOM 选择器 |
+| 选择器契约 | 96 | 测试直接查询的 DOM 选择器 |
 | 依赖它们的测试文件 | 22 | 改契约的影响面 |
-| 直接断言的可见文案 | 39 | 文案改动会断的断言 |
-| 结构 | 5 | 依赖 DOM 层级或兄弟顺序 |
-| 类名 | 30 | 依赖样式类名 |
+| 直接断言的可见文案 | 40 | 文案改动会断的断言 |
+| 结构 | 4 | 依赖 DOM 层级或兄弟顺序 |
+| 类名 | 35 | 依赖样式类名 |
 | 组合 | 2 | 组合选择器 |
 | 语义 | 41 | 依赖 role / aria-* / data-* / title 等语义属性 |
-| 标签 | 13 | 只依赖标签名 |
+| 标签 | 14 | 只依赖标签名 |
 
 ## 文案型选择器（切语言就会失配）
 
@@ -35,11 +35,10 @@
 
 ## 结构契约（最易碎：改 DOM 层级就断）
 
-_依赖 DOM 层级或兄弟顺序 · 5 条_
+_依赖 DOM 层级或兄弟顺序 · 4 条_
 
 | 选择器 | 使用处 | 使用者 |
 | --- | --- | --- |
-| `.focus-history-negative > i` | 1 | `components/FocusCharts.test.tsx` |
 | `.profile-pagination button:last-child` | 1 | `components/DesktopFocusStats.test.tsx` |
 | `.profile-review-detail > div:last-child` | 1 | `components/DesktopFocusStats.test.tsx` |
 | `:scope > li` | 1 | `components/DesktopFocusStats.test.tsx` |
@@ -47,14 +46,18 @@ _依赖 DOM 层级或兄弟顺序 · 5 条_
 
 ## 类名契约（改样式类就断）
 
-_依赖样式类名 · 30 条_
+_依赖样式类名 · 35 条_
 
 | 选择器 | 使用处 | 使用者 |
 | --- | --- | --- |
+| `.cell-P1` | 1 | `components/FocusCharts.test.tsx` |
+| `.cell-bg` | 1 | `components/FocusCharts.test.tsx` |
+| `.cell-planned` | 1 | `components/FocusCharts.test.tsx` |
+| `.cell-unassigned` | 1 | `components/FocusCharts.test.tsx` |
 | `.focus-history-column` | 3 | `components/DesktopFocusStats.test.tsx`<br>`components/FocusCharts.test.tsx`<br>`components/StorageBoundary.android.test.tsx` |
-| `.focus-history-stack` | 1 | `components/FocusCharts.test.tsx` |
 | `.focus-history-tooltip` | 1 | `components/FocusCharts.test.tsx` |
 | `.focus-history-total strong` | 1 | `components/FocusCharts.test.tsx` |
+| `.focus-matrix-range` | 1 | `components/DesktopFocusStats.test.tsx` |
 | `.motion-container` | 1 | `app-views.a11y.test.tsx` |
 | `.motion-focus-primary` | 1 | `components/PomodoroTimer.test.tsx` |
 | `.motion-saved-actions` | 1 | `components/PomodoroTimer.test.tsx` |
@@ -66,6 +69,7 @@ _依赖样式类名 · 30 条_
 | `.profile-donut-segment` | 1 | `components/CompletedFocusDistribution.test.tsx` |
 | `.profile-donut-total strong` | 1 | `components/CompletedFocusDistribution.test.tsx` |
 | `.profile-donut-track` | 1 | `components/CompletedFocusDistribution.test.tsx` |
+| `.profile-month-btn` | 1 | `components/DesktopFocusStats.test.tsx` |
 | `.profile-pagination` | 1 | `components/DesktopFocusStats.test.tsx` |
 | `.profile-pagination button:disabled` | 1 | `components/DesktopFocusStats.test.tsx` |
 | `.profile-period-summary` | 1 | `components/DesktopFocusStats.test.tsx` |
@@ -133,20 +137,21 @@ _依赖 role / aria-* / data-* / title 等语义属性 · 41 条_
 | `[role=button]` | 1 | `components/StorageBoundary.test.tsx` |
 | `[title="提前完成"]` | 1 | `components/PomodoroTimer.test.tsx` |
 | `button[title="编辑习惯"]` | 1 | `components/DurationInputs.test.tsx` |
-| `input[type="date"]` | 1 | `components/DesktopFocusStats.test.tsx` |
 | `input[type="file"]` | 1 | `components/HabitConfig.test.tsx` |
 | `input[type="text"]` | 1 | `components/DurationInputs.test.tsx` |
 | `input[type=file]` | 1 | `components/StorageBoundary.test.tsx` |
 | `section[aria-label="Data save status"]` | 1 | `components/StorageBoundary.android.test.tsx` |
+| `select[aria-label="Select year"]` | 1 | `components/DesktopFocusStats.test.tsx` |
 
 ## 标签契约（最稳，也最粗）
 
-_只依赖标签名 · 13 条_
+_只依赖标签名 · 14 条_
 
 | 选择器 | 使用处 | 使用者 |
 | --- | --- | --- |
 | `a` | 1 | `ui/button.test.tsx` |
 | `button` | 12 | `app-views.a11y.test.tsx`<br>`components/DesktopFocusStats.test.tsx`<br>`components/FocusCharts.test.tsx`<br>…另 9 个 |
+| `circle` | 1 | `components/DeleteButton.test.tsx` |
 | `dt` | 1 | `components/DesktopFocusStats.test.tsx` |
 | `fieldset` | 2 | `components/StorageBoundary.android.test.tsx`<br>`components/StorageBoundary.test.tsx` |
 | `form` | 1 | `components/DurationInputs.test.tsx` |
@@ -163,6 +168,7 @@ _只依赖标签名 · 13 条_
 
 | 文案 | 使用者 |
 | --- | --- |
+| 09:00–09:30 | `components/FocusCharts.test.tsx` |
 | 09:07 | `components/TaskCard.test.tsx` |
 | 1 / 2 | `components/DesktopFocusStats.test.tsx` |
 | 100.0% | `components/CompletedFocusDistribution.test.tsx` |
@@ -170,7 +176,6 @@ _只依赖标签名 · 13 条_
 | 2026-10-05 – 2026-10-11 | `components/CompletedFocusDistribution.test.tsx` |
 | 2026-10-06 | `components/FocusCharts.test.tsx` |
 | 2026-10-09 | `components/CompletedFocusDistribution.test.tsx` |
-| 30 | `components/FocusCharts.test.tsx` |
 | <1 min | `components/CompletedFocusDistribution.test.tsx` |
 | Measured focus time | `components/StorageBoundary.android.test.tsx` |
 | No task records in this period | `components/DesktopFocusStats.test.tsx` |
@@ -189,6 +194,7 @@ _只依赖标签名 · 13 条_
 | 已删除 | `components/DeleteButton.test.tsx` |
 | 开始休息 | `components/PomodoroTimer.test.tsx` |
 | 撤销 | `ui/toast.test.tsx` |
+| 数学真题精练 | `components/FocusCharts.test.tsx` |
 | 暂停 | `components/PomodoroTimer.test.tsx` |
 | 暂无已完成任务的实际计时 | `components/CompletedFocusDistribution.test.tsx` |
 | 最多 60 字 | `ui/field.test.tsx` |

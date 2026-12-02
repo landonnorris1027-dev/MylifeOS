@@ -117,4 +117,31 @@ describe('top-level views are accessible', () => {
     const results = await runAxe(container);
     expect(report(results)).toEqual([]);
   });
+
+  it('resets scroll position on view change and keeps panels immediately visible', async () => {
+    await mount();
+    const hasPendingReveal = () =>
+      Array.from(container.getElementsByTagName('*')).some((node) => node.hasAttribute('data-motion-reveal'));
+    expect(hasPendingReveal()).toBe(false);
+
+    const originalScrollY = Object.getOwnPropertyDescriptor(window, 'scrollY');
+    const scrollToSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    Object.defineProperty(window, 'scrollY', { value: 420, configurable: true });
+
+    try {
+      const nav = Array.from(container.querySelectorAll('[role="navigation"] button'))
+        .find((node) => (node.textContent || '').trim() === '画像');
+      expect(nav).toBeDefined();
+
+      await act(async () => { (nav as HTMLButtonElement).click(); });
+      await act(async () => { await Promise.resolve(); });
+
+      expect(scrollToSpy).toHaveBeenCalledWith({ top: 0, behavior: 'instant' });
+      expect(hasPendingReveal()).toBe(false);
+    } finally {
+      scrollToSpy.mockRestore();
+      if (originalScrollY) Object.defineProperty(window, 'scrollY', originalScrollY);
+      else delete (window as { scrollY?: number }).scrollY;
+    }
+  });
 });

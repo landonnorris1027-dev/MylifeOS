@@ -504,17 +504,15 @@ async function main() {
   log('PASS direct focus preserves non-grid schedule; existing paused session; all grids; batch move/undo; text shortcut isolation');
   if (Number(require('../package.json').version.split('.')[2]) >= 7) {
     await clickText('Profile');
-    assert.ok(await current.evaluate("document.body.textContent.includes('Measured focus time') && document.body.textContent.includes('Historical task duration (includes estimates)') && document.body.textContent.includes('Weeks start on Monday') && document.body.textContent.includes('Period review')"));
-    assert.ok(await current.evaluate("document.querySelector('.focus-history-heading').textContent.includes('Last 20 days')"));
-    assert.equal(await current.evaluate("document.querySelectorAll('.focus-history-column').length"), 20);
-    for (const [label, subtitle] of [['Week', 'Last 20 weeks'], ['Day', 'Last 20 days']]) {
+    assert.ok(await current.evaluate("document.body.textContent.includes('Measured focus time') && document.body.textContent.includes('Focus dot matrix') && document.body.textContent.includes('Period review')"));
+    assert.equal(await current.evaluate("document.querySelectorAll('.focus-history-column').length"), 30);
+    for (const [label, expectedCols] of [['60 days', 60], ['30 days', 30]]) {
       await clickText(label, '.focus-history-heading button');
-      await until(() => current.evaluate(`document.querySelector('.focus-history-heading').textContent.includes(${JSON.stringify(subtitle)})`));
+      await until(() => current.evaluate(`document.querySelectorAll('.focus-history-column').length === ${expectedCols}`));
       assert.equal(await current.evaluate(`${buttonQuery(label, '.focus-history-heading button')}.getAttribute('aria-pressed')`), 'true');
-      assert.equal(await current.evaluate("document.querySelectorAll('.focus-history-column').length"), 20);
     }
-    assert.ok(await current.evaluate("document.body.textContent.includes('Legend and period details')"));
-    log('PASS measured/historical separation, twenty-day/twenty-week chart switching and period review UI');
+    assert.ok(await current.evaluate("document.body.textContent.includes('View daily breakdown table')"));
+    log('PASS measured/historical separation, 30d/60d dot matrix switching and period review UI');
   }
 
 

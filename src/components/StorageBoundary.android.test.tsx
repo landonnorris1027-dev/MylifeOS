@@ -63,7 +63,7 @@ describe('Android save failure recovery controls', () => {
     await act(async () => root.render(<LanguageProvider><StorageBoundary><ProfileStats /><ContributionGraph /></StorageBoundary></LanguageProvider>));
     expect(container.textContent).toContain('Measured focus time');
     expect(container.textContent).toContain('Period review');
-    expect(container.querySelectorAll('.focus-history-column')).toHaveLength(20);
+    expect(container.querySelectorAll('.focus-history-column')).toHaveLength(30);
     expect(container.querySelector('.profile-activity-compact')).not.toBeNull();
     expect(container.textContent).not.toContain('Current Streak');
     expect(container.querySelector('section[aria-label="Data save status"]')).toBeNull();

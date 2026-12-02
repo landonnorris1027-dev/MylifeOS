@@ -82,43 +82,44 @@
    *   ink   = text on soft       tag  = denser chip background
    *   hover = hover for soft
    */
-  /* Text that sits on the solid data colour. The solid marks are lightened for
-     a dark page, so the text on them has to darken to match. */
-  --p1-on-solid: #202124;
-  --p2-on-solid: #202124;
-  --p3-on-solid: #202124;
-  --pnone-on-solid: #202124;
+  /* Text that sits on the solid data colour. High-chroma purple/blue take crisp
+     white in light mode, while warm coral/emerald and all dark-mode fills take
+     deep chromatic ink so every completed card clears WCAG AA 4.5:1. */
+  --p1-on-solid: #ffffff;
+  --p2-on-solid: #ffffff;
+  --p3-on-solid: #1e120a;
+  --pnone-on-solid: #072215;
 
-  --p1-solid: #9d7bf5;
-  --p1-soft: #f4effe;
-  --p1-line: #e4d9fc;
-  --p1-ink: #3d2b65;
-  --p1-tag: #e8defc;
-  --p1-hover: #eee5fd;
+  --p1-solid: #8b46ff;
+  --p1-soft: #f3ecff;
+  --p1-line: #e2d4ff;
+  --p1-ink: #4c1d95;
+  --p1-tag: #e9dcff;
+  --p1-hover: #ece1ff;
 
-  --p2-solid: #5b8def;
-  --p2-soft: #edf3fe;
-  --p2-line: #d3e1fc;
-  --p2-ink: #183456;
-  --p2-tag: #dce7fd;
-  --p2-hover: #e1ebfd;
+  --p2-solid: #236ef2;
+  --p2-soft: #eaf2ff;
+  --p2-line: #cfe0ff;
+  --p2-ink: #163e8c;
+  --p2-tag: #dce9ff;
+  --p2-hover: #e1edff;
 
-  --p3-solid: #9ab8db;
-  --p3-soft: #eef4fa;
-  --p3-line: #d7e4f1;
-  --p3-ink: #25435e;
-  --p3-tag: #dce8f4;
-  --p3-hover: #e1ecf7;
+  --p3-solid: #ff772e;
+  --p3-soft: #fff1e8;
+  --p3-line: #ffd9c2;
+  --p3-ink: #8f3506;
+  --p3-tag: #ffe4d4;
+  --p3-hover: #ffe9dc;
 
-  --pnone-solid: #f2c46d;
-  --pnone-soft: #fff7e8;
-  --pnone-line: #f9e5bb;
-  --pnone-ink: #533c16;
-  --pnone-tag: #fbedcf;
-  --pnone-hover: #fff0d4;
+  --pnone-solid: #1fbf72;
+  --pnone-soft: #e8fbf1;
+  --pnone-line: #c4f0d8;
+  --pnone-ink: #075933;
+  --pnone-tag: #d4f6e4;
+  --pnone-hover: #dcf8ea;
 
   /* A task with no priority assignment at all, distinct from "none". */
-  --p-unassigned: #9ab9df;
+  --p-unassigned: #8e98a8;
 
   /* ---------- legacy aliases ----------
    * Kept so the ~300 existing references keep working. New code should use the
@@ -143,6 +144,8 @@
   --surface-muted: #f1f3f4;
   --surface-tint: #e8f0fe;
   --surface-recess: #e7e7ef;
+  --dot-empty: #f1f3f5;
+  --dot-planned: #d7dce3;
 
   --ink-strong: #191a1c;
   --ink: #202124;
@@ -332,6 +335,8 @@
   --surface-muted: #1b1f26;
   --surface-tint: #16243a;
   --surface-recess: #20242b;
+  --dot-empty: #171b22;
+  --dot-planned: #2f3643;
 
   /* ink */
   --ink: #e6e8ec;
@@ -394,42 +399,41 @@
   --scrollbar-thumb: #2f353e;
   --scrollbar-thumb-hover: #3d444e;
 
-  /* priority data colours — lightened, with their ramps inverted for the ink
-     and the soft fills, which are backgrounds rather than marks */
-  --p1-on-solid: #1a1030;
-  --p2-on-solid: #10233f;
-  --p3-on-solid: #16283a;
-  --pnone-on-solid: #33260a;
+  /* priority data colours — luminous 4-hue separation on dark surfaces */
+  --p1-on-solid: #160c2e;
+  --p2-on-solid: #0a1b36;
+  --p3-on-solid: #291204;
+  --pnone-on-solid: #062414;
 
-  --p1-solid: #b195f7;
-  --p1-soft: #241d3d;
-  --p1-line: #3d3358;
-  --p1-ink: #d8c9f7;
-  --p1-tag: #302750;
-  --p1-hover: #2a2247;
+  --p1-solid: #a97fff;
+  --p1-soft: #261b3e;
+  --p1-line: #3e2e63;
+  --p1-ink: #dfd4ff;
+  --p1-tag: #322452;
+  --p1-hover: #2d204a;
 
-  --p2-solid: #8fb4ff;
-  --p2-soft: #1c2b45;
-  --p2-line: #2f4468;
-  --p2-ink: #c3d8fb;
-  --p2-tag: #26385a;
-  --p2-hover: #22334f;
+  --p2-solid: #60a0ff;
+  --p2-soft: #172744;
+  --p2-line: #2a4370;
+  --p2-ink: #c6ddff;
+  --p2-tag: #21365c;
+  --p2-hover: #1d3052;
 
-  --p3-solid: #a9c8e8;
-  --p3-soft: #1e2a36;
-  --p3-line: #33424f;
-  --p3-ink: #c2d5e6;
-  --p3-tag: #283642;
-  --p3-hover: #243039;
+  --p3-solid: #ff985e;
+  --p3-soft: #382012;
+  --p3-line: #59351f;
+  --p3-ink: #ffd9c2;
+  --p3-tag: #472917;
+  --p3-hover: #402515;
 
-  --pnone-solid: #f5cd80;
-  --pnone-soft: #33290f;
-  --pnone-line: #4d3e1b;
-  --pnone-ink: #f0d9a6;
-  --pnone-tag: #43361a;
-  --pnone-hover: #3a2e14;
+  --pnone-solid: #45d48a;
+  --pnone-soft: #112e20;
+  --pnone-line: #215239;
+  --pnone-ink: #bff5d9;
+  --pnone-tag: #18402c;
+  --pnone-hover: #143726;
 
-  --p-unassigned: #b3cbe8;
+  --p-unassigned: #9aa4b2;
 
   /* Tailwind bridge, inverted. Each step keeps its role: the light end of the
    * scale becomes the dark end, so a rule written against `gray-900` still

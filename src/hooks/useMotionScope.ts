@@ -3,9 +3,7 @@ import { Task } from '../types';
 import { MOTION_EASE } from '../components/MotionScene';
 import { useReducedMotion } from './useReducedMotion';
 
-const REVEAL_SELECTOR = '.profile-panel, .motion-task, [data-timeline-time], .motion-search-result';
-
-/** One delegated listener and one observer for the entire app; no scroll handler. */
+/** One delegated click-feedback listener for the entire app; content stays immediately visible. */
 export function useMotionScope() {
   const ref = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
@@ -33,57 +31,8 @@ export function useMotionScope() {
     };
     scope.addEventListener('click', click, true);
 
-    // Content remains visible if IntersectionObserver or Web Animations is absent.
-    let observer: IntersectionObserver | undefined;
-    let mutations: MutationObserver | undefined;
-    const pending = new Set<HTMLElement>();
-    if (typeof IntersectionObserver === 'function' && typeof HTMLElement.prototype.animate === 'function') {
-      const seen = new WeakSet<HTMLElement>();
-      observer = new IntersectionObserver(entries => {
-        let order = 0;
-        entries.forEach(entry => {
-          if (!entry.isIntersecting) return;
-          const element = entry.target as HTMLElement;
-          observer?.unobserve(element);
-          pending.delete(element);
-          delete element.dataset.motionReveal;
-          play(element, [
-            { opacity: 0, translate: '0 10px' },
-            { opacity: 1, translate: '0 0' },
-          ], 420, Math.min(order++ * 35, 140));
-        });
-      }, { rootMargin: '24px 0px', threshold: .01 });
-      const observe = (element: HTMLElement) => {
-        if (seen.has(element)) return;
-        seen.add(element);
-        element.dataset.motionReveal = 'pending';
-        pending.add(element);
-        observer?.observe(element);
-      };
-      const scan = (element: Element) => {
-        if (element instanceof HTMLElement && element.matches(REVEAL_SELECTOR)) observe(element);
-        element.querySelectorAll<HTMLElement>(REVEAL_SELECTOR).forEach(observe);
-      };
-      scan(scope);
-      mutations = new MutationObserver(records => {
-        records.forEach(record => record.addedNodes.forEach(node => {
-          if (node instanceof Element) scan(node);
-        }));
-        pending.forEach(element => {
-          if (scope.contains(element)) return;
-          observer?.unobserve(element);
-          delete element.dataset.motionReveal;
-          pending.delete(element);
-        });
-      });
-      mutations.observe(scope, { childList: true, subtree: true });
-    }
-
     return () => {
       scope.removeEventListener('click', click, true);
-      mutations?.disconnect();
-      observer?.disconnect();
-      pending.forEach(element => delete element.dataset.motionReveal);
       animations.forEach(animation => animation.cancel());
     };
   }, [reduced]);

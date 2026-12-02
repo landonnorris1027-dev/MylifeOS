@@ -3,7 +3,7 @@ import BuildInformation from './BuildInformation';
 import DurationPicker from './DurationPicker';
 import DeleteButton from './DeleteButton';
 import React, { useState, useRef, useEffect } from 'react';
-import { X, Plus, Download, Upload, Pencil, RotateCcw, Sparkles } from 'lucide-react';
+import { X, Plus, Download, Upload, Pencil, RotateCcw, Sparkles, Settings2 } from 'lucide-react';
 import { Button, CheckboxChip, Dialog, Field, FieldLegend, FieldSet, IconButton, Input, NumberField } from '../ui';
 import { Priority, PRIORITY_STYLES, Habit } from '../types';
 import {
@@ -474,7 +474,9 @@ const HabitConfig: React.FC<HabitConfigProps> = ({ isOpen, onClose, onAdded, sec
         size="md"
         sheet
         title={t(section === 'habits' ? 'config_habit_title' : 'settings_title')}
-        icon={<Plus size={18} className="text-gray-400" aria-hidden="true" />}
+        icon={section === 'habits'
+          ? <Plus size={18} className="text-gray-400" aria-hidden="true" />
+          : <Settings2 size={18} className="text-gray-400" aria-hidden="true" />}
         headerClassName="bg-gray-50/50"
         headerAction={(
           <IconButton
@@ -651,7 +653,7 @@ const HabitConfig: React.FC<HabitConfigProps> = ({ isOpen, onClose, onAdded, sec
 
           {/* Existing Habits Section */}
           <div className="border-t border-gray-100 pt-6">
-            <h3 className="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-4">
+            <h3 className="mb-4 block text-[13px] font-semibold text-gray-600">
               {t('manage_habits_title')}
             </h3>
             <div className="space-y-2 max-h-64 overflow-y-auto pr-1 custom-scrollbar">
@@ -670,18 +672,18 @@ const HabitConfig: React.FC<HabitConfigProps> = ({ isOpen, onClose, onAdded, sec
                         <div className="min-w-0">
                           <p className="truncate text-sm font-semibold text-gray-800">{habit.name}</p>
                           {habitGoalName && (
-                            <p className="truncate text-[10px] font-medium text-blue-600">
+                            <p className="truncate text-xs font-medium text-blue-600">
                               {habitGoalName}
                             </p>
                           )}
-                          <p className="text-[10px] text-gray-500">
+                          <p className="text-xs text-gray-500">
                             {t('habit_summary', {
                               quota: habit.dailyQuota,
                               duration: habit.defaultDurationMinutes,
                               effective: habit.effectiveType === 'permanent' ? t('mode_permanent') : `${habit.startDate || '?'} ~ ${habit.endDate || '?'}`,
                             })}
                           </p>
-                          <p className="text-[10px] text-gray-500">
+                          <p className="text-xs text-gray-500">
                             {habit.weekdays ? habit.weekdays.map((day) => new Date(2024, 0, 7 + day).toLocaleDateString(t('date_locale'), { weekday: 'short' })).join(' · ') : t('repeat_daily')}
                           </p>
                         </div>
@@ -714,8 +716,8 @@ const HabitConfig: React.FC<HabitConfigProps> = ({ isOpen, onClose, onAdded, sec
             <PreferencesSettings {...{ profileSettings, focusSettings, desktopSettings, plannerSettings,
               handleFocusSettingsChange, handleProfileSettingsChange, handleDesktopSettingsChange, handlePlannerSettingsChange }} />
           {/* Local Data Management Section */}
-          <div id="settings-data" className="scroll-mt-4 border-t border-gray-100 pt-6">
-            <h3 className="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">
+          <div id="settings-data" className="scroll-mt-16 border-t border-gray-100 pt-6">
+            <h3 className="mb-3 block text-[13px] font-semibold text-gray-600">
               {t('data_management')}
             </h3>
             <div className="flex gap-3">
@@ -757,18 +759,18 @@ const HabitConfig: React.FC<HabitConfigProps> = ({ isOpen, onClose, onAdded, sec
             </div>
             <p className="mt-2 text-xs text-gray-500">{t('backup_compatibility_hint')}</p>
             {recoveryPoints.length > 0 && (
-              <div className="mt-4 rounded-xl border border-gray-100 bg-gray-50 p-3">
-                <div className="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
+              <div className="mt-4 overflow-hidden rounded-xl border border-gray-100 bg-gray-50">
+                <div className="border-b border-gray-100 px-3.5 py-2.5 text-[13px] font-semibold text-gray-600">
                   {t('recovery_points_title')}
                 </div>
-                <div className="space-y-2">
+                <div className="divide-y divide-gray-100">
                   {recoveryPoints.slice(0, 3).map((point) => (
-                    <div key={point.id} className="flex items-center justify-between gap-3 rounded-lg bg-white px-3 py-2 border border-gray-100">
+                    <div key={point.id} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
                       <div className="min-w-0">
                         <div className="truncate text-xs font-semibold text-gray-700">
                           {formatRecoveryPointTime(point)}
                         </div>
-                        <div className="text-[10px] text-gray-400">
+                        <div className="text-xs text-gray-500">
                           {getRecoveryPointReasonLabel(point)} - {t('recovery_point_summary', { habits: point.habitCount, days: point.dayCount })}
                         </div>
                       </div>

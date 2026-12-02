@@ -106,6 +106,14 @@ export default function App() {
     dayLoadSummary,
     formattedDate,
   } = state;
+  const prevViewRef = React.useRef(view);
+  React.useEffect(() => {
+    if (prevViewRef.current === view) return;
+    prevViewRef.current = view;
+    if ((window.scrollY || document.documentElement.scrollTop) > 0 && typeof window.scrollTo === 'function') {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+  }, [view]);
   const {
     setView,
     setTimelineMode,
@@ -416,6 +424,7 @@ export default function App() {
             <div className={`motion-inbox-column ${mobilePane !== 'inbox' ? 'is-hidden' : ''}`}>
               <div className="motion-panel motion-inbox-panel">
                 <div className="motion-panel-heading"><h2><InboxIcon size={18}/>{t('inbox')}</h2><span key={inboxTasks.length} className="motion-panel-count">{inboxTasks.length}</span></div>
+                {inboxTasks.length > 0 && <p className="motion-panel-subtitle">{t('ui_task_schedule_hint')}</p>}
                 <div className="space-y-3">
                   {inboxTasks.length === 0 ? (
                     isToday ? (
@@ -469,7 +478,7 @@ export default function App() {
                     return (
                       <div key={timeLabel} data-timeline-time={timeLabel} className="flex gap-4 group min-h-[64px]">
                         <div className="w-14 text-right flex-shrink-0 pt-1">
-                          <span className="text-xs font-mono text-gray-400 group-hover:text-gray-900 transition-colors">{timeLabel}</span>
+                          <span className="text-gray-400 group-hover:text-gray-900 transition-colors">{timeLabel}</span>
                         </div>
 
                         <div

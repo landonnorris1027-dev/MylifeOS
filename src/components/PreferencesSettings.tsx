@@ -25,13 +25,15 @@ const BREAK_DURATION_OPTIONS = [3, 5, 10, 15];
  * document, not against a parent element.
  */
 const SETTINGS_SECTIONS = [
+  ['#settings-appearance', 'theme_setting'],
   ['#settings-profile', 'profile_settings_title'],
   ['#settings-focus', 'focus_preferences'],
   ['#settings-desktop', 'desktop_section_title'],
   ['#settings-planner', 'planner_settings_title'],
   ['#settings-data', 'data_management'],
 ] as const;
-const ROW_CLASS = 'rounded-xl border border-gray-100 bg-gray-50 px-4 py-3';
+const GROUP_CLASS = 'rounded-xl border border-gray-100 bg-gray-50 divide-y divide-gray-100';
+const ROW_CLASS = 'px-4 py-3';
 export default function PreferencesSettings({ focusSettings, profileSettings, desktopSettings, plannerSettings,
  handleFocusSettingsChange, handleProfileSettingsChange, handleDesktopSettingsChange, handlePlannerSettingsChange }: Props) {
  const { t } = useLanguage();
@@ -52,6 +54,7 @@ export default function PreferencesSettings({ focusSettings, profileSettings, de
     [],
   );
   const [activeSection, setActiveSection] = useState<string>(sections[0][0]);
+  const navRef = React.useRef<HTMLElement>(null);
   const lockRef = React.useRef<string | null>(null);
   const lockTimer = React.useRef<number | null>(null);
 
@@ -68,16 +71,17 @@ export default function PreferencesSettings({ focusSettings, profileSettings, de
     if (!root) return undefined;
     const update = () => {
       const rootTop = root.getBoundingClientRect().top;
-      // Pick the lowest heading that has already passed the header, rather than
-      // the last one in the list: the two orders are not the same thing once a
-      // section is shorter than the viewport.
+      const navHeight = navRef.current?.offsetHeight ?? 48;
+      // Pick the lowest heading that has already passed the sticky nav, rather
+      // than the last one in the list: the two orders are not the same thing
+      // once a section is shorter than the viewport.
       let current = sections[0][0];
       let bestTop = -Infinity;
       for (const [id] of sections) {
         const target = document.getElementById(id.slice(1));
         if (!target) continue;
         const top = target.getBoundingClientRect().top - rootTop;
-        if (top <= 48 && top > bestTop) {
+        if (top <= navHeight + 24 && top > bestTop) {
           bestTop = top;
           current = id;
         }
@@ -98,7 +102,8 @@ export default function PreferencesSettings({ focusSettings, profileSettings, de
     const root = document.querySelector<HTMLElement>('[data-slot="dialog-body"]');
     const target = document.getElementById(id.slice(1));
     if (!root || !target) return;
-    const offset = target.getBoundingClientRect().top - root.getBoundingClientRect().top - 12;
+    const navHeight = navRef.current?.offsetHeight ?? 48;
+    const offset = target.getBoundingClientRect().top - root.getBoundingClientRect().top - navHeight - 12;
     root.scrollTo({ top: root.scrollTop + offset, behavior: 'smooth' });
     // Hold the clicked entry while the smooth scroll runs. Without this the
     // scroll handler overwrites it on the very next frame, and a click on a
@@ -111,8 +116,9 @@ export default function PreferencesSettings({ focusSettings, profileSettings, de
   };
  return <>
 <nav
+              ref={navRef}
               aria-label={t('settings_title')}
-              className={`-mx-6 -mt-6 grid ${isAndroid() ? 'grid-cols-4' : 'grid-cols-5'} gap-1 border-b border-gray-100 bg-[var(--card)] px-6 pt-4 pb-2 text-center text-[11px]`}
+              className="sticky -top-6 z-10 -mx-6 -mt-6 flex items-center gap-1 overflow-x-auto border-b border-gray-100 bg-[var(--card)]/95 px-3 py-2 text-xs backdrop-blur-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
               {sections.map(([href, key]) => (
                 <a
@@ -120,7 +126,7 @@ export default function PreferencesSettings({ focusSettings, profileSettings, de
                   href={href}
                   onClick={(event) => jumpTo(event, href)}
                   aria-current={activeSection === href ? 'location' : undefined}
-                  className={`rounded-lg px-1 py-2 transition-colors focus-visible:ring-2 ${
+                  className={`shrink-0 whitespace-nowrap rounded-lg px-2 py-1.5 transition-colors focus-visible:ring-2 ${
                     activeSection === href
                       ? 'bg-[var(--primary-soft)] font-semibold text-[var(--primary)]'
                       : 'text-gray-600 hover:bg-gray-100'
@@ -130,8 +136,8 @@ export default function PreferencesSettings({ focusSettings, profileSettings, de
                 </a>
               ))}
             </nav>
-          <FieldSet className="border-t border-gray-100 pt-6">
-            <FieldLegend id="settings-appearance" className="mb-3 block scroll-mt-4">
+          <FieldSet>
+            <FieldLegend id="settings-appearance" className="mb-3 block scroll-mt-16">
               {t('theme_setting')}
             </FieldLegend>
             <SegmentedControl
@@ -148,10 +154,10 @@ export default function PreferencesSettings({ focusSettings, profileSettings, de
 
           {/* Profile settings */}
           <div className="border-t border-gray-100 pt-6">
-            <h3 id="settings-profile" className="mb-3 block scroll-mt-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+            <h3 id="settings-profile" className="mb-3 block scroll-mt-16 text-[13px] font-semibold text-gray-600">
               {t('profile_settings_title')}
             </h3>
-            <div className="space-y-3">
+            <div className={GROUP_CLASS}>
               <Field
                 label={<><Target size={16} />{t('weekly_target_setting')}</>}
                 labelVariant="row"
@@ -169,9 +175,15 @@ export default function PreferencesSettings({ focusSettings, profileSettings, de
                   increaseLabel={increaseLabel(t('weekly_target_setting'))}
                 />
               </Field>
+            </div>
+          </div>
 
-              <div id="settings-focus" className="scroll-mt-4 border-t border-gray-100 pt-6 text-xs font-semibold uppercase tracking-wider text-gray-500">{t('focus_preferences')}</div>
-
+          {/* Focus preferences */}
+          <div className="border-t border-gray-100 pt-6">
+            <h3 id="settings-focus" className="mb-3 block scroll-mt-16 text-[13px] font-semibold text-gray-600">
+              {t('focus_preferences')}
+            </h3>
+            <div className={GROUP_CLASS}>
               <Field
                 orientation="horizontal"
                 labelVariant="row"
@@ -196,7 +208,6 @@ export default function PreferencesSettings({ focusSettings, profileSettings, de
                 />
               </Field>
 
-              {/* Desktop Section */}
               {isAndroid() && <>
                 <Field
                   orientation="horizontal"
@@ -209,29 +220,12 @@ export default function PreferencesSettings({ focusSettings, profileSettings, de
                     onChange={(event) => handleFocusSettingsChange({ vibrationEnabled: event.target.checked })}
                   />
                 </Field>
-                <AndroidReminderSettings />
-              </>}
-              <div className={`border-t border-gray-100 pt-6 ${isAndroid() ? 'hidden' : ''}`}>
-                <h3 id="settings-desktop" className="mb-3 block scroll-mt-4 text-xs font-semibold uppercase tracking-wider text-gray-500">
-                  {t('desktop_section_title')}
-                </h3>
-                <div className="space-y-3">
-                  <Field
-                    orientation="horizontal"
-                    labelVariant="row"
-                    label={<><Minimize2 size={16} />{t('minimize_to_tray_setting')}</>}
-                    description={t('minimize_to_tray_hint')}
-                    className={ROW_CLASS}
-                  >
-                    <Switch
-                      checked={desktopSettings.minimizeToTray}
-                      onChange={(event) => handleDesktopSettingsChange({ minimizeToTray: event.target.checked })}
-                    />
-                  </Field>
+                <div className={ROW_CLASS}>
+                  <AndroidReminderSettings />
                 </div>
-              </div>
+              </>}
 
-              <FieldSet className="rounded-xl border border-gray-100 bg-gray-50 px-4 py-3">
+              <FieldSet className={ROW_CLASS}>
                 <FieldLegend variant="row">
                   <Coffee size={16} />
                   {t('break_duration_setting')}
@@ -243,7 +237,7 @@ export default function PreferencesSettings({ focusSettings, profileSettings, de
                       type="button"
                       onClick={() => handleFocusSettingsChange({ breakDurationMinutes: minutes })}
                       aria-pressed={focusSettings.breakDurationMinutes === minutes}
-                      className={`rounded-lg border px-2 py-2 text-xs font-semibold transition-colors ${focusSettings.breakDurationMinutes === minutes ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-200 bg-white text-gray-500 hover:bg-gray-100'}`}
+                      className={`rounded-lg border px-2 py-2 text-[13px] font-medium transition-colors ${focusSettings.breakDurationMinutes === minutes ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-100'}`}
                     >
                       {t('break_duration_option', { minutes })}
                     </button>
@@ -253,8 +247,29 @@ export default function PreferencesSettings({ focusSettings, profileSettings, de
             </div>
           </div>
 
+          {/* Desktop Section */}
+          <div className={`border-t border-gray-100 pt-6 ${isAndroid() ? 'hidden' : ''}`}>
+            <h3 id="settings-desktop" className="mb-3 block scroll-mt-16 text-[13px] font-semibold text-gray-600">
+              {t('desktop_section_title')}
+            </h3>
+            <div className={GROUP_CLASS}>
+              <Field
+                orientation="horizontal"
+                labelVariant="row"
+                label={<><Minimize2 size={16} />{t('minimize_to_tray_setting')}</>}
+                description={t('minimize_to_tray_hint')}
+                className={ROW_CLASS}
+              >
+                <Switch
+                  checked={desktopSettings.minimizeToTray}
+                  onChange={(event) => handleDesktopSettingsChange({ minimizeToTray: event.target.checked })}
+                />
+              </Field>
+            </div>
+          </div>
+
           <FieldSet className="border-t border-gray-100 pt-6">
-            <FieldLegend id="settings-planner" className="mb-3 block scroll-mt-4">
+            <FieldLegend id="settings-planner" className="mb-3 block scroll-mt-16">
               {t('planner_settings_title')}
             </FieldLegend>
             <div className="grid grid-cols-2 gap-2">

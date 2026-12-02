@@ -100,6 +100,10 @@ const PAIRS = [
   ['--p2-ink', '--p2-soft', 4.5, 'P2 label on its tint'],
   ['--p3-ink', '--p3-soft', 4.5, 'P3 label on its tint'],
   ['--pnone-ink', '--pnone-soft', 4.5, 'unprioritised label on its tint'],
+  ['--p1-on-solid', '--p1-solid', 4.5, 'P1 text on completed fill'],
+  ['--p2-on-solid', '--p2-solid', 4.5, 'P2 text on completed fill'],
+  ['--p3-on-solid', '--p3-solid', 4.5, 'P3 text on completed fill'],
+  ['--pnone-on-solid', '--pnone-solid', 4.5, 'unprioritised text on completed fill'],
   ['--border', '--card', 1.2, 'control edge against a card'],
   ['--line-strong', '--surface-card', 3, 'strong edge against a card', OBSERVED],
 ];

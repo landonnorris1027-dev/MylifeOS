@@ -53,4 +53,8 @@ describe('inline deletion', () => {
     await click('确认删除测试任务'); expect(remove).toHaveBeenCalledTimes(2);
     expect(container.querySelector('[role="alert"]')).toBeNull();
   });
+  it('renders a distinct reduce icon when icon="reduce" is passed', async () => {
+    await act(async () => root.render(<LanguageProvider><DeleteButton icon="reduce" label="减少每日数量" onConfirm={vi.fn()} /></LanguageProvider>));
+    expect(button('减少每日数量').querySelector('circle')).not.toBeNull();
+  });
 });

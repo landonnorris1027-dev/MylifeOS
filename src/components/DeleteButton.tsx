@@ -14,13 +14,14 @@ interface Props {
   onConfirm: () => void | boolean | Promise<void | boolean>;
   compact?: boolean;
   disabled?: boolean;
+  icon?: 'trash' | 'reduce';
 }
 const EASE = [.32, .72, 0, 1] as const;
 const PRESS = { type: 'spring', stiffness: 520, damping: 18, mass: .5 } as const;
 const ICON = { viewBox: '0 0 24 24', fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const;
 
 /** Confirmation is local to the button; persistence is never delayed for an animation. */
-export default function DeleteButton({ label, description, onConfirm, compact = false, disabled = false }: Props) {
+export default function DeleteButton({ label, description, onConfirm, compact = false, disabled = false, icon = 'trash' }: Props) {
   const { language } = useLanguage();
   const zh = language === 'zh';
   const reduced = useReducedMotion();
@@ -104,6 +105,10 @@ export default function DeleteButton({ label, description, onConfirm, compact = 
         {status === 'deleted' ? <motion.svg {...ICON} width="20" height="20" stroke="#ff5f2e" strokeWidth="2.5"
           initial={reduced ? false : { opacity: 0, scale: .6 }} animate={{ opacity: 1, scale: 1 }}>
           <motion.path d="M4 12.5 9.5 18 20 7" initial={reduced ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={timing(.22)} />
+        </motion.svg> : icon === 'reduce' ? <motion.svg {...ICON} width="19" height="19" stroke="currentColor" strokeWidth="2"
+          animate={{ scale: open ? 0.92 : 1 }} transition={timing(.28)} className="rare-bin-icon">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M8.5 12h7" />
         </motion.svg> : <motion.svg {...ICON} width="20" height="20" stroke="currentColor" strokeWidth="2" style={{ scale: settle }} className="rare-bin-icon">
           <motion.path d={bin} />
           <motion.g style={{ transformBox: 'view-box', transformOrigin: '3px 6px' }}

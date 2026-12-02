@@ -68,6 +68,7 @@ function DistributionCard({
   return (
     <section
       className="profile-panel profile-distribution-card"
+      data-empty={!totalSeconds ? 'true' : undefined}
       aria-label={title}
     >
       <div className="profile-section-heading">

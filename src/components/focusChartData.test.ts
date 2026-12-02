@@ -1,4 +1,4 @@
-import { dailyFocusStacks, FOCUS_STACKS, focusHistoryBuckets } from './focusChartData';
+import { buildDayDotBlocks, dailyFocusStacks, FOCUS_STACKS, focusHistoryBuckets } from './focusChartData';
 import { focusHistoryRanges, summarizeFocus } from '../services/focusReports';
 import { FocusSession } from '../main/focus-session';
 import { Task } from '../types';
@@ -51,30 +51,74 @@ describe('measured focus stacks', () => {
     expect(dailyFocusStacks([{ ...day, measuredSeconds: 30 }])[0].unassigned).toBe(30);
   });
 
-  it('builds exactly twenty local days and twenty Monday-based weeks across year boundaries', () => {
-    const days = focusHistoryRanges('2026-01-05', 'day');
-    expect(days).toHaveLength(20);
-    expect(days[0]).toEqual({ from: '2025-12-17', to: '2025-12-17' });
-    expect(days[19]).toEqual({ from: '2026-01-05', to: '2026-01-05' });
-    const weeks = focusHistoryRanges('2026-01-07', 'week');
-    expect(weeks).toHaveLength(20);
-    expect(weeks[18]).toEqual({ from: '2025-12-29', to: '2026-01-04' });
-    expect(weeks[19]).toEqual({ from: '2026-01-05', to: '2026-01-07' });
-    expect(focusHistoryRanges('2026-01-11', 'week')[19]).toEqual({ from: '2026-01-05', to: '2026-01-11' });
+  it('builds 30 or 60 local calendar days across year boundaries', () => {
+    const days30 = focusHistoryRanges('2026-01-05', '30d');
+    expect(days30).toHaveLength(30);
+    expect(days30[0]).toEqual({ from: '2025-12-07', to: '2025-12-07' });
+    expect(days30[29]).toEqual({ from: '2026-01-05', to: '2026-01-05' });
+
+    const days60 = focusHistoryRanges('2026-01-05', '60d');
+    expect(days60).toHaveLength(60);
+    expect(days60[0]).toEqual({ from: '2025-11-07', to: '2025-11-07' });
+    expect(days60[59]).toEqual({ from: '2026-01-05', to: '2026-01-05' });
   });
 
-  it('computes weekly shortfall from weekly totals and retains zero buckets', () => {
+  it('computes daily shortfall and builds 30-minute stacked dot matrix blocks', () => {
     const report = summarizeFocus({}, [], '2026-10-12', '2026-10-13');
     report.days = [
       { date: '2026-10-12', plannedSeconds: 600, measuredSeconds: 1200, historicalSeconds: 9000, deviationSeconds: 600 },
       { date: '2026-10-13', plannedSeconds: 1800, measuredSeconds: 600, historicalSeconds: 0, deviationSeconds: -1200 },
     ];
-    const days = focusHistoryBuckets(report, '2026-10-13', 'day');
-    expect(days.slice(-2).map(day => day.shortfallSeconds)).toEqual([0, 1200]);
-    const weeks = focusHistoryBuckets(report, '2026-10-13', 'week');
-    expect(weeks).toHaveLength(20);
-    expect(weeks[0].measuredSeconds).toBe(0);
-    expect(weeks[19]).toMatchObject({ plannedSeconds: 2400, measuredSeconds: 1800, historicalSeconds: 9000, shortfallSeconds: 600 });
-    expect(weeks[19].stacks.unassigned).toBe(1800);
+    const days30 = focusHistoryBuckets(report, '2026-10-13', '30d');
+    expect(days30).toHaveLength(30);
+    expect(days30.slice(-2).map((day) => day.shortfallSeconds)).toEqual([0, 1200]);
+
+    const days60 = focusHistoryBuckets(report, '2026-10-13', '60d');
+    expect(days60).toHaveLength(60);
+    expect(days60[0].measuredSeconds).toBe(0);
+    expect(days60[59].stacks.unassigned).toBe(600);
+
+    const blocks = buildDayDotBlocks({ P1: 3600, P2: 1800, P3: 0, none: 0, unassigned: 0 }, 7200, 12);
+    expect(blocks.cells.slice(0, 5)).toEqual(['P1', 'P1', 'P2', 'planned', 'bg']);
+  });
+
+  it('collects chronologically sorted per-task execution time entries for each bucket', () => {
+    const firstStart = new Date(2026, 9, 12, 9, 0, 0).getTime();
+    const firstEnd = new Date(2026, 9, 12, 9, 45, 0).getTime();
+    const secondStart = new Date(2026, 9, 12, 14, 10, 0).getTime();
+    const secondEnd = new Date(2026, 9, 12, 14, 35, 0).getTime();
+    const report = summarizeFocus({
+      [date]: {
+        date,
+        tasks: [
+          task('t1', { priority: 'P1', name: 'Morning study' }),
+          task('t2', { origin: 'manual', habitId: undefined, priority: 'none', name: 'Errand' }),
+        ],
+      },
+    }, [
+      session('s2', { taskId: 't2', taskName: 'Errand', actualFocusSeconds: 1500, startedAt: secondStart, endedAt: secondEnd }),
+      session('s1', { taskId: 't1', taskName: 'Morning study', priority: 'P1', actualFocusSeconds: 2700, startedAt: firstStart, endedAt: firstEnd }),
+    ], date, date);
+    const days = focusHistoryBuckets(report, date, '30d');
+    expect(days[29].sessions).toEqual([
+      {
+        id: 's1',
+        taskDate: date,
+        timeRange: '09:00–09:45',
+        taskName: 'Morning study',
+        priority: 'P1',
+        seconds: 2700,
+        startedAt: firstStart,
+      },
+      {
+        id: 's2',
+        taskDate: date,
+        timeRange: '14:10–14:35',
+        taskName: 'Errand',
+        priority: 'none',
+        seconds: 1500,
+        startedAt: secondStart,
+      },
+    ]);
   });
 });

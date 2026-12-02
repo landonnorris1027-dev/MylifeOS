@@ -1,10 +1,10 @@
 /* Share the statistics palette. Completion is a visual state;
    it never delays or initiates persistence. */
-.task-card.priority-P1 { --task-completion-color: var(--priority-p1); }
-.task-card.priority-P2 { --task-completion-color: var(--priority-p2); }
-.task-card.priority-P3 { --task-completion-color: var(--priority-p3); }
-.task-card.priority-none { --task-completion-color: var(--priority-none); }
 .task-card { --task-completion-ink: var(--ink); }
+.task-card.priority-P1 { --task-completion-color: var(--priority-p1); --task-completion-ink: var(--p1-on-solid); }
+.task-card.priority-P2 { --task-completion-color: var(--priority-p2); --task-completion-ink: var(--p2-on-solid); }
+.task-card.priority-P3 { --task-completion-color: var(--priority-p3); --task-completion-ink: var(--p3-on-solid); }
+.task-card.priority-none { --task-completion-color: var(--priority-none); --task-completion-ink: var(--pnone-on-solid); }
 
 .task-card,
 .task-card.motion-task {
@@ -43,17 +43,17 @@
 .task-card.is-completed .task-meta,
 .task-card.is-completed .task-label {
   background-color: transparent;
-  border-color: color-mix(in srgb, var(--ink) 18.8%, transparent);
+  border-color: color-mix(in srgb, var(--task-completion-ink) 22%, transparent);
 }
 .task-card.is-completed .motion-unprioritized-dot { background-color: var(--task-completion-ink); }
 .task-card.is-completed button {
   color: var(--task-completion-ink);
-  border-color: color-mix(in srgb, var(--ink) 18.8%, transparent);
+  border-color: color-mix(in srgb, var(--task-completion-ink) 22%, transparent);
   background-color: transparent;
   transition: color 800ms ease, background-color 160ms ease, border-color 800ms ease;
 }
 .task-card.is-completed button:hover,
-.task-card.is-completed button:focus-visible { background-color: color-mix(in srgb, var(--ink) 7%, transparent); }
+.task-card.is-completed button:focus-visible { background-color: color-mix(in srgb, var(--task-completion-ink) 12%, transparent); }
 .task-card.is-completed :focus-visible { outline-color: var(--task-completion-ink); }
 
 @media (prefers-reduced-motion: reduce) {

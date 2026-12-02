@@ -13,7 +13,7 @@ const en = {
   ui_shortcuts: 'Shortcuts',
   ui_inbox_empty: 'No tasks waiting',
   ui_inbox_hint: 'Add a task, schedule it, or start a focus session.',
-  ui_task_schedule_hint: 'Click this card to schedule',
+  ui_task_schedule_hint: 'Click a task card to schedule',
   ui_starting: 'Starting',
   ui_saving: 'Saving',
   ui_processing: 'Working',
