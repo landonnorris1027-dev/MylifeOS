@@ -41,15 +41,19 @@ These presentation changes preserve the native timer interfaces and backup schem
 
 ## Screenshots
 
-Design review records from 2026-10-14 are archived in [the screenshot audit and validation record](docs/product-design-audit/REPORT.md). The images below remain in the repo as **historical references** for the earlier 2026-10 layouts (prior to the 4-hue palette refresh and the 30-minute dot-matrix Profile redesign).
+The screenshots below are captured from the latest production build (`1440px` desktop viewport with sample study/focus data). Earlier 2026-10 design audit records and the [2026-10-08 planner screenshot](docs/manual-task-priority/planner.png) remain archived in `docs/` as historical references.
 
-### Planner: historical reference
+### Planner: 4-hue priority cards & sticky Inbox
 
-The [2026-10-08 planner screenshot](docs/manual-task-priority/planner.png) is retained as a historical reference (using the old red P1 and purple one-time-task colors). Current colors are P1 purple, P2 blue, P3 coral orange, and one-time tasks emerald green, as described above.
+![Updated desktop planner with sticky inbox and 4-hue P1/P2/P3/one-time task cards](docs/profile-ui/planner-desktop.png)
 
-### Profile: earlier 2026-10-27 layout reference
+### Profile (Light): 10h 30m square dot matrix, Year/Month jump & unified Focus mix
 
-![Historical desktop profile with 20-day bars and daily/weekly distribution rings](output/ui-profile-layout-20261027/desktop-1280.png)
+![Desktop profile in light mode showing Year/Month jump, 10h/18px square 30m dot matrix, execution-time tooltip, and single-row Focus mix](docs/profile-ui/profile-dot-matrix-desktop.png)
+
+### Profile (Dark): dot matrix & Focus mix
+
+![Desktop profile in dark mode showing luminous 4-hue 30m square dot matrix and Focus mix](docs/profile-ui/profile-dot-matrix-dark-desktop.png)
 
 ### Annual focus activity
 
