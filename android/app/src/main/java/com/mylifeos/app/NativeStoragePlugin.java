@@ -65,10 +65,18 @@ public class NativeStoragePlugin extends Plugin {
             String id = call.getString("timerId"); String action = call.getString("action");
             if (id == null || action == null || !action.matches("start|toggle|pause|resume|stop|complete")) throw new IllegalArgumentException("Invalid timer action");
             long now = System.currentTimeMillis();
-            // Retried completion must not count time spent waiting for storage.
+            // Retried completion must not count time spent waiting for storage or rollback after freezing.
             if ("complete".equals(action) || "stop".equals(action)) {
                 long requestedAt = call.getData().optLong("requestedAt", now);
-                if (requestedAt >= 0 && requestedAt <= now) now = requestedAt;
+                JSONObject completion = call.getObject("completion");
+                if (requestedAt >= 0 && requestedAt <= 8640000000000000L) {
+                    if (requestedAt <= now) {
+                        now = requestedAt;
+                    } else if (completion != null && completion.has("endedAt")
+                        && requestedAt >= completion.optLong("startedAt", 0L)) {
+                        now = requestedAt;
+                    }
+                }
             }
             JSONObject result = store().timer(action, id, call.getObject("data"), now, call.getObject("completion"));
             JSONArray sessions = result.getJSONArray("sessions"); JSONObject session = null;
@@ -78,7 +86,8 @@ public class NativeStoragePlugin extends Plugin {
                 try { CompletionReminderReceiver.completeManual(getContext(), session); }
                 catch (RuntimeException error) { result.put("reminderError", error.getMessage()); }
             }
-            CompletionReminderReceiver.cancel(getContext(), notificationId);
+            try { CompletionReminderReceiver.cancel(getContext(), notificationId); }
+            catch (RuntimeException error) { result.put("reminderError", error.getMessage()); }
             if (session != null && session.getBoolean("isActive")) {
                 try { schedule(getContext(), session); }
                 catch (RuntimeException error) { result.put("reminderError", error.getMessage()); }
@@ -121,7 +130,8 @@ public class NativeStoragePlugin extends Plugin {
             for (int i = 0; i < sessions.length(); i++) {
                 JSONObject session = sessions.getJSONObject(i);
                 if ("completed".equals(session.optString("state")) && NativeReminderPlugin.appActive && NativeReminderPlugin.timerVisible) {
-                    CompletionReminderReceiver.completeForeground(getContext(), session.getInt("notificationId"));
+                    try { CompletionReminderReceiver.completeForeground(getContext(), session.getInt("notificationId")); }
+                    catch (RuntimeException error) { result.put("reminderError", error.getMessage()); }
                 }
             }
             return result;

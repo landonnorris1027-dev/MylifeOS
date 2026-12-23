@@ -173,6 +173,28 @@ final class SnapshotRules {
         require(session.optInt("notificationId") > 0, "Invalid notification id");
         require(text(session.opt("taskId")) && text(session.opt("taskName")) && date(session.optString("taskDate")),
             "Invalid session task");
+        if (session.has("lastObservedAt") && !session.isNull("lastObservedAt"))
+            require(historyTimestamp(session.opt("lastObservedAt")), "Invalid session observation timestamp");
+        if (session.has("measurement") && !session.isNull("measurement"))
+            require(session.optString("measurement").matches("measured|estimated"), "Invalid session measurement");
+    }
+
+    private static String safeOptString(JSONObject object, String key, String fallback) {
+        if (object == null || !object.has(key) || object.isNull(key)) return fallback;
+        Object value = object.opt(key);
+        return value instanceof String ? (String) value : fallback;
+    }
+
+    static final long FORWARD_JUMP_TOLERANCE_MS = 60_000L;
+
+    static boolean isClockSkewed(JSONObject session, long now) {
+        if (historyTimestamp(session.opt("lastObservedAt")) && now < session.optLong("lastObservedAt")) return true;
+        if (historyTimestamp(session.opt("startedAt")) && now < session.optLong("startedAt")) return true;
+        if (!session.optBoolean("isActive", false)) return false;
+        double durationMs = session.optDouble("duration", 0) * 1000;
+        long rawRemaining = Math.max(0, session.optLong("endTime", now) - now);
+        double prevRemaining = session.optDouble("remaining", durationMs);
+        return rawRemaining > durationMs || rawRemaining > prevRemaining;
     }
 
     static JSONObject findTask(JSONObject snapshot, String date, String id) throws JSONException {
@@ -188,14 +210,19 @@ final class SnapshotRules {
     static boolean complete(JSONObject snapshot, String timerId, long now, boolean early) throws JSONException {
         JSONObject session = snapshot.getJSONObject("sessions").optJSONObject(timerId);
         if (session == null || "completed".equals(session.optString("state"))) return false;
-        if (!early && (!session.getBoolean("isActive") || session.getLong("endTime") > now)) return false;
-        long remaining = session.getBoolean("isActive") ? Math.max(0, session.getLong("endTime") - now) : session.getLong("remaining");
-        int minutes = Math.max(1, (int) Math.round((session.getDouble("duration") * 1000 - (early ? remaining : 0)) / 60000));
+        boolean isActive = session.getBoolean("isActive");
+        long endTime = session.getLong("endTime");
+        if (!early && (!isActive || endTime > now)) return false;
+        boolean isNaturalDeadline = isActive && now >= endTime;
+        long effectiveNow = isNaturalDeadline ? endTime : now;
+        boolean forwardJumped = isNaturalDeadline && (now - endTime > FORWARD_JUMP_TOLERANCE_MS);
+        double seconds = computeActualFocusSeconds(session, effectiveNow, forwardJumped);
+        int minutes = Math.max(1, (int) Math.round(seconds / 60.0));
         if (session.getBoolean("isFocusMode")) {
-            recordFocus(snapshot, session, early ? now : session.getLong("endTime"), "completed");
+            recordFocus(snapshot, session, effectiveNow, "completed", forwardJumped);
             JSONObject completion = new JSONObject().put("taskDate", session.getString("taskDate"))
                 .put("taskId", session.getString("taskId")).put("minutes", minutes)
-                .put("completedAt", early ? now : session.getLong("endTime"));
+                .put("completedAt", effectiveNow);
             applyCompletion(snapshot, completion);
             snapshot.getJSONObject("completions").put(timerId, completion);
         }
@@ -203,30 +230,47 @@ final class SnapshotRules {
         return true;
     }
 
+    static double computeActualFocusSeconds(JSONObject session, long effectiveNow, boolean unreliable) throws JSONException {
+        double durationMs = session.getDouble("duration") * 1000;
+        boolean skewed = unreliable || isClockSkewed(session, effectiveNow) || "estimated".equals(safeOptString(session, "measurement", ""));
+        double rawRemaining = session.getBoolean("isActive") ? Math.max(0, session.getLong("endTime") - effectiveNow) : session.getDouble("remaining");
+        double remaining = Math.min(durationMs, rawRemaining);
+        if (skewed && session.getBoolean("isActive")) {
+            remaining = Math.min(remaining, Math.max(0, session.optDouble("remaining", durationMs)));
+        }
+        return Math.min(durationMs, Math.max(0, durationMs - remaining)) / 1000;
+    }
+
     /** Persist the same measured/estimated session contract used by Windows reports. */
     static void recordFocus(JSONObject snapshot, JSONObject session, long now, String result) throws JSONException {
+        recordFocus(snapshot, session, now, result, false);
+    }
+
+    static void recordFocus(JSONObject snapshot, JSONObject session, long now, String result, boolean unreliable) throws JSONException {
         if (!session.getBoolean("isFocusMode") || "completed".equals(session.optString("state"))) return;
         JSONObject entries = snapshot.getJSONObject("entries");
         JSONArray history = new JSONArray(entries.optString("mylifeos_focus_sessions", "[]"));
         String id = session.optString("sessionId", "android-" + java.util.UUID.nameUUIDFromBytes(
             (session.getString("timerId") + ":" + session.getString("taskDate")).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
         double durationMs = session.getDouble("duration") * 1000;
-        double remaining = session.getBoolean("isActive") ? Math.max(0, session.getLong("endTime") - now) : session.getDouble("remaining");
-        double seconds = Math.min(durationMs, Math.max(0, durationMs - remaining)) / 1000;
-        boolean measured = historyTimestamp(session.opt("startedAt"));
-        long startedAt = measured ? session.getLong("startedAt") : Math.max(0, session.getLong("endTime") - Math.round(durationMs));
+        boolean forwardJumpedStop = "stopped".equals(result) && session.getBoolean("isActive")
+            && (now - session.getLong("endTime") > FORWARD_JUMP_TOLERANCE_MS);
+        boolean skewed = unreliable || forwardJumpedStop || isClockSkewed(session, now) || "estimated".equals(safeOptString(session, "measurement", ""));
+        double seconds = computeActualFocusSeconds(session, now, unreliable || forwardJumpedStop);
+        boolean measured = historyTimestamp(session.opt("startedAt")) && !skewed;
+        long startedAt = historyTimestamp(session.opt("startedAt")) ? session.getLong("startedAt") : Math.max(0, session.getLong("endTime") - Math.round(durationMs));
         JSONObject task = findTask(snapshot, session.getString("taskDate"), session.getString("taskId"));
         JSONObject record = new JSONObject().put("id", id).put("timerId", session.getString("timerId"))
             .put("taskId", session.getString("taskId")).put("taskName", session.getString("taskName"))
             .put("taskDate", session.getString("taskDate")).put("plannedSeconds", session.getDouble("duration"))
             .put("actualFocusSeconds", seconds).put("startedAt", startedAt).put("endedAt", Math.max(startedAt, now))
             .put("result", result).put("measurement", measured ? "measured" : "estimated");
-        String habitId = session.optString("taskHabitId", task == null ? "" : task.optString("habitId"));
+        String habitId = safeOptString(session, "taskHabitId", task == null ? "" : safeOptString(task, "habitId", ""));
         if (historyId(habitId)) record.put("taskHabitId", habitId);
-        String goalId = session.optString("goalId", task == null ? "" : task.optString("goalId"));
+        String goalId = safeOptString(session, "goalId", task == null ? "" : safeOptString(task, "goalId", ""));
         if (historyId(goalId)) record.put("goalId", goalId);
-        String priority = session.optString("taskPriority", task == null ? "none" : task.optString("priority", "none"));
-        if (task != null && ("manual".equals(task.optString("origin")) || !task.has("habitId"))) priority = "none";
+        String priority = safeOptString(session, "taskPriority", task == null ? "none" : safeOptString(task, "priority", "none"));
+        if (task != null && ("manual".equals(task.optString("origin")) || !task.has("habitId") || task.isNull("habitId"))) priority = "none";
         if (priority.matches("P[123]|none")) record.put("priority", priority);
         if (session.opt("notificationsEnabled") instanceof Boolean) record.put("notificationsEnabled", session.getBoolean("notificationsEnabled"));
         for (int i = 0; i < history.length(); i++) {
@@ -238,6 +282,37 @@ final class SnapshotRules {
         history.put(record);
         validateFocusHistory(history);
         entries.put("mylifeos_focus_sessions", history.toString());
+    }
+
+    static boolean isAuthoritativeNaturalCompletion(JSONObject saved, JSONObject expected, JSONObject session) throws JSONException {
+        if (session == null || !"completed".equals(session.optString("state"))) return false;
+        if (!"completed".equals(saved.optString("result"))) return false;
+        if (saved.getDouble("actualFocusSeconds") != saved.getDouble("plannedSeconds")) return false;
+        if (saved.getLong("endedAt") != session.getLong("endTime")) return false;
+        if (expected.has("id") && !expected.isNull("id") && !saved.getString("id").equals(expected.getString("id"))) return false;
+        for (String key : new String[] { "timerId", "taskId", "taskDate", "taskName" }) {
+            if (!saved.optString(key, "").equals(expected.optString(key, ""))) return false;
+        }
+        if (saved.getDouble("plannedSeconds") != expected.optDouble("plannedSeconds", -1)) return false;
+        if (saved.getLong("startedAt") != expected.optLong("startedAt", -1)) return false;
+        double expectedActual = expected.optDouble("actualFocusSeconds", -1);
+        if (expectedActual < 0 || expectedActual > saved.getDouble("plannedSeconds")) return false;
+        long expectedEnded = expected.optLong("endedAt", -1);
+        String expectedResult = expected.optString("result", "");
+        if ("completed".equals(expectedResult)) return expectedEnded >= session.getLong("endTime") - 2000L;
+        if ("stopped".equals(expectedResult)) return expectedEnded >= session.getLong("endTime");
+        return false;
+    }
+
+    static void requireSameFocusOrNaturalCompletion(JSONObject saved, JSONObject expected, JSONObject session) throws JSONException {
+        if (isAuthoritativeNaturalCompletion(saved, expected, session)) return;
+        if (expected.has("id") && !expected.isNull("id")) {
+            requireSameFocus(saved, expected);
+            return;
+        }
+        // Legacy sessions without sessionId compare all fields except the generated id.
+        JSONObject expectedWithId = new JSONObject(expected.toString()).put("id", saved.getString("id"));
+        requireSameFocus(saved, expectedWithId);
     }
 
     // JSON numbers can round-trip as different Java Number subclasses.

@@ -421,6 +421,7 @@ export const rescheduleManualTask = (taskId: string, sourceDate: string, targetD
 };
 
 export const restoreDeletedTask = (original: Task): 'restored' | 'inbox' => {
+  assertTaskInactive(original.id);
   const day = getDailyLogByDate(original.date);
   const current = day?.tasks.find((task) => task.id === original.id);
   if (!day || current?.status !== 'deleted') throw new Error('Deleted task is no longer available');

@@ -18,6 +18,8 @@ export interface FocusTimer extends PomodoroTimerData {
   isFinished: boolean;
   completionPersisted?: boolean;
   actualFocusSeconds?: number;
+  measurement?: 'measured' | 'estimated';
+  lastObservedAt?: number;
   stopped?: boolean;
   taskMissing?: boolean;
   elapsed: number;
@@ -48,7 +50,8 @@ function isTimerMetadata(value: unknown): boolean {
     t[key] === undefined || nullable && t[key] === null || validate(t[key]);
   const seconds = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v > 0 && v <= 86400;
   return optional('sessionId', isSessionId) && optional('timerId', isSessionId)
-    && ['startedAt', 'endTime', 'expiredAt'].every(key => optional(key, isSessionTimestamp))
+    && ['startedAt', 'endTime', 'expiredAt', 'lastObservedAt'].every(key => optional(key, isSessionTimestamp))
+    && optional('measurement', v => v === 'measured' || v === 'estimated')
     && ['duration', 'originalDuration'].every(key => optional(key, seconds))
     && optional('remaining', v => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 86400000)
     && ['taskId', 'taskHabitId'].every(key => optional(key, isSessionId, true))
@@ -78,6 +81,9 @@ export function isFocusState(value: unknown): boolean {
   } catch { return false; }
 }
 
+const FORWARD_JUMP_TOLERANCE_MS = 60_000;
+const OBSERVATION_PERSIST_INTERVAL_MS = 5_000;
+
 /** Owns acknowledged timer transitions and the replayable completion outbox. */
 export class DurableFocusRuntime {
   private state: FocusState = { activeTimers: [], pendingRecoveries: [], pendingCompletions: [], completedChoices: [] };
@@ -85,6 +91,8 @@ export class DurableFocusRuntime {
   private error: string | undefined;
   private recovery = false;
   private readonly now: () => number;
+  private readonly highWater = new Map<string, number>();
+  private readonly clockSkewed = new Set<string>();
   constructor(private readonly options: Options) {
     this.now = options.now || Date.now;
     const result = readJsonWithBackup(options.filePath, fs, isFocusState);
@@ -105,16 +113,42 @@ export class DurableFocusRuntime {
     this.state.pendingRecoveries = copy(raw.pendingRecoveries || []);
     this.state.pendingCompletions = copy(raw.pendingCompletions || []);
     this.state.completedChoices = copy(raw.completedChoices || []);
+    const restoredAt = this.now();
     for (const old of raw.activeTimers || []) {
-      const restore = normalizePersistedTimerForRestore(old, this.now());
+      const restore = normalizePersistedTimerForRestore(old, restoredAt);
       const duration = old.duration || (old.taskDurationMinutes || 0) * 60 || Math.max(1, Math.ceil(restore.remaining / 1000));
-      const t = { ...old, duration, timerId: old.timerId || randomUUID(), sessionId: old.sessionId || randomUUID(),
-        startedAt: old.startedAt ?? this.now(), ...restore, isFocusMode: old.isFocusMode ?? true, isFinished: false,
-        elapsed: Math.max(0, duration * 1000 - restore.remaining) } as FocusTimer;
+      const hasStartedAt = typeof old.startedAt === 'number' && Number.isFinite(old.startedAt) && old.startedAt >= 0;
+      const durationMs = duration * 1000;
+      const rawRemaining = old.isActive && typeof old.endTime === 'number'
+        ? Math.max(0, old.endTime - restoredAt)
+        : restore.remaining;
+      const forwardExpired = Boolean(old.isActive) && typeof old.endTime === 'number'
+        && restoredAt - old.endTime > FORWARD_JUMP_TOLERANCE_MS;
+      const rolledBack = (hasStartedAt && restoredAt < old.startedAt!)
+        || (typeof old.lastObservedAt === 'number' && restoredAt < old.lastObservedAt)
+        || (Boolean(old.isActive) && (
+          rawRemaining > durationMs
+          || (typeof old.remaining === 'number' && rawRemaining > old.remaining)
+        ));
+      const remaining = rolledBack && !restore.shouldRecover
+        ? Math.min(typeof old.remaining === 'number' ? Math.min(durationMs, Math.max(0, old.remaining)) : durationMs, rawRemaining)
+        : Math.min(durationMs, restore.remaining);
+      const endTime = rolledBack && !restore.shouldRecover ? restoredAt + remaining : restore.endTime;
+      const measurement: 'measured' | 'estimated' = (hasStartedAt && old.measurement !== 'estimated' && !rolledBack && !forwardExpired) ? 'measured' : 'estimated';
+      const lastObservedAt = typeof old.lastObservedAt === 'number' && Number.isFinite(old.lastObservedAt)
+        ? Math.max(old.lastObservedAt, restoredAt)
+        : restoredAt;
+      const sessionId = old.sessionId || randomUUID();
+      if (measurement === 'estimated') this.clockSkewed.add(sessionId);
+      this.highWater.set(sessionId, lastObservedAt);
+      const t = { ...old, duration, timerId: old.timerId || randomUUID(), sessionId,
+        startedAt: hasStartedAt ? old.startedAt! : restoredAt, ...restore, remaining, endTime,
+        measurement, lastObservedAt, isFocusMode: old.isFocusMode ?? true, isFinished: false,
+        elapsed: Math.max(0, durationMs - remaining) } as FocusTimer;
       if (restore.shouldRecover) {
         this.state.pendingRecoveries.push({ ...t, recoveryId: t.sessionId + '_recovery',
           mode: t.isFocusMode ? 'focus' : 'break', reason: 'expired_while_offline',
-          originalDuration: t.duration, expiredAt: this.now() });
+          originalDuration: t.duration, expiredAt: restoredAt });
       } else this.state.activeTimers.push(t);
     }
     // Migration and replay happen explicitly after the main-process stores are ready.
@@ -160,8 +194,26 @@ export class DurableFocusRuntime {
   }
   blocksRestore(): boolean { return this.state.activeTimers.length > 0 || this.state.pendingCompletions.length > 0 || this.state.pendingRecoveries.length > 0 || !!this.candidate; }
   private sample(t: FocusTimer): FocusTimer {
-    const remaining = t.isActive ? Math.max(0, t.endTime - this.now()) : t.remaining;
-    return { ...t, remaining, elapsed: Math.max(0, t.duration * 1000 - remaining) };
+    const now = this.now();
+    const durationMs = t.duration * 1000;
+    const prevHighWater = Math.max(t.lastObservedAt ?? 0, this.highWater.get(t.sessionId) ?? 0);
+    const rawRemaining = t.isActive ? Math.max(0, t.endTime - now) : t.remaining;
+    const rolledBack = (prevHighWater > 0 && now < prevHighWater)
+      || (Number.isFinite(t.startedAt) && now < t.startedAt)
+      || (t.isActive && (
+        rawRemaining > durationMs
+        || rawRemaining > t.remaining
+      ));
+    const forwardJumped = t.isActive && now - t.endTime > FORWARD_JUMP_TOLERANCE_MS;
+    if (rolledBack || forwardJumped) this.clockSkewed.add(t.sessionId);
+    const lastObservedAt = Math.max(prevHighWater, now);
+    this.highWater.set(t.sessionId, lastObservedAt);
+    const measurement: 'measured' | 'estimated' =
+      (t.measurement === 'estimated' || this.clockSkewed.has(t.sessionId)) ? 'estimated' : 'measured';
+    const remaining = t.isActive
+      ? Math.min(durationMs, rolledBack || this.clockSkewed.has(t.sessionId) ? Math.min(rawRemaining, t.remaining) : rawRemaining)
+      : Math.min(durationMs, Math.max(0, t.remaining));
+    return { ...t, remaining, elapsed: Math.max(0, durationMs - remaining), measurement, lastObservedAt };
   }
   private freeze(state: FocusState): FocusState {
     return { ...state, activeTimers: state.activeTimers.map(t => ({ ...this.sample(t), isActive: false })) };
@@ -194,8 +246,12 @@ export class DurableFocusRuntime {
     if (this.state.activeTimers.length) throw new Error('An existing session is already running or paused');
     const entries = this.options.store.snapshot();
     const task = JSON.parse(entries.mylifeos_daily_logs || '{}')[data.taskDate || '']?.tasks?.find((t: { id: string }) => t.id === data.taskId);
-    const t: FocusTimer = { ...copy(data), goalId: task?.goalId, sessionId: randomUUID(), startedAt: this.now(),
-      remaining: data.duration * 1000, endTime: this.now() + data.duration * 1000,
+    const startedAt = this.now();
+    const sessionId = randomUUID();
+    this.highWater.set(sessionId, startedAt);
+    const t: FocusTimer = { ...copy(data), goalId: task?.goalId, sessionId, startedAt,
+      remaining: data.duration * 1000, endTime: startedAt + data.duration * 1000,
+      measurement: 'measured', lastObservedAt: startedAt,
       isActive: true, isFinished: false, elapsed: 0 };
     const next = copy(this.state);
     next.activeTimers.push(t);
@@ -206,8 +262,12 @@ export class DurableFocusRuntime {
   }
   toggle(timerId: string): FocusTimer | undefined {
     this.ensureWritable();
-    const next = copy(this.state), t = next.activeTimers.find(v => v.timerId === timerId);
-    if (!t) return undefined;
+    const current = this.state.activeTimers.find(v => v.timerId === timerId);
+    if (!current) return undefined;
+    if (current.isActive && this.now() >= current.endTime) {
+      return this.complete(timerId);
+    }
+    const next = copy(this.state), t = next.activeTimers.find(v => v.timerId === timerId)!;
     Object.assign(t, this.sample(t));
     t.isActive = !t.isActive;
     if (t.isActive) t.endTime = this.now() + t.remaining;
@@ -217,12 +277,19 @@ export class DurableFocusRuntime {
     const entries = this.options.store.snapshot();
     const logs = JSON.parse(entries.mylifeos_daily_logs || '{}');
     const task = logs[t.taskDate || '']?.tasks?.find((v: { id: string }) => v.id === t.taskId);
+    const sampled = this.sample(t);
+    const now = this.now();
+    const isNaturalComplete = result === 'completed' && t.isActive && now >= t.endTime;
+    const endedAt = Math.max(t.startedAt, isNaturalComplete ? t.endTime : now);
+    const priority = task && (task.origin === 'manual' || !task.habitId)
+      ? 'none'
+      : (t.taskPriority || task?.priority || undefined);
     return { id: t.sessionId, timerId: t.timerId, taskId: t.taskId || null,
       taskDate: t.taskDate || localDate(t.startedAt), taskName: t.taskName || null,
-      taskHabitId: t.taskHabitId, goalId: t.goalId || task?.goalId,
-      priority: t.taskPriority || undefined, notificationsEnabled: t.notificationsEnabled, plannedSeconds: t.duration,
-      actualFocusSeconds: Math.min(t.duration, Math.max(0, this.sample(t).elapsed / 1000)),
-      startedAt: t.startedAt, endedAt: Math.max(t.startedAt, this.now()), result, measurement: 'measured' };
+      taskHabitId: t.taskHabitId || task?.habitId, goalId: t.goalId || task?.goalId,
+      priority, notificationsEnabled: t.notificationsEnabled, plannedSeconds: t.duration,
+      actualFocusSeconds: Math.min(t.duration, Math.max(0, sampled.elapsed / 1000)),
+      startedAt: t.startedAt, endedAt, result, measurement: sampled.measurement || 'measured' };
   }
   complete(timerId: string, result: FocusSession['result'] = 'completed'): FocusTimer | undefined {
     this.ensureWritable();
@@ -312,9 +379,29 @@ export class DurableFocusRuntime {
     if (this.error || this.recovery) return;
     for (const t of [...this.state.activeTimers]) {
       if (!t.isActive) continue;
-      if (this.sample(t).remaining <= 0) {
+      const sampled = this.sample(t);
+      if (sampled.remaining <= 0) {
         try { this.complete(t.timerId); } catch { /* Retry/export is available through storage status. */ }
-      } else this.options.onUpdate?.(this.sample(t));
+      } else if (sampled.measurement === 'estimated' && t.measurement !== 'estimated') {
+        const next = copy(this.state);
+        const target = next.activeTimers.find(v => v.timerId === t.timerId);
+        if (target) {
+          target.measurement = 'estimated';
+          target.remaining = sampled.remaining;
+          target.endTime = this.now() + sampled.remaining;
+          target.lastObservedAt = sampled.lastObservedAt;
+          try { this.save(next); } catch { /* Retained in memory / retryable. */ }
+        }
+        this.options.onUpdate?.(sampled);
+      } else if ((sampled.lastObservedAt ?? 0) - (t.lastObservedAt ?? 0) >= OBSERVATION_PERSIST_INTERVAL_MS) {
+        const next = copy(this.state);
+        const target = next.activeTimers.find(v => v.timerId === t.timerId);
+        if (target) {
+          target.lastObservedAt = sampled.lastObservedAt;
+          try { this.save(next); } catch { /* Retained in memory / retryable. */ }
+        }
+        this.options.onUpdate?.(sampled);
+      } else this.options.onUpdate?.(sampled);
     }
   }
   resolve(recoveryId: string, action: PomodoroRecoveryAction | 'complete'): { ok: boolean; resumedTimer?: FocusTimer } {
@@ -324,15 +411,22 @@ export class DurableFocusRuntime {
     if ((action === 'complete' || action === 'resume-break') && recovery.mode === 'focus') {
       const entries = this.options.store.snapshot();
       const sessions = validateFocusSessions(JSON.parse(entries[FOCUS_SESSIONS_KEY] || '[]'));
-      if (!sessions.some(s => s.id === recovery.recoveryId)) {
+      const recoveryTimer = recovery as Partial<FocusTimer>;
+      const recoveredSessionId = isSessionId(recoveryTimer.sessionId) ? recoveryTimer.sessionId : recovery.recoveryId;
+      if (!sessions.some(s => s.id === recoveredSessionId || s.id === recovery.recoveryId)) {
         const next = copy(this.state);
+        const duration = recovery.originalDuration || (recovery.taskDurationMinutes || 1) * 60;
+        const startedAt = isSessionTimestamp(recoveryTimer.startedAt)
+          ? recoveryTimer.startedAt
+          : (isSessionTimestamp(recoveryTimer.endTime) ? Math.max(0, recoveryTimer.endTime - duration * 1000) : (recovery.expiredAt || this.now()));
+        const endedAt = Math.max(startedAt, isSessionTimestamp(recoveryTimer.endTime) ? recoveryTimer.endTime : (recovery.expiredAt || this.now()));
         const estimated: FocusTimer = { ...recovery, timerId: recovery.timerId,
-          sessionId: recovery.recoveryId, duration: recovery.originalDuration || (recovery.taskDurationMinutes || 1) * 60,
-          startedAt: recovery.expiredAt || this.now(), remaining: 0, endTime: this.now(),
-          isFocusMode: true, isActive: false, isFinished: true, elapsed: 0 } as FocusTimer;
-        if (!next.pendingCompletions.some(s => s.id === recovery.recoveryId)) {
+          sessionId: recoveredSessionId, duration,
+          startedAt, remaining: 0, endTime: endedAt,
+          isFocusMode: true, isActive: false, isFinished: true, elapsed: duration * 1000, measurement: 'estimated' } as FocusTimer;
+        if (!next.pendingCompletions.some(s => s.id === recoveredSessionId || s.id === recovery.recoveryId)) {
           next.pendingCompletions.push({ ...this.session(estimated, 'completed'),
-            actualFocusSeconds: estimated.duration, measurement: 'estimated' });
+            actualFocusSeconds: estimated.duration, endedAt, measurement: 'estimated' });
         }
         this.save(next);
         this.replay();

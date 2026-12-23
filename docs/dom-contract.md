@@ -11,11 +11,11 @@
 
 | 项目 | 数量 | 说明 |
 | --- | --- | --- |
-| 选择器契约 | 97 | 测试直接查询的 DOM 选择器 |
-| 依赖它们的测试文件 | 23 | 改契约的影响面 |
-| 直接断言的可见文案 | 58 | 文案改动会断的断言 |
+| 选择器契约 | 98 | 测试直接查询的 DOM 选择器 |
+| 依赖它们的测试文件 | 24 | 改契约的影响面 |
+| 直接断言的可见文案 | 59 | 文案改动会断的断言 |
 | 结构 | 4 | 依赖 DOM 层级或兄弟顺序 |
-| 类名 | 35 | 依赖样式类名 |
+| 类名 | 36 | 依赖样式类名 |
 | 组合 | 2 | 组合选择器 |
 | 语义 | 42 | 依赖 role / aria-* / data-* / title 等语义属性 |
 | 标签 | 14 | 只依赖标签名 |
@@ -30,7 +30,7 @@
 | --- | --- |
 | `[aria-label="仅删除今天"]` | `components/TaskCard.test.tsx` |
 | `[aria-label="确认仅删除今天"]` | `components/TaskCard.test.tsx` |
-| `[title="提前完成"]` | `components/PomodoroTimer.test.tsx` |
+| `[title="提前完成"]` | `components/PomodoroTimer.test.tsx`<br>`m04-focus-reliability.test.tsx` |
 | `button[title="编辑习惯"]` | `components/DurationInputs.test.tsx` |
 
 ## 结构契约（最易碎：改 DOM 层级就断）
@@ -46,7 +46,7 @@ _依赖 DOM 层级或兄弟顺序 · 4 条_
 
 ## 类名契约（改样式类就断）
 
-_依赖样式类名 · 35 条_
+_依赖样式类名 · 36 条_
 
 | 选择器 | 使用处 | 使用者 |
 | --- | --- | --- |
@@ -59,8 +59,9 @@ _依赖样式类名 · 35 条_
 | `.focus-history-total strong` | 1 | `components/FocusCharts.test.tsx` |
 | `.focus-matrix-range` | 1 | `components/DesktopFocusStats.test.tsx` |
 | `.motion-container` | 1 | `app-views.a11y.test.tsx` |
-| `.motion-focus-primary` | 1 | `components/PomodoroTimer.test.tsx` |
+| `.motion-focus-primary` | 2 | `components/PomodoroTimer.test.tsx`<br>`m04-focus-reliability.test.tsx` |
 | `.motion-saved-actions` | 1 | `components/PomodoroTimer.test.tsx` |
+| `.motion-secondary` | 1 | `m04-focus-reliability.test.tsx` |
 | `.motion-task-focus` | 1 | `components/TaskCard.test.tsx` |
 | `.profile-activity-compact` | 1 | `components/StorageBoundary.android.test.tsx` |
 | `.profile-distribution-card` | 1 | `components/CompletedFocusDistribution.test.tsx` |
@@ -124,7 +125,7 @@ _依赖 role / aria-* / data-* / title 等语义属性 · 42 条_
 | `[data-trigger]` | 1 | `hooks/useMotionPresence.test.tsx` |
 | `[inert]` | 3 | `components/DeleteButton.test.tsx`<br>`components/M03Restore.test.tsx`<br>`hooks/useModalBehavior.test.tsx` |
 | `[inert], fieldset` | 1 | `components/StorageBoundary.android.test.tsx` |
-| `[role="alert"]` | 2 | `components/DeleteButton.test.tsx`<br>`components/PomodoroTimer.test.tsx` |
+| `[role="alert"]` | 3 | `components/DeleteButton.test.tsx`<br>`components/PomodoroTimer.test.tsx`<br>`m04-focus-reliability.test.tsx` |
 | `[role="alertdialog"]` | 2 | `components/M03Restore.test.tsx`<br>`components/dialog-actions.test.tsx` |
 | `[role="alertdialog"], [role="dialog"]` | 1 | `ui/dialog.test.tsx` |
 | `[role="dialog"]` | 3 | `app-views.a11y.test.tsx`<br>`hooks/useModalBehavior.test.tsx`<br>`ui/dialog.test.tsx` |
@@ -136,7 +137,7 @@ _依赖 role / aria-* / data-* / title 等语义属性 · 42 条_
 | `[role="radiogroup"]` | 1 | `components/ManualTaskModal.test.tsx` |
 | `[role="switch"]` | 1 | `ui/field.test.tsx` |
 | `[role=button]` | 1 | `components/StorageBoundary.test.tsx` |
-| `[title="提前完成"]` | 1 | `components/PomodoroTimer.test.tsx` |
+| `[title="提前完成"]` | 2 | `components/PomodoroTimer.test.tsx`<br>`m04-focus-reliability.test.tsx` |
 | `button[title="编辑习惯"]` | 1 | `components/DurationInputs.test.tsx` |
 | `input[type="file"]` | 2 | `components/HabitConfig.test.tsx`<br>`components/M03Restore.test.tsx` |
 | `input[type="text"]` | 1 | `components/DurationInputs.test.tsx` |
@@ -197,6 +198,7 @@ _只依赖标签名 · 14 条_
 | 临时任务 | `ui/dialog.test.tsx` |
 | 任务 B | `ui/toast.test.tsx` |
 | 任务: 日期无效 x2 | `components/M03Restore.test.tsx` |
+| 休息 | `m04-focus-reliability.test.tsx` |
 | 删除未完成 | `components/DeleteButton.test.tsx` |
 | 取消 | `components/M03Restore.test.tsx` |
 | 名称重复 | `ui/field.test.tsx` |

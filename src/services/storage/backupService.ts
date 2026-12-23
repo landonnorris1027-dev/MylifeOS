@@ -7,6 +7,7 @@ import { BackupSettings, readBackupSettings, settingsToEntries, validateBackupSe
 import { getFocusSettings } from '../focusSettings';
 import { isAndroid } from '../platform';
 import { flushNativeWrites, refreshNativeTimers } from '../nativeRuntime';
+import { electronIPC } from '../electronIPC';
 import { TIMELINE_INTERVAL_MINUTES } from '../scheduling';
 
 interface BackupPayloadV2 {
@@ -594,7 +595,12 @@ export const assertNoUnresolvedFocusSessions = async (): Promise<void> => {
     }
     return;
   }
-  if (typeof window === 'undefined' || typeof window.electronAPI?.invoke !== 'function') return;
+  if (typeof window === 'undefined' || typeof window.electronAPI?.invoke !== 'function') {
+    if ((await electronIPC.getActiveTimers()).length > 0) {
+      throw new Error(UNRESOLVED_FOCUS_MESSAGE);
+    }
+    return;
+  }
   const [active, recoveries, pending] = await Promise.all([
     window.electronAPI.invoke('pomodoro-get-active-timers'),
     window.electronAPI.invoke('pomodoro-get-pending-recoveries'),

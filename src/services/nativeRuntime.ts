@@ -6,6 +6,8 @@ import { FocusSession, sameFocusSession, validateFocusSessions } from '../main/f
 
 export interface NativeSession extends PomodoroTimerData {
   startedAt?: number;
+  lastObservedAt?: number;
+  measurement?: 'measured' | 'estimated';
   sessionId?: string;
   goalId?: string;
   remaining: number;
@@ -29,7 +31,7 @@ export interface NativeStoragePlugin {
   stopForRecovery(): Promise<NativeSnapshot | { recoveryStopped: boolean }>;
   saveDocument(options: { content: string; filename: string }): Promise<{ canceled: boolean; uri?: string }>;
 }
-interface NativeTimerRequest { action: 'start' | 'toggle' | 'pause' | 'resume' | 'stop' | 'complete'; timerId: string; data?: PomodoroTimerData; requestedAt?: number; completion?: FocusSession; }
+interface NativeTimerRequest { action: 'start' | 'toggle' | 'pause' | 'resume' | 'stop' | 'complete'; timerId: string; data?: PomodoroTimerData; requestedAt?: number; completion?: Partial<FocusSession> & Omit<FocusSession, 'id'>; }
 
 export const NativeStorage = registerPlugin<NativeStoragePlugin>('NativeStorage');
 let snapshot: NativeSnapshot = { revision: 0, entries: {}, sessions: [] };
@@ -168,10 +170,47 @@ export async function commitNativeEntries(entries: Record<string, string>, recov
   });
 }
 
-function verifyCompletion(completion?: FocusSession) {
+function isAuthoritativeNaturalCompletion(saved: FocusSession, expected: Partial<FocusSession> & Omit<FocusSession, 'id'>, currentSession?: NativeSession): boolean {
+  if (expected.id !== undefined && saved.id !== expected.id) return false;
+  if (saved.result !== 'completed' || saved.actualFocusSeconds !== saved.plannedSeconds) return false;
+  if (saved.timerId !== expected.timerId || saved.taskId !== expected.taskId || saved.taskDate !== expected.taskDate
+    || saved.taskName !== expected.taskName || saved.plannedSeconds !== expected.plannedSeconds || saved.startedAt !== expected.startedAt) return false;
+  if (expected.actualFocusSeconds < 0 || expected.actualFocusSeconds > expected.plannedSeconds) return false;
+  if (currentSession) {
+    if (currentSession.state !== 'completed' || saved.endedAt !== currentSession.endTime) return false;
+    if (expected.result === 'completed') return expected.endedAt >= currentSession.endTime - 2000;
+    if (expected.result === 'stopped') return expected.endedAt >= currentSession.endTime;
+    return false;
+  }
+  // When a late stop already removed the completed session, accept only if the durable record
+  // is a full-planned natural completion ending at or before the stop request.
+  if (expected.result === 'stopped') {
+    return saved.endedAt >= saved.startedAt + saved.plannedSeconds * 1000
+      && expected.endedAt >= saved.endedAt;
+  }
+  return false;
+}
+
+function matchesLegacyCompletion(saved: FocusSession, expected: Partial<FocusSession> & Omit<FocusSession, 'id'>): boolean {
+  return saved.timerId === expected.timerId && saved.taskId === expected.taskId && saved.taskDate === expected.taskDate
+    && saved.taskName === expected.taskName && saved.plannedSeconds === expected.plannedSeconds
+    && saved.actualFocusSeconds === expected.actualFocusSeconds && saved.startedAt === expected.startedAt
+    && saved.endedAt === expected.endedAt && saved.result === expected.result && saved.measurement === expected.measurement;
+}
+
+function verifyCompletion(completion?: Partial<FocusSession> & Omit<FocusSession, 'id'>) {
   if (!completion) return;
   const history = validateFocusSessions(JSON.parse(snapshot.entries.mylifeos_focus_sessions || '[]'));
-  if (!history.some(session => sameFocusSession(session, completion))) {
+  const currentSession = snapshot.sessions.find(s => s.timerId === completion.timerId);
+  const matched = history.some(session => {
+    if (completion.id !== undefined) {
+      return sameFocusSession(session, completion as FocusSession)
+        || isAuthoritativeNaturalCompletion(session, completion, currentSession);
+    }
+    return matchesLegacyCompletion(session, completion)
+      || isAuthoritativeNaturalCompletion(session, completion, currentSession);
+  });
+  if (!matched) {
     throw Error('Cannot verify completed session. Export pending data.');
   }
 }
@@ -197,7 +236,7 @@ export async function retryNativeWrites(): Promise<void> {
           || request.action === 'stop' && !current;
         const completion = request.completion;
         if (!acknowledged) {
-          if (completion && current?.sessionId !== completion.id) throw Error('Focus session changed. Export pending data.');
+          if (completion?.id !== undefined && current?.sessionId !== completion.id) throw Error('Focus session changed. Export pending data.');
           accept(await NativeStorage.timer(request));
         }
         verifyCompletion(completion);
@@ -214,24 +253,40 @@ export async function retryNativeWrites(): Promise<void> {
 }
 
 // Freeze at the original action, never at export/retry time. Mirrors SnapshotRules.recordFocus.
+const FORWARD_JUMP_TOLERANCE_MS = 60_000;
 function freezeCompletion(request: NativeTimerRequest) {
   if (request.action !== 'complete' && request.action !== 'stop') return;
   const timer = snapshot.sessions.find(item => item.timerId === request.timerId);
-  if (!timer?.isFocusMode || timer.state === 'completed' || !timer.sessionId || timer.startedAt == null
-      || !timer.taskId || !timer.taskDate || !timer.taskName) return;
+  if (!timer?.isFocusMode || timer.state === 'completed' || !timer.taskId || !timer.taskDate || !timer.taskName) return;
   const now = Date.now();
-  const remaining = timer.isActive ? Math.max(0, timer.endTime - now) : timer.remaining;
+  request.requestedAt = now;
+  const durationMs = timer.duration * 1000;
+  const hasStartedAt = typeof timer.startedAt === 'number' && Number.isFinite(timer.startedAt) && timer.startedAt >= 0;
+  const rawRemaining = timer.isActive ? Math.max(0, timer.endTime - now) : timer.remaining;
+  const rolledBack = (typeof timer.lastObservedAt === 'number' && now < timer.lastObservedAt)
+    || (hasStartedAt && now < timer.startedAt!)
+    || (timer.isActive && (
+      rawRemaining > durationMs
+      || rawRemaining > timer.remaining
+    ));
+  const isNaturalComplete = request.action === 'complete' && timer.isActive && now >= timer.endTime;
+  const forwardJumped = timer.isActive && now - timer.endTime > FORWARD_JUMP_TOLERANCE_MS;
+  const skewed = rolledBack || forwardJumped || timer.measurement === 'estimated';
+  const remaining = Math.min(durationMs, skewed && timer.isActive ? Math.min(rawRemaining, timer.remaining) : rawRemaining);
+  const startedAt = hasStartedAt ? timer.startedAt! : Math.max(0, timer.endTime - Math.round(durationMs));
+  const endedAt = Math.max(startedAt, isNaturalComplete ? timer.endTime : now);
   const logs = JSON.parse(snapshot.entries.mylifeos_daily_logs || '{}');
   const task = logs[timer.taskDate]?.tasks.find((item: { id: string }) => item.id === timer.taskId);
-  request.requestedAt = now;
-  request.completion = {
-    id: timer.sessionId, timerId: timer.timerId, taskDate: timer.taskDate, taskId: timer.taskId, taskName: timer.taskName,
+  const completion: Partial<FocusSession> & Omit<FocusSession, 'id'> = {
+    timerId: timer.timerId, taskDate: timer.taskDate, taskId: timer.taskId, taskName: timer.taskName,
     taskHabitId: timer.taskHabitId || task?.habitId, goalId: timer.goalId || task?.goalId,
     priority: task && (task.origin === 'manual' || !task.habitId) ? 'none' : timer.taskPriority || task?.priority || 'none',
-    notificationsEnabled: timer.notificationsEnabled, startedAt: timer.startedAt, endedAt: Math.max(now, timer.startedAt),
-    actualFocusSeconds: Math.max(0, timer.duration * 1000 - remaining) / 1000, plannedSeconds: timer.duration,
-    result: request.action === 'complete' ? 'completed' : 'stopped', measurement: 'measured',
+    notificationsEnabled: timer.notificationsEnabled, startedAt, endedAt,
+    actualFocusSeconds: Math.min(durationMs, Math.max(0, durationMs - remaining)) / 1000, plannedSeconds: timer.duration,
+    result: request.action === 'complete' ? 'completed' : 'stopped', measurement: (hasStartedAt && !skewed) ? 'measured' : 'estimated',
   };
+  if (timer.sessionId) completion.id = timer.sessionId;
+  request.completion = completion;
 }
 
 export async function nativeTimerOperation(action: 'start' | 'toggle' | 'stop' | 'complete', timerId: string, data?: PomodoroTimerData): Promise<NativeSession[]> {
