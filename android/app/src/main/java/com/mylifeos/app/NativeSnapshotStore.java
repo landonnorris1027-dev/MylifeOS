@@ -16,6 +16,7 @@ import org.json.JSONObject;
 final class NativeSnapshotStore {
     static final Object LOCK = new Object();
     private final Context context;
+    private boolean usingPrevious;
     private final File primary;
     private final File previous;
     private final File recoveryControl;
@@ -47,9 +48,10 @@ final class NativeSnapshotStore {
     }
 
     private JSONObject readDurable() throws IOException, JSONException {
+        usingPrevious = false;
         try { return read(primary); }
         catch (IOException | JSONException error) {
-            try { return read(previous); }
+            try { usingPrevious = true; return read(previous); }
             catch (IOException | JSONException backupError) { throw new IOException("Native data unreadable; originals preserved", error); }
         }
     }
@@ -65,14 +67,15 @@ final class NativeSnapshotStore {
             atomic.finishWrite(output); output = null;
             // AtomicFile logs some rename errors. Read back before acknowledging.
             JSONObject verified = read(file);
-            if (verified.getLong("revision") != data.getLong("revision")) throw new IOException("Snapshot replacement was not durable");
+            if (!verified.toString().equals(data.toString())) throw new IOException("Snapshot replacement was not durable");
         } catch (JSONException error) { throw new IOException("Cannot verify native snapshot", error); }
         finally { if (output != null) atomic.failWrite(output); }
     }
 
     private void persist(JSONObject old, JSONObject next) throws IOException, JSONException {
         SnapshotRules.validate(next);
-        if (old != null) writeAtomic(previous, old);
+        if (old != null && usingPrevious) archive();
+        else if (old != null) writeAtomic(previous, old);
         writeAtomic(primary, next);
     }
 
@@ -113,6 +116,15 @@ final class NativeSnapshotStore {
 
     JSONObject get() throws IOException, JSONException { synchronized (LOCK) { return view(readDurable()); } }
 
+    private static boolean sameBytes(File source, File target) throws IOException {
+        try (java.io.BufferedInputStream a = new java.io.BufferedInputStream(new java.io.FileInputStream(source));
+             java.io.BufferedInputStream b = new java.io.BufferedInputStream(new java.io.FileInputStream(target))) {
+            int value;
+            while ((value = a.read()) != -1) if (value != b.read()) return false;
+            return b.read() == -1;
+        }
+    }
+
     private void archive() throws IOException {
         String suffix = ".corrupt-" + System.currentTimeMillis();
         for (File file : new File[] { primary, previous, new File(primary + ".bak"), new File(primary + ".new") }) {
@@ -123,7 +135,7 @@ final class NativeSnapshotStore {
                 while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
                 output.getFD().sync();
             }
-            if (target.length() != file.length()) throw new IOException("Cannot archive damaged original");
+            if (!sameBytes(file, target)) throw new IOException("Cannot archive damaged original");
         }
     }
 
@@ -194,9 +206,17 @@ final class NativeSnapshotStore {
     }
 
     JSONObject timer(String action, String id, JSONObject data, long now) throws IOException, JSONException {
+        return timer(action, id, data, now, null);
+    }
+
+    JSONObject timer(String action, String id, JSONObject data, long now, JSONObject expected) throws IOException, JSONException {
         synchronized (LOCK) {
             JSONObject old = readDurable(); JSONObject next = new JSONObject(old.toString());
             JSONObject sessions = next.getJSONObject("sessions"); JSONObject timer = sessions.optJSONObject(id);
+            if (expected != null) {
+                SnapshotRules.require(timer != null && expected.getString("id").equals(timer.optString("sessionId")),
+                    "Focus session changed before applying operation");
+            }
             if (action.equals("start")) {
                 SnapshotRules.require(data != null && id.equals(data.getString("timerId")), "Missing session payload");
                 if (timer != null) {
@@ -233,6 +253,16 @@ final class NativeSnapshotStore {
                     else if (timer.getBoolean("isActive")) timer.put("remaining", Math.max(0, timer.getLong("endTime") - now)).put("isActive", false).put("state", "paused");
                     else timer.put("endTime", now + timer.getLong("remaining")).put("isActive", true).put("state", "running");
                 }
+            }
+            if (expected != null) {
+                JSONArray history = new JSONArray(next.getJSONObject("entries").optString("mylifeos_focus_sessions", "[]"));
+                JSONObject saved = null;
+                for (int i = 0; i < history.length(); i++) {
+                    JSONObject item = history.getJSONObject(i);
+                    if (expected.getString("id").equals(item.getString("id"))) { saved = item; break; }
+                }
+                SnapshotRules.require(saved != null, "Missing focus session");
+                SnapshotRules.requireSameFocus(saved, expected);
             }
             next.put("revision", old.getLong("revision") + 1); persist(old, next); return view(next);
         }

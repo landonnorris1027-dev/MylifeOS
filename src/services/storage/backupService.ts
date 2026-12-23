@@ -1,4 +1,4 @@
-import { FocusSession, validateFocusSessions } from '../../main/focus-session';
+import { FocusSession, sameFocusSession, validateFocusSessions } from '../../main/focus-session';
 import { getStorageItem } from './localStorageStore';
 import { normalizeTaskPriorities } from '../taskPriority';
 import { DailyData, Goal, Habit, Priority, Task, TaskStatus } from '../../types';
@@ -28,6 +28,7 @@ interface LegacyBackupPayloadV1 {
 export interface ImportDataResult {
   ok: boolean;
   message: string;
+  pendingFocusIds?: string[];
   importedHabitCount: number;
   importedDayCount: number;
   filteredHabitCount: number;
@@ -248,9 +249,47 @@ const sanitizeDailyLogs = (
   );
 };
 
+// Fault exports contain a Windows outbox or a frozen Android operation.
+// A timer id alone cannot identify a session or reconstruct elapsed time.
+function recoverPending(raw: Record<string, unknown>, sessions: FocusSession[], logs: Record<string, DailyData>) {
+  const windows = raw.unsavedTimerState;
+  const android = raw.unsavedTimerOperation;
+  if (windows == null && android == null) return [];
+  const fail = (): never => {
+    throw Error('待提交专注无法核对。请保留原文件，在原设备重试保存、处理未结束的计时器，核对记录后重新导出。 / Keep the original. Retry saving on the source device, resolve timers, verify history and export again.');
+  };
+  if (raw.schemaVersion !== 8 || (windows != null && android != null)) return fail();
+  let pending: FocusSession[];
+  if (isRecord(windows)) {
+    try { pending = validateFocusSessions(windows.pendingCompletions); } catch { return fail(); }
+    if (windows.activeTimers !== undefined && (!Array.isArray(windows.activeTimers) || windows.activeTimers.length)) return fail();
+    if (windows.pendingRecoveries !== undefined && (!Array.isArray(windows.pendingRecoveries)
+      || windows.pendingRecoveries.some(r => !isRecord(r) || ![...sessions, ...pending].some(s => s.id === r.recoveryId)))) return fail();
+  } else if (isRecord(android)) {
+    try { pending = validateFocusSessions([android.completion]); } catch { return fail(); }
+    const [session] = pending;
+    if (android.timerId !== session.timerId || android.action !== (session.result === 'completed' ? 'complete' : 'stop')) return fail();
+  } else return fail();
+
+  const known = new Map(sessions.map(s => [s.id, s]));
+  for (const session of pending) {
+    const existing = known.get(session.id);
+    if (existing) {
+      if (!sameFocusSession(existing, session)) return fail();
+    } else sessions.push(session);
+    const task = logs[session.taskDate]?.tasks.find(item => item.id === session.taskId);
+    if (task && session.result === 'completed' && task.status !== 'deleted' && (!existing || task.status !== 'completed')) {
+      task.status = 'completed';
+      task.actualFocusMinutes = Math.max(1, Math.round(session.actualFocusSeconds / 60));
+    }
+  }
+  return pending.map(s => s.id);
+}
+
 const normalizeBackupPayload = (
   raw: unknown,
 ): {
+  pendingFocusIds: string[];
   payload: BackupPayloadV2;
   migratedFromVersion: number | null;
   filteredGoalCount: number;
@@ -303,6 +342,7 @@ const normalizeBackupPayload = (
   const timestamp = typeof raw.timestamp === 'string' ? raw.timestamp : new Date().toISOString();
 
   return {
+    pendingFocusIds: recoverPending(raw, focusSessions, dailyLogs),
     payload: {
       schemaVersion: DATA_SCHEMA_VERSION,
       timestamp,
@@ -325,6 +365,7 @@ const buildImportResultBase = (
   const data = normalized.payload;
 
   return {
+    pendingFocusIds: normalized.pendingFocusIds,
     importedHabitCount: data.habits.length,
     importedGoalCount: data.goals?.length || 0,
     importedTaskCount: Object.values(data.dailyLogs).reduce((sum, day) => sum + day.tasks.length, 0),

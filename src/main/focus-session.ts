@@ -44,6 +44,11 @@ export function isFocusSession(value: unknown): value is FocusSession {
     && ['completed', 'stopped'].includes(s.result)
     && ['measured', 'estimated'].includes(s.measurement);
 }
+export function sameFocusSession(a: FocusSession, b: FocusSession): boolean {
+  const keys = Object.keys({ ...a, ...b }) as (keyof FocusSession)[];
+  return keys.every(key => a[key] === b[key]);
+}
+
 export function validateFocusSessions(value: unknown): FocusSession[] {
   if (!Array.isArray(value) || value.some(s => !isFocusSession(s))
     || new Set(value.map(s => s.id)).size !== value.length) throw new Error('Invalid focus session records');

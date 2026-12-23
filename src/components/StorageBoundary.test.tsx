@@ -71,6 +71,28 @@ describe('desktop save state UI', () => {
     expect(json.schemaVersion).toBe(8);
   });
 
+  it('round trips a Windows pending-only completion through the export control', async () => {
+    const record = { id: 'F3-win', timerId: 't', taskId: null, taskDate: '2026-12-23', taskName: 'Study',
+      plannedSeconds: 120, actualFocusSeconds: 1.5, startedAt: 1000, endedAt: 2500, result: 'completed', measurement: 'measured' };
+    const save = vi.spyOn(platformFiles, 'saveJSONFile').mockResolvedValue('D:/test/backup.json');
+    await render();
+    await act(async () => statusListener({ state: 'error', hasPending: true }));
+    invoke.mockResolvedValueOnce({ mylifeos_daily_logs: '{}', mylifeos_lang: 'en' })
+      .mockResolvedValueOnce({ activeTimers: [], pendingRecoveries: [], pendingCompletions: [record] });
+    await act(async () => Array.from(container.querySelectorAll('button')).find(b => b.textContent === 'Export pending data')!.click());
+    const json = save.mock.calls[0][0];
+    expect(JSON.parse(json).focusSessions).toEqual([]);
+    delete window.electronAPI;
+    localStorage.clear();
+    const { importBackupJSON } = await import('../services/storage/backupService');
+    const { getStorageItem, KEYS } = await import('../services/storage/localStorageStore');
+    for (const recover of [true, false]) {
+      expect((await importBackupJSON(json, recover)).pendingFocusIds).toEqual(['F3-win']);
+      expect(JSON.parse(getStorageItem(KEYS.FOCUS_SESSIONS)!)).toEqual([record]);
+    }
+    localStorage.clear();
+  });
+
   it('never mounts business UI over unreadable data', async () => {
     status = { state: 'recovery', hasPending: false };
     await render();

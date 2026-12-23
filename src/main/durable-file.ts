@@ -43,11 +43,18 @@ const syncFile = (filePath: string, fileSystem: DurableFileSystem): void => {
   }
 };
 
+function sameBytes(a: string, b: string, fs: DurableFileSystem) {
+  return Buffer.from(fs.readFileSync(a)).equals(Buffer.from(fs.readFileSync(b)));
+}
+
 /** Preserve exact source bytes durably before any damaged-file replacement. */
 export function archiveCorruptFile(source: string, fileSystem: DurableFileSystem = fs): string {
   const archive = source + '.corrupt-' + randomUUID();
   fileSystem.copyFileSync(source, archive);
   syncFile(archive, fileSystem);
+  if (!sameBytes(archive, source, fileSystem)) {
+    throw new Error('Archive verification failed');
+  }
   return archive;
 }
 
@@ -56,8 +63,8 @@ const containsCompleteJson = (
   fileSystem: DurableFileSystem,
   isValidValue: DurableJsonValidator,
 ): boolean => {
+  const raw = fileSystem.readFileSync(filePath, 'utf8');
   try {
-    const raw = fileSystem.readFileSync(filePath, 'utf8');
     if (!raw.trim()) return false;
     return isValidValue(JSON.parse(raw));
   } catch {
@@ -89,12 +96,17 @@ export const writeTextAtomically = (
   try {
     fileSystem.writeFileSync(temporaryPath, content, 'utf8');
     syncFile(temporaryPath, fileSystem);
+    // Verify the flushed bytes while the previous confirmed file is still intact.
+    if (fileSystem.readFileSync(temporaryPath, 'utf8') !== content) throw new Error('Save verification failed');
     if (
       fileSystem.existsSync(filePath)
       && containsCompleteJson(filePath, fileSystem, isValidPreviousValue)
     ) {
       fileSystem.copyFileSync(filePath, backupTemporaryPath);
       syncFile(backupTemporaryPath, fileSystem);
+      if (!sameBytes(backupTemporaryPath, filePath, fileSystem)) {
+        throw new Error('Backup verification failed');
+      }
       fileSystem.renameSync(backupTemporaryPath, backupPath);
     }
     fileSystem.renameSync(temporaryPath, filePath);

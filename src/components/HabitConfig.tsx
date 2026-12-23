@@ -96,7 +96,7 @@ interface HabitConfigProps {
 }
 
 const HabitConfig: React.FC<HabitConfigProps> = ({ isOpen, onClose, onAdded, section = 'habits' }) => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [name, setName] = useState('');
   const [priority, setPriority] = useState<Priority>('P1');
   const [quota, setQuota] = useState(1);
@@ -383,6 +383,9 @@ const HabitConfig: React.FC<HabitConfigProps> = ({ isOpen, onClose, onAdded, sec
       detailParts.push(t('import_summary_filtered', { habits: result.filteredHabitCount, tasks: result.filteredTaskCount }));
     }
 
+    if (result.pendingFocusIds?.length) {
+      detailParts.push((language === 'zh' ? '待提交专注（按 ID 去重）' : 'Pending focus (deduplicated by ID) ') + result.pendingFocusIds.join(', '));
+    }
     return detailParts;
   };
 

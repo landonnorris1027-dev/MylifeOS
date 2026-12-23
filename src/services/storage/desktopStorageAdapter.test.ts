@@ -41,6 +41,14 @@ describe('desktop async storage boundary', () => {
     await adapter.discardLocalCandidate(); expect(adapter.get('probe')).toBe('external');
     expect(adapter.status().state).toBe('saved');
   });
+  it('never overlays stale history after a main-process cleanup failure', async () => {
+    const { adapter, bridge } = await setup();
+    await adapter.set('mylifeos_focus_sessions', '[]');
+    vi.mocked(bridge.flush).mockResolvedValueOnce({ ok: false, state: 'error', hasPending: true });
+    vi.mocked(bridge.read).mockResolvedValueOnce({ revision: 2, entries: { mylifeos_focus_sessions: 'committed' } });
+    await expect(adapter.flush()).rejects.toThrow();
+    expect(adapter.pendingOverrides()).toEqual({});
+  });
   it('exports only local differences over a pending main-process completion', async () => {
     const { adapter, changeExternally } = await setup();
     expect(adapter.pendingOverrides()).toEqual({});

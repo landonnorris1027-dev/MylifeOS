@@ -1,6 +1,6 @@
 const mockNative = vi.hoisted(() => ({ load: vi.fn(), write: vi.fn(), timer: vi.fn(), timers: vi.fn(), stopForRecovery: vi.fn(), saveDocument: vi.fn() }));
 export {};
-vi.mock('@capacitor/core', () => ({ registerPlugin: () => mockNative }));
+vi.mock('@capacitor/core', () => ({ registerPlugin: () => mockNative, Capacitor: { isNativePlatform: () => false } }));
 
 describe('Android durable storage boundary', () => {
   let runtime: typeof import('./nativeRuntime');
@@ -22,6 +22,68 @@ describe('Android durable storage boundary', () => {
     });
     runtime = await import('./nativeRuntime');
     await runtime.bootstrapNativeStorage(['goals', 'habits']);
+  });
+  it('rejects a conflicting measurement under the same Android session id', async () => {
+    const timer = { timerId: 't', sessionId: 'conflicting', state: 'paused', isFocusMode: true, isActive: false,
+      taskName: 'Study', taskId: 'A', taskDate: '2026-12-23', startedAt: 1000, remaining: 59500, duration: 120 };
+    durable.sessions = [timer];
+    await runtime.bootstrapNativeStorage([]);
+    mockNative.timer.mockImplementationOnce(async request => {
+      durable = { ...durable, sessions: [{ ...timer, state: 'completed' }],
+        entries: { mylifeos_focus_sessions: JSON.stringify([{ ...request.completion, actualFocusSeconds: 1 }]) } };
+      throw Error('lost reply');
+    });
+    await expect(runtime.nativeTimerOperation('complete', 't')).rejects.toThrow();
+    await expect(runtime.retryNativeWrites()).rejects.toThrow();
+    expect(runtime.getNativeStatus()).toMatchObject({ state: 'error', hasPending: true });
+    expect(runtime.getNativeTimerPending()?.completion?.actualFocusSeconds).toBe(60.5);
+  });
+  it('retains the final A after A-B-A edits when B loses its acknowledgement', async () => {
+    const write = mockNative.write.getMockImplementation()!;
+    mockNative.write.mockImplementationOnce(write).mockImplementationOnce(async input => {
+      await write(input); throw Error('lost reply');
+    });
+    await Promise.allSettled(['A', 'B', 'A'].map(value => runtime.setNativeItem('goals', value)));
+    expect(durable.entries.goals).toBe('B');
+    expect(runtime.getNativePending().goals).toBe('A');
+    await runtime.retryNativeWrites();
+    expect(durable.entries.goals).toBe('A');
+  });
+  it('retains the operation when the initial reply and retry both omit history', async () => {
+    durable.sessions = [{ timerId: 't', sessionId: 'missing', state: 'paused', isFocusMode: true, isActive: false,
+      taskName: 'Study', taskId: 'A', taskDate: '2026-12-23', startedAt: 1000, remaining: 59500, duration: 120 }];
+    await runtime.bootstrapNativeStorage([]);
+    await expect(runtime.nativeTimerOperation('complete', 't')).rejects.toThrow('Cannot verify');
+    await expect(runtime.retryNativeWrites()).rejects.toThrow('Cannot verify');
+    expect(runtime.getNativeTimerPending()?.completion?.id).toBe('missing');
+    expect(runtime.getNativeStatus().state).toBe('error');
+  });
+  it('exports the frozen Android completion and preserves a commit with a lost acknowledgement', async () => {
+    const timer = { timerId: 't', sessionId: 'F3-b', state: 'paused', isFocusMode: true, isActive: false,
+      taskName: 'Study', taskId: 'A', taskDate: '2026-12-23', startedAt: 1000, remaining: 59500, duration: 120 };
+    durable.sessions = [timer];
+    await runtime.bootstrapNativeStorage([]);
+    let committed = '';
+    mockNative.timer.mockImplementationOnce(async request => {
+      committed = JSON.stringify([request.completion]);
+      durable = { ...durable, revision: 1, sessions: [{ ...timer, state: 'completed' }],
+        entries: { ...durable.entries, mylifeos_focus_sessions: committed } };
+      throw Error('ack lost');
+    });
+    await expect(runtime.nativeTimerOperation('complete', 't')).rejects.toThrow();
+    expect(runtime.getNativeTimerPending()).toMatchObject({ completion: { id: 'F3-b', actualFocusSeconds: 60.5, result: 'completed' } });
+    const { exportBackupJSON, importBackupJSON } = await import('./storage/backupService');
+    const { KEYS, getStorageItem } = await import('./storage/localStorageStore');
+    const json = JSON.stringify({ ...JSON.parse(exportBackupJSON([], {})), unsavedTimerOperation: runtime.getNativeTimerPending() });
+    localStorage.clear();
+    for (const recover of [true, false]) {
+      expect((await importBackupJSON(json, recover)).pendingFocusIds).toEqual(['F3-b']);
+      expect(JSON.parse(getStorageItem(KEYS.FOCUS_SESSIONS)!)).toEqual(JSON.parse(committed));
+    }
+    await runtime.retryNativeWrites();
+    expect(durable.entries.mylifeos_focus_sessions).toBe(committed);
+    expect(mockNative.timer).toHaveBeenCalledTimes(1);
+    expect(runtime.getNativeTimerPending()).toBeNull();
   });
   it('serializes rapid edits and waits for their acknowledgements', async () => {
     const first = runtime.setNativeItem('goals', 'first');

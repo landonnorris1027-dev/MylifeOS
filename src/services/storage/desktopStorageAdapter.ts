@@ -96,12 +96,14 @@ export class DesktopStorageAdapter implements StorageAdapter {
   pending() { return { ...(this.candidate || this.entries) }; }
   pendingOverrides() {
     const overrides: Record<string, string> = {};
-    for (const [key, value] of Object.entries(this.candidate || {})) if (value !== this.entries[key]) overrides[key] = value;
+    // Accepted writes belong to the main snapshot. An old renderer cache can
+    // otherwise mask a focus completion committed just before a cleanup error.
     for (const request of this.writes) overrides[request.key] = request.value;
     return overrides;
   }
   async retry() {
     await this.tail;
+    await this.failing;
     const result = await this.bridge.retry();
     if (!result.ok) throw Error(result.error || 'Desktop retry failed');
     await this.reload(true);
@@ -114,8 +116,8 @@ export class DesktopStorageAdapter implements StorageAdapter {
     }
     const flushed = await this.bridge.flush();
     if (!flushed.ok) throw Error(flushed.error || 'Desktop flush failed');
-    this.failure = null; this.candidate = null; this.server = flushed;
-    await this.reload(); this.publish();
+    await this.reload();
+    this.failure = null; this.candidate = null; this.server = flushed; this.publish();
   }
   async settle() { await this.tail; }
   async prepareQuit(retry = false) {

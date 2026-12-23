@@ -16,6 +16,30 @@ import static org.junit.Assert.*;
 
 /** Uses isolated files/preferences; never the personal app's persistent data. */
 public class NativeSnapshotStoreTest {
+    @Test public void failedCompletionRetriesAtOriginalTimeOnceAfterReopen() throws Exception {
+        store.write(taskEntries(), 0, false, false);
+        String id = store.timer("start", "s", timerData(), 1000).getJSONArray("sessions").getJSONObject(0).getString("sessionId");
+        NativeSnapshotStore failing = new NativeSnapshotStore(context, directory, file -> {
+            if (file.getName().equals("app-data.json")) throw new IOException("disk full");
+        });
+        try { failing.timer("complete", "s", null, 61500); fail("Must report write failure"); }
+        catch (IOException expected) { assertFalse(store.get().getJSONObject("entries").has("mylifeos_focus_sessions")); }
+        JSONObject expectedRecord = new JSONObject().put("timerId", "s").put("id", id).put("taskName", "Focus")
+            .put("taskId", "t").put("taskDate", "2026-10-02").put("startedAt", 1000).put("endedAt", 61500)
+            .put("plannedSeconds", 1500).put("actualFocusSeconds", 1).put("taskHabitId", "deleted-rule")
+            .put("priority", "P1").put("result", "completed").put("measurement", "measured");
+        try { store.timer("complete", "s", null, 61500, expectedRecord); fail("Conflicting measurement"); }
+        catch (org.json.JSONException expected) { assertFalse(store.get().getJSONObject("entries").has("mylifeos_focus_sessions")); }
+        expectedRecord.put("actualFocusSeconds", 60.5);
+        store.timer("complete", "s", null, 61500, expectedRecord);
+        NativeSnapshotStore reopened = new NativeSnapshotStore(context, directory);
+        reopened.timer("complete", "s", null, 99500);
+        JSONArray history = new JSONArray(reopened.get().getJSONObject("entries").getString("mylifeos_focus_sessions"));
+        assertEquals(1, history.length());
+        assertEquals(id, history.getJSONObject(0).getString("id"));
+        assertEquals(60.5, history.getJSONObject(0).getDouble("actualFocusSeconds"), 0.001);
+    }
+
     @Test public void stoppedFocusHistoryIsDurableWithoutCompletingTheTask() throws Exception {
         store.write(taskEntries(), 0, false, false);
         store.timer("start", "s", timerData(), 1000);

@@ -4,7 +4,7 @@ import { AppDataStore } from './app-data-store';
 import { readJsonWithBackup, writeTextAtomically, archiveCorruptFile } from './durable-file';
 import { isPersistedTimerState } from './persisted-state-validation';
 import { normalizePersistedTimerForRestore } from './electron-timer-restore';
-import { FocusSession, FOCUS_SESSIONS_KEY, validateFocusSessions, isSessionId, isSessionTimestamp, isTaskDate } from './focus-session';
+import { FocusSession, sameFocusSession, FOCUS_SESSIONS_KEY, validateFocusSessions, isSessionId, isSessionTimestamp, isTaskDate } from './focus-session';
 import type { PomodoroTimerData, PomodoroRecoveryData, PomodoroRecoveryAction } from './types';
 import type { StorageStatus } from './storage-contract';
 
@@ -256,7 +256,13 @@ export class DurableFocusRuntime {
       const sessions = validateFocusSessions(JSON.parse(entries[FOCUS_SESSIONS_KEY] || '[]'));
       const logs = JSON.parse(entries.mylifeos_daily_logs || '{}');
       const task = logs[session.taskDate]?.tasks?.find((t: { id: string }) => t.id === session.taskId);
-      if (!sessions.some(s => s.id === session.id)) {
+      const existing = sessions.find(s => s.id === session.id);
+      if (existing && !sameFocusSession(existing, session)) {
+        this.error = 'Conflicting focus session. Export pending data before resolving this conflict.';
+        this.options.onChange?.();
+        throw new Error(this.error);
+      }
+      if (!existing) {
         if (task && session.result === 'completed') {
           if (task.origin === 'manual' || !task.habitId) task.priority = 'none';
           task.status = 'completed';

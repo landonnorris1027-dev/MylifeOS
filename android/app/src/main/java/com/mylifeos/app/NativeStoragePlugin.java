@@ -64,7 +64,13 @@ public class NativeStoragePlugin extends Plugin {
         run(call, () -> {
             String id = call.getString("timerId"); String action = call.getString("action");
             if (id == null || action == null || !action.matches("start|toggle|pause|resume|stop|complete")) throw new IllegalArgumentException("Invalid timer action");
-            JSONObject result = store().timer(action, id, call.getObject("data"), System.currentTimeMillis());
+            long now = System.currentTimeMillis();
+            // Retried completion must not count time spent waiting for storage.
+            if ("complete".equals(action) || "stop".equals(action)) {
+                long requestedAt = call.getData().optLong("requestedAt", now);
+                if (requestedAt >= 0 && requestedAt <= now) now = requestedAt;
+            }
+            JSONObject result = store().timer(action, id, call.getObject("data"), now, call.getObject("completion"));
             JSONArray sessions = result.getJSONArray("sessions"); JSONObject session = null;
             for (int i = 0; i < sessions.length(); i++) if (id.equals(sessions.getJSONObject(i).getString("timerId"))) session = sessions.getJSONObject(i);
             int notificationId = Math.max(1, id.hashCode() & 0x7fffffff);

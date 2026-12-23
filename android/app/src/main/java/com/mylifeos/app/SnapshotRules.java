@@ -210,7 +210,6 @@ final class SnapshotRules {
         JSONArray history = new JSONArray(entries.optString("mylifeos_focus_sessions", "[]"));
         String id = session.optString("sessionId", "android-" + java.util.UUID.nameUUIDFromBytes(
             (session.getString("timerId") + ":" + session.getString("taskDate")).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
-        for (int i = 0; i < history.length(); i++) if (id.equals(history.getJSONObject(i).getString("id"))) return;
         double durationMs = session.getDouble("duration") * 1000;
         double remaining = session.getBoolean("isActive") ? Math.max(0, session.getLong("endTime") - now) : session.getDouble("remaining");
         double seconds = Math.min(durationMs, Math.max(0, durationMs - remaining)) / 1000;
@@ -230,9 +229,29 @@ final class SnapshotRules {
         if (task != null && ("manual".equals(task.optString("origin")) || !task.has("habitId"))) priority = "none";
         if (priority.matches("P[123]|none")) record.put("priority", priority);
         if (session.opt("notificationsEnabled") instanceof Boolean) record.put("notificationsEnabled", session.getBoolean("notificationsEnabled"));
+        for (int i = 0; i < history.length(); i++) {
+            JSONObject saved = history.getJSONObject(i);
+            if (!id.equals(saved.getString("id"))) continue;
+            requireSameFocus(saved, record);
+            return;
+        }
         history.put(record);
         validateFocusHistory(history);
         entries.put("mylifeos_focus_sessions", history.toString());
+    }
+
+    // JSON numbers can round-trip as different Java Number subclasses.
+    static void requireSameFocus(JSONObject saved, JSONObject expected) throws JSONException {
+        String conflict = "Conflicting focus session";
+        require(saved.length() == expected.length(), conflict);
+        Iterator<String> keys = expected.keys();
+        while (keys.hasNext()) {
+            String key = keys.next();
+            require(saved.has(key), conflict);
+            Object a = saved.get(key), b = expected.get(key);
+            require(a instanceof Number && b instanceof Number
+                ? ((Number) a).doubleValue() == ((Number) b).doubleValue() : a.equals(b), conflict);
+        }
     }
 
     static void applyCompletion(JSONObject snapshot, JSONObject completion) throws JSONException {
