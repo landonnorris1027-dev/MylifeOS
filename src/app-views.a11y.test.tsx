@@ -104,7 +104,10 @@ describe('top-level views are accessible', () => {
     expect(report(results)).toEqual([]);
   });
 
-  it('profile view has no violations', async () => {
+  // The full-container scan covers ~3000 DOM nodes in this view (the year
+  // matrix alone contributes over a thousand). Keep the complete scan and
+  // assertions; allow headroom for slower CI workers beyond the 5s default.
+  it('profile view has no violations', { timeout: 15000 }, async () => {
     await mount();
     const nav = Array.from(container.querySelectorAll('[role="navigation"] button'))
       .find((node) => (node.textContent || '').trim() === '画像');
@@ -116,6 +119,25 @@ describe('top-level views are accessible', () => {
     expect(container.querySelector('[data-slot="profile-view"]')).not.toBeNull();
     const results = await runAxe(container);
     expect(report(results)).toEqual([]);
+  });
+
+  it('detects an injected violation in the profile view', { timeout: 15000 }, async () => {
+    await mount();
+    const nav = Array.from(container.querySelectorAll('[role="navigation"] button'))
+      .find((node) => (node.textContent || '').trim() === '画像');
+    expect(nav).toBeDefined();
+
+    await act(async () => { (nav as HTMLButtonElement).click(); });
+    await act(async () => { await Promise.resolve(); });
+
+    const unnamed = document.createElement('button');
+    unnamed.type = 'button';
+    container.querySelector('[data-slot="profile-view"]')!.appendChild(unnamed);
+
+    const results = await runAxe(container);
+    const names = results.violations.filter((violation) => violation.id === 'button-name');
+    expect(names).toHaveLength(1);
+    expect(names[0].nodes).toHaveLength(1);
   });
 
   it('resets scroll position on view change and keeps panels immediately visible', async () => {
