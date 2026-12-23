@@ -11,13 +11,13 @@
 
 | 项目 | 数量 | 说明 |
 | --- | --- | --- |
-| 选择器契约 | 96 | 测试直接查询的 DOM 选择器 |
-| 依赖它们的测试文件 | 22 | 改契约的影响面 |
-| 直接断言的可见文案 | 40 | 文案改动会断的断言 |
+| 选择器契约 | 97 | 测试直接查询的 DOM 选择器 |
+| 依赖它们的测试文件 | 23 | 改契约的影响面 |
+| 直接断言的可见文案 | 58 | 文案改动会断的断言 |
 | 结构 | 4 | 依赖 DOM 层级或兄弟顺序 |
 | 类名 | 35 | 依赖样式类名 |
 | 组合 | 2 | 组合选择器 |
-| 语义 | 41 | 依赖 role / aria-* / data-* / title 等语义属性 |
+| 语义 | 42 | 依赖 role / aria-* / data-* / title 等语义属性 |
 | 标签 | 14 | 只依赖标签名 |
 
 ## 文案型选择器（切语言就会失配）
@@ -97,7 +97,7 @@ _组合选择器 · 2 条_
 
 ## 语义契约（推荐长期依赖）
 
-_依赖 role / aria-* / data-* / title 等语义属性 · 41 条_
+_依赖 role / aria-* / data-* / title 等语义属性 · 42 条_
 
 | 选择器 | 使用处 | 使用者 |
 | --- | --- | --- |
@@ -105,7 +105,8 @@ _依赖 role / aria-* / data-* / title 等语义属性 · 41 条_
 | `[aria-label="仅删除今天"]` | 1 | `components/TaskCard.test.tsx` |
 | `[aria-label="确认仅删除今天"]` | 1 | `components/TaskCard.test.tsx` |
 | `[aria-live]` | 1 | `components/FocusCharts.test.tsx` |
-| `[data-modal-cancel]` | 1 | `components/dialog-actions.test.tsx` |
+| `[data-modal-cancel]` | 2 | `components/M03Restore.test.tsx`<br>`components/dialog-actions.test.tsx` |
+| `[data-motion-state="closed"]` | 1 | `components/M03Restore.test.tsx` |
 | `[data-overlay]` | 1 | `hooks/useMotionPresence.test.tsx` |
 | `[data-side="prefix"]` | 1 | `ui/field.test.tsx` |
 | `[data-side="suffix"]` | 1 | `ui/field.test.tsx` |
@@ -121,10 +122,10 @@ _依赖 role / aria-* / data-* / title 等语义属性 · 41 条_
 | `[data-testid="last-button"]` | 1 | `hooks/useModalBehavior.test.tsx` |
 | `[data-testid="trigger"]` | 1 | `hooks/useModalBehavior.test.tsx` |
 | `[data-trigger]` | 1 | `hooks/useMotionPresence.test.tsx` |
-| `[inert]` | 2 | `components/DeleteButton.test.tsx`<br>`hooks/useModalBehavior.test.tsx` |
+| `[inert]` | 3 | `components/DeleteButton.test.tsx`<br>`components/M03Restore.test.tsx`<br>`hooks/useModalBehavior.test.tsx` |
 | `[inert], fieldset` | 1 | `components/StorageBoundary.android.test.tsx` |
 | `[role="alert"]` | 2 | `components/DeleteButton.test.tsx`<br>`components/PomodoroTimer.test.tsx` |
-| `[role="alertdialog"]` | 1 | `components/dialog-actions.test.tsx` |
+| `[role="alertdialog"]` | 2 | `components/M03Restore.test.tsx`<br>`components/dialog-actions.test.tsx` |
 | `[role="alertdialog"], [role="dialog"]` | 1 | `ui/dialog.test.tsx` |
 | `[role="dialog"]` | 3 | `app-views.a11y.test.tsx`<br>`hooks/useModalBehavior.test.tsx`<br>`ui/dialog.test.tsx` |
 | `[role="dialog"] button` | 1 | `packaged-ui.test.ts` |
@@ -137,7 +138,7 @@ _依赖 role / aria-* / data-* / title 等语义属性 · 41 条_
 | `[role=button]` | 1 | `components/StorageBoundary.test.tsx` |
 | `[title="提前完成"]` | 1 | `components/PomodoroTimer.test.tsx` |
 | `button[title="编辑习惯"]` | 1 | `components/DurationInputs.test.tsx` |
-| `input[type="file"]` | 1 | `components/HabitConfig.test.tsx` |
+| `input[type="file"]` | 2 | `components/HabitConfig.test.tsx`<br>`components/M03Restore.test.tsx` |
 | `input[type="text"]` | 1 | `components/DurationInputs.test.tsx` |
 | `input[type=file]` | 1 | `components/StorageBoundary.test.tsx` |
 | `section[aria-label="Data save status"]` | 1 | `components/StorageBoundary.android.test.tsx` |
@@ -150,7 +151,7 @@ _只依赖标签名 · 14 条_
 | 选择器 | 使用处 | 使用者 |
 | --- | --- | --- |
 | `a` | 1 | `ui/button.test.tsx` |
-| `button` | 12 | `app-views.a11y.test.tsx`<br>`components/DesktopFocusStats.test.tsx`<br>`components/FocusCharts.test.tsx`<br>…另 9 个 |
+| `button` | 13 | `app-views.a11y.test.tsx`<br>`components/DesktopFocusStats.test.tsx`<br>`components/FocusCharts.test.tsx`<br>…另 10 个 |
 | `circle` | 1 | `components/DeleteButton.test.tsx` |
 | `dt` | 1 | `components/DesktopFocusStats.test.tsx` |
 | `fieldset` | 2 | `components/StorageBoundary.android.test.tsx`<br>`components/StorageBoundary.test.tsx` |
@@ -177,36 +178,54 @@ _只依赖标签名 · 14 条_
 | 2026-10-06 | `components/FocusCharts.test.tsx` |
 | 2026-10-09 | `components/CompletedFocusDistribution.test.tsx` |
 | <1 min | `components/CompletedFocusDistribution.test.tsx` |
+| D:/Backups/full-only.json | `components/M03Restore.test.tsx` |
+| D:/Backups/full-v8-for-v6.json | `components/M03Restore.test.tsx` |
+| Diagnostic copy only | `components/StorageBoundary.test.tsx` |
 | Measured focus time | `components/StorageBoundary.android.test.tsx` |
 | No task records in this period | `components/DesktopFocusStats.test.tsx` |
 | Period review | `components/StorageBoundary.android.test.tsx` |
 | Reason: Native data changed; reload before retrying | `components/StorageBoundary.android.test.tsx` |
 | Retried task | `components/StorageBoundary.test.tsx` |
 | Rolled back task | `components/StorageBoundary.test.tsx` |
+| disk full | `components/M03Restore.test.tsx` |
+| fault recovery export, not a regular full backup | `components/StorageBoundary.test.tsx` |
+| maps manual task priority none to P3 | `components/M03Restore.test.tsx` |
 | pending | `components/StorageBoundary.android.test.tsx` |
+| vibration preferences | `components/M03Restore.test.tsx` |
 | writes are blocked | `components/StorageBoundary.test.tsx` |
+| 不携带会话记录、排期精度、撤销保留的历史时长及振动设置，且手动任务无优先级会映射为 P3 | `components/M03Restore.test.tsx` |
 | 临时任务 | `ui/dialog.test.tsx` |
 | 任务 B | `ui/toast.test.tsx` |
+| 任务: 日期无效 x2 | `components/M03Restore.test.tsx` |
 | 删除未完成 | `components/DeleteButton.test.tsx` |
+| 取消 | `components/M03Restore.test.tsx` |
 | 名称重复 | `ui/field.test.tsx` |
+| 完整 v8 备份包含会话、排期精度、撤销保留的历史时长与手动任务无优先级 | `components/M03Restore.test.tsx` |
 | 小时 | `ui/field.test.tsx` |
 | 已保存 | `components/dialog-actions.test.tsx` |
 | 已删除 | `components/DeleteButton.test.tsx` |
+| 已取消或未完成完整 v8 备份，已停止导出兼容备份。 | `components/M03Restore.test.tsx` |
+| 已过滤 0 条无效习惯和 2 条无效任务 | `components/M03Restore.test.tsx` |
 | 开始休息 | `components/PomodoroTimer.test.tsx` |
+| 恢复预览： | `components/M03Restore.test.tsx` |
 | 撤销 | `ui/toast.test.tsx` |
 | 数学真题精练 | `components/FocusCharts.test.tsx` |
 | 暂停 | `components/PomodoroTimer.test.tsx` |
 | 暂无已完成任务的实际计时 | `components/CompletedFocusDistribution.test.tsx` |
 | 最多 60 字 | `ui/field.test.tsx` |
-| 未能创建当前数据备份，已停止恢复。 | `components/HabitConfig.test.tsx` |
+| 未能创建当前数据备份，已停止恢复。 | `components/HabitConfig.test.tsx`<br>`components/M03Restore.test.tsx` |
 | 正在保存 | `components/PomodoroTimer.test.tsx` |
 | 正在删除 | `components/DeleteButton.test.tsx` |
 | 正在启动 | `components/PomodoroTimer.test.tsx` |
 | 每周目标 | `app-views.a11y.test.tsx` |
+| 目标: 重复 ID x1 | `components/M03Restore.test.tsx` |
 | 结束后播放提示 | `ui/field.test.tsx` |
 | 继续 | `components/PomodoroTimer.test.tsx` |
+| 要恢复 | `components/M03Restore.test.tsx` |
 | 计时器启动失败，请重试。 | `components/PomodoroTimer.test.tsx` |
+| 请先结束当前专注或休息，再导入或恢复 | `components/M03Restore.test.tsx` |
 | 输入任务名、目标或备注试试 | `components/CommandPalette.test.tsx` |
+| 过滤明细： | `components/M03Restore.test.tsx` |
 | 重试保存 | `components/PomodoroTimer.test.tsx` |
 
 ## 怎么用

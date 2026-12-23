@@ -2,7 +2,8 @@ import { getDesktopStorage } from '../services/storage/desktopStorageAdapter';
 import React, { useEffect, useRef, useState } from 'react';
 import type { StorageStatus } from '../main/storage-contract';
 import { useLanguage } from '../contexts/LanguageContext';
-import { exportBackupJSON, importBackupJSON, previewImportBackupJSON } from '../services/storage/backupService';
+import { FAULT_EXPORT_KIND, exportBackupJSON, importBackupJSON, previewImportBackupJSON } from '../services/storage/backupService';
+import { formatImportFilterReasons } from '../services/importReport';
 import { readBackupSettings, SETTING_KEYS } from '../services/storage/backupSettings';
 import { KEYS, setStorageReadOnly } from '../services/storage/localStorageStore';
 import { saveJSONFile } from '../services/platformFiles';
@@ -71,6 +72,7 @@ export default function StorageBoundary({ children }: { children: React.ReactNod
     backup.focusSessions = JSON.parse(snapshot[KEYS.FOCUS_SESSIONS] || '[]');
     if (window.electronAPI) backup.unsavedTimerState = await window.electronAPI.invoke('pomodoro-pending-state');
     if (isAndroid()) backup.unsavedTimerOperation = getNativeTimerPending();
+    backup.exportKind = FAULT_EXPORT_KIND;
     const json = JSON.stringify(backup, null, 2);
     const path = await saveJSONFile(json, `mylifeos_unsaved_${Date.now()}.json`);
     if (path && !previewImportBackupJSON(json).ok) {
@@ -78,7 +80,8 @@ export default function StorageBoundary({ children }: { children: React.ReactNod
         : `Diagnostic copy only. Retry saving and resolve timers here before exporting again. File: ${path}`);
       return;
     }
-    if (path) setMessage(zh ? `待保存数据已导出：${path}` : `Pending data exported: ${path}`);
+    if (path) setMessage(zh ? `待保存数据已导出（故障恢复导出，非普通完整备份）：${path}`
+      : `Pending data exported (fault recovery export, not a regular full backup): ${path}`);
   };
   const recovery = status.state === 'recovery';
   const failed = status.state === 'error';
@@ -125,9 +128,16 @@ export default function StorageBoundary({ children }: { children: React.ReactNod
               const json = await file.text(); const preview = previewImportBackupJSON(json);
               if (!preview.ok) throw new Error(preview.message);
               const ids = preview.pendingFocusIds?.join(', ');
-              setCandidate({ json, summary: (ids ? (zh ? '待提交专注（按 ID 去重）' : 'Pending focus (deduplicated by ID) ') + ids + ' · ' : '') + (zh
-                ? `目标 ${preview.importedGoalCount}，习惯 ${preview.importedHabitCount}，日期 ${preview.importedDayCount}，任务 ${preview.importedTaskCount}，设置 ${preview.importedSettingCount}。过滤：目标 ${preview.filteredGoalCount}，习惯 ${preview.filteredHabitCount}，任务 ${preview.filteredTaskCount}。`
-                : `${preview.importedGoalCount} goals, ${preview.importedHabitCount} habits, ${preview.importedDayCount} days, ${preview.importedTaskCount} tasks, ${preview.importedSettingCount} settings. Filtered: ${preview.filteredGoalCount} goals, ${preview.filteredHabitCount} habits, ${preview.filteredTaskCount} tasks.`) });
+              const reasons = preview.filteredReasons?.length
+                ? (zh ? `过滤明细：${formatImportFilterReasons(preview.filteredReasons, 'zh')}。`
+                  : `Filter details: ${formatImportFilterReasons(preview.filteredReasons, 'en')}. `)
+                : '';
+              const fault = preview.faultExport
+                ? (zh ? '故障恢复导出（非普通完整备份）。' : 'Fault recovery export (not a regular full backup). ')
+                : '';
+              setCandidate({ json, summary: fault + (ids ? (zh ? '待提交专注（按 ID 去重）' : 'Pending focus (deduplicated by ID) ') + ids + ' · ' : '') + (zh
+                ? `目标 ${preview.importedGoalCount}，习惯 ${preview.importedHabitCount}，日期 ${preview.importedDayCount}，任务 ${preview.importedTaskCount}，设置 ${preview.importedSettingCount}。过滤：目标 ${preview.filteredGoalCount}，习惯 ${preview.filteredHabitCount}，任务 ${preview.filteredTaskCount}。${reasons}`
+                : `${preview.importedGoalCount} goals, ${preview.importedHabitCount} habits, ${preview.importedDayCount} days, ${preview.importedTaskCount} tasks, ${preview.importedSettingCount} settings. Filtered: ${preview.filteredGoalCount} goals, ${preview.filteredHabitCount} habits, ${preview.filteredTaskCount} tasks. ${reasons}`) });
             });
           }} />
         </label>}

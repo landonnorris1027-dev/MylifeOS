@@ -3,7 +3,7 @@ import { revisionCache } from './storage/revisionCache';
 import { KEYS, safeParse } from './storage/localStorageStore';
 import { assertTaskInactive } from './taskActivity';
 import { DailyData, Goal, Habit, Priority, Task, TaskPriority } from '../types';
-import { exportBackupJSON, exportAndroidCompatibleBackupJSON, exportDesktopCompatibleBackupJSON, ImportDataResult, importBackupJSON, previewImportBackupJSON } from './storage/backupService';
+import { assertNoUnresolvedFocusSessions, exportBackupJSON, exportAndroidCompatibleBackupJSON, exportDesktopCompatibleBackupJSON, ImportDataResult, importBackupJSON, previewImportBackupJSON } from './storage/backupService';
 import { flushStorageWrites } from './storage/localStorageStore';
 import { formatDateLocal, generateId, getTodayStr, parseDateLocal } from './storage/dateUtils';
 import { getAllDailyLogs, getCompletedMinutesByDate, getDailyLogByDate, saveAllDailyLogs, saveDailyLog } from './storage/dailyLogRepository';
@@ -78,10 +78,20 @@ export const getAllDataJSON = (desktopCompatible: boolean | 'android' = false) =
   return (desktopCompatible === 'android' ? exportAndroidCompatibleBackupJSON : desktopCompatible ? exportDesktopCompatibleBackupJSON : exportBackupJSON)(getHabitsRecord(), getAllDailyLogs(), getGoalsRecord());
 };
 
+export const checkRestoreAllowed = () => assertNoUnresolvedFocusSessions();
+
 export const importDataJSON = async (jsonStr: string): Promise<ImportDataResult> => {
   const preview = previewImportBackupJSON(jsonStr);
   if (!preview.ok) return preview;
-  try { createRecoveryPoint('pre-import', { force: true }); await flushStorageWrites(); }
+  try { await assertNoUnresolvedFocusSessions(); }
+  catch (error) { return { ...preview, ok: false, message: error instanceof Error ? error.message : 'Unresolved focus session' }; }
+  try {
+    const saved = createRecoveryPoint('pre-import', { force: true });
+    await flushStorageWrites();
+    if (!saved || !getRecoveryPoints().some((item) => item.id === saved.id)) {
+      throw new Error('Pre-import recovery point was not retained');
+    }
+  }
   catch (error) { return { ...preview, ok: false, message: error instanceof Error ? error.message : 'Pre-import recovery point failed' }; }
   return importBackupJSON(jsonStr);
 };

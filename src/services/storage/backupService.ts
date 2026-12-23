@@ -17,6 +17,25 @@ interface BackupPayloadV2 {
   dailyLogs: Record<string, DailyData>;
   settings?: BackupSettings;
   focusSessions?: FocusSession[];
+  exportKind?: string;
+}
+
+export const FAULT_EXPORT_KIND = 'fault-pending';
+
+export type ImportFilterEntity = 'goal' | 'habit' | 'day' | 'task';
+export type ImportFilterReason =
+  | 'malformed-record'
+  | 'missing-id'
+  | 'duplicate-id'
+  | 'missing-name'
+  | 'invalid-field-type'
+  | 'invalid-date'
+  | 'invalid-value'
+  | 'date-mismatch';
+export interface ImportFilterDetail {
+  entity: ImportFilterEntity;
+  reason: ImportFilterReason;
+  count: number;
 }
 
 interface LegacyBackupPayloadV1 {
@@ -39,6 +58,9 @@ export interface ImportDataResult {
   importedTaskCount: number;
   importedSettingCount: number;
   filteredGoalCount: number;
+  filteredDayCount?: number;
+  filteredReasons?: ImportFilterDetail[];
+  faultExport?: boolean;
 }
 
 type ImportResultBase = Omit<ImportDataResult, 'ok' | 'message'>;
@@ -81,13 +103,45 @@ const isValidOrigin = (value: unknown): value is NonNullable<Task['origin']> => 
   return value === 'habit' || value === 'manual';
 };
 
-const sanitizeGoal = (value: unknown, seenGoalIds: Set<string>): Goal | null => {
-  if (!isRecord(value)) return null;
-  if (
-    !isNonEmptyString(value.id) ||
-    seenGoalIds.has(value.id) ||
-    !isNonEmptyString(value.name)
-  ) {
+class FilterCollector {
+  private readonly details = new Map<string, ImportFilterDetail>();
+
+  add(entity: ImportFilterEntity, reason: ImportFilterReason, count = 1): void {
+    if (count <= 0) return;
+    const key = `${entity}:${reason}`;
+    const existing = this.details.get(key);
+    if (existing) existing.count += count;
+    else this.details.set(key, { entity, reason, count });
+  }
+
+  list(): ImportFilterDetail[] {
+    return Array.from(this.details.values(), detail => ({ ...detail }));
+  }
+}
+
+const sanitizeGoal = (value: unknown, seenGoalIds: Set<string>, filters: FilterCollector): Goal | null => {
+  if (!isRecord(value)) {
+    filters.add('goal', 'malformed-record');
+    return null;
+  }
+  if (value.id === undefined || value.id === null || (typeof value.id === 'string' && !value.id.trim())) {
+    filters.add('goal', 'missing-id');
+    return null;
+  }
+  if (typeof value.id !== 'string') {
+    filters.add('goal', 'invalid-field-type');
+    return null;
+  }
+  if (seenGoalIds.has(value.id)) {
+    filters.add('goal', 'duplicate-id');
+    return null;
+  }
+  if (value.name === undefined || value.name === null || (typeof value.name === 'string' && !value.name.trim())) {
+    filters.add('goal', 'missing-name');
+    return null;
+  }
+  if (typeof value.name !== 'string') {
+    filters.add('goal', 'invalid-field-type');
     return null;
   }
 
@@ -98,35 +152,73 @@ const sanitizeGoal = (value: unknown, seenGoalIds: Set<string>): Goal | null => 
   };
 };
 
-const sanitizeHabit = (value: unknown, seenHabitIds: Set<string>, validGoalIds: Set<string>): Habit | null => {
-  if (!isRecord(value)) return null;
-  if (
-    !isNonEmptyString(value.id) ||
-    seenHabitIds.has(value.id) ||
-    !isNonEmptyString(value.name) ||
-    !isValidPriority(value.priority) ||
-    !isPositiveInteger(value.dailyQuota) || value.dailyQuota > 1440 ||
-    !isPositiveInteger(value.defaultDurationMinutes) ||
-    (value.effectiveType !== 'permanent' && value.effectiveType !== 'range') ||
-    (value.weekdays !== undefined && (!Array.isArray(value.weekdays) || value.weekdays.length === 0
-      || new Set(value.weekdays).size !== value.weekdays.length
-      || value.weekdays.some((day: unknown) => !Number.isInteger(day) || (day as number) < 0 || (day as number) > 6)))
-  ) {
+const sanitizeHabit = (value: unknown, seenHabitIds: Set<string>, filters: FilterCollector): Habit | null => {
+  if (!isRecord(value)) {
+    filters.add('habit', 'malformed-record');
     return null;
+  }
+  const reject = (reason: ImportFilterReason): null => {
+    filters.add('habit', reason);
+    return null;
+  };
+  if (value.id === undefined || value.id === null || (typeof value.id === 'string' && !value.id.trim())) {
+    return reject('missing-id');
+  }
+  if (typeof value.id !== 'string') return reject('invalid-field-type');
+  if (seenHabitIds.has(value.id)) return reject('duplicate-id');
+  if (value.name === undefined || value.name === null || (typeof value.name === 'string' && !value.name.trim())) {
+    return reject('missing-name');
+  }
+  if (typeof value.name !== 'string') return reject('invalid-field-type');
+
+  if (value.priority === undefined || value.priority === null) return reject('invalid-value');
+  if (typeof value.priority !== 'string') return reject('invalid-field-type');
+  if (!isValidPriority(value.priority)) return reject('invalid-value');
+
+  if (value.dailyQuota === undefined || value.dailyQuota === null) return reject('invalid-value');
+  if (typeof value.dailyQuota !== 'number') return reject('invalid-field-type');
+  if (!isPositiveInteger(value.dailyQuota) || value.dailyQuota > 1440) return reject('invalid-value');
+
+  if (value.defaultDurationMinutes === undefined || value.defaultDurationMinutes === null) return reject('invalid-value');
+  if (typeof value.defaultDurationMinutes !== 'number') return reject('invalid-field-type');
+  if (!isPositiveInteger(value.defaultDurationMinutes)) return reject('invalid-value');
+
+  if (value.effectiveType === undefined || value.effectiveType === null) return reject('invalid-value');
+  if (typeof value.effectiveType !== 'string') return reject('invalid-field-type');
+  if (value.effectiveType !== 'permanent' && value.effectiveType !== 'range') return reject('invalid-value');
+
+  let weekdays: number[] | undefined;
+  if (value.weekdays !== undefined) {
+    if (!Array.isArray(value.weekdays)) return reject('invalid-field-type');
+    if (value.weekdays.length === 0
+      || new Set(value.weekdays).size !== value.weekdays.length
+      || value.weekdays.some((day: unknown) => !Number.isInteger(day) || (day as number) < 0 || (day as number) > 6)) {
+      return reject('invalid-value');
+    }
+    weekdays = value.weekdays as number[];
   }
 
-  const startDate = typeof value.startDate === 'string' ? value.startDate : undefined;
-  const endDate = typeof value.endDate === 'string' ? value.endDate : undefined;
-  if ((startDate && !isValidDateString(startDate)) || (endDate && !isValidDateString(endDate))) {
-    return null;
+  let startDate: string | undefined;
+  if (value.startDate !== undefined) {
+    if (typeof value.startDate !== 'string') return reject('invalid-field-type');
+    if (!isValidDateString(value.startDate)) return reject('invalid-date');
+    startDate = value.startDate;
   }
-  if (startDate && endDate && startDate > endDate) {
-    return null;
+  let endDate: string | undefined;
+  if (value.endDate !== undefined) {
+    if (typeof value.endDate !== 'string') return reject('invalid-field-type');
+    if (!isValidDateString(value.endDate)) return reject('invalid-date');
+    endDate = value.endDate;
+  }
+  if (startDate && endDate && startDate > endDate) return reject('invalid-value');
+
+  let goalId: string | undefined;
+  if (value.goalId !== undefined) {
+    if (typeof value.goalId !== 'string') return reject('invalid-field-type');
+    if (value.goalId.trim()) goalId = value.goalId;
   }
 
   seenHabitIds.add(value.id);
-  const goalId = typeof value.goalId === 'string' && validGoalIds.has(value.goalId) ? value.goalId : undefined;
-
   return {
     id: value.id,
     goalId,
@@ -137,43 +229,105 @@ const sanitizeHabit = (value: unknown, seenHabitIds: Set<string>, validGoalIds: 
     effectiveType: value.effectiveType,
     startDate,
     endDate,
-    weekdays: value.weekdays as number[] | undefined,
+    weekdays,
   };
 };
 
 const sanitizeTask = (
   value: unknown,
   fallbackDate: string,
-  validGoalIds: Set<string>,
   seenTaskIds: Set<string>,
+  filters: FilterCollector,
 ): Task | null => {
-  if (!isRecord(value)) return null;
-
-  const taskDate = typeof value.date === 'string' ? value.date : fallbackDate;
-  const rawHabitId = isNonEmptyString(value.habitId) ? value.habitId.trim() : undefined;
-  const origin = isValidOrigin(value.origin) ? value.origin : (rawHabitId ? 'habit' : 'manual');
-
-  if (
-    !isNonEmptyString(value.id) ||
-    seenTaskIds.has(value.id) ||
-    !isNonEmptyString(value.name) ||
-    !(isValidPriority(value.priority) || origin === 'manual' && value.priority === 'none') ||
-    !isValidStatus(value.status) ||
-    !isPositiveInteger(value.durationMinutes) ||
-    (value.actualFocusMinutes !== undefined && !isPositiveInteger(value.actualFocusMinutes)) ||
-    (value.historicalFocusMinutes !== undefined && !isPositiveInteger(value.historicalFocusMinutes)) ||
-    !isValidDateString(taskDate) ||
-    taskDate !== fallbackDate ||
-    (value.startTime !== undefined && !isValidTimeString(value.startTime))
-  ) {
+  if (!isRecord(value)) {
+    filters.add('task', 'malformed-record');
     return null;
   }
+  const reject = (reason: ImportFilterReason): null => {
+    filters.add('task', reason);
+    return null;
+  };
+
+  if (value.id === undefined || value.id === null || (typeof value.id === 'string' && !value.id.trim())) {
+    return reject('missing-id');
+  }
+  if (typeof value.id !== 'string') return reject('invalid-field-type');
+  if (seenTaskIds.has(value.id)) return reject('duplicate-id');
+  if (value.name === undefined || value.name === null || (typeof value.name === 'string' && !value.name.trim())) {
+    return reject('missing-name');
+  }
+  if (typeof value.name !== 'string') return reject('invalid-field-type');
+
+  let taskDate: string;
+  if (value.date === undefined) {
+    taskDate = fallbackDate;
+  } else if (typeof value.date !== 'string') {
+    return reject('invalid-field-type');
+  } else if (!isValidDateString(value.date)) {
+    return reject('invalid-date');
+  } else if (value.date !== fallbackDate) {
+    return reject('date-mismatch');
+  } else {
+    taskDate = value.date;
+  }
+
+  let rawHabitId: string | undefined;
+  if (value.habitId !== undefined) {
+    if (typeof value.habitId !== 'string') return reject('invalid-field-type');
+    if (isNonEmptyString(value.habitId)) rawHabitId = value.habitId.trim();
+  }
+
+  let origin: NonNullable<Task['origin']>;
+  if (value.origin === undefined) {
+    origin = rawHabitId ? 'habit' : 'manual';
+  } else if (typeof value.origin !== 'string') {
+    return reject('invalid-field-type');
+  } else if (!isValidOrigin(value.origin)) {
+    return reject('invalid-value');
+  } else {
+    origin = value.origin;
+  }
+
+  if (value.priority === undefined || value.priority === null) return reject('invalid-value');
+  if (typeof value.priority !== 'string') return reject('invalid-field-type');
+  if (!(isValidPriority(value.priority) || (origin === 'manual' && value.priority === 'none'))) {
+    return reject('invalid-value');
+  }
+
+  if (value.status === undefined || value.status === null) return reject('invalid-value');
+  if (typeof value.status !== 'string') return reject('invalid-field-type');
+  if (!isValidStatus(value.status)) return reject('invalid-value');
+
+  if (value.durationMinutes === undefined || value.durationMinutes === null) return reject('invalid-value');
+  if (typeof value.durationMinutes !== 'number') return reject('invalid-field-type');
+  if (!isPositiveInteger(value.durationMinutes)) return reject('invalid-value');
+
+  if (value.actualFocusMinutes !== undefined) {
+    if (typeof value.actualFocusMinutes !== 'number') return reject('invalid-field-type');
+    if (!isPositiveInteger(value.actualFocusMinutes)) return reject('invalid-value');
+  }
+  if (value.historicalFocusMinutes !== undefined) {
+    if (typeof value.historicalFocusMinutes !== 'number') return reject('invalid-field-type');
+    if (!isPositiveInteger(value.historicalFocusMinutes)) return reject('invalid-value');
+  }
+  if (value.startTime !== undefined) {
+    if (typeof value.startTime !== 'string') return reject('invalid-field-type');
+    if (!isValidTimeString(value.startTime)) return reject('invalid-value');
+  }
+
+  let goalId: string | undefined;
+  if (value.goalId !== undefined) {
+    if (typeof value.goalId !== 'string') return reject('invalid-field-type');
+    if (value.goalId.trim()) goalId = value.goalId;
+  }
+  if (value.note !== undefined && typeof value.note !== 'string') return reject('invalid-field-type');
+  if (value.review !== undefined && typeof value.review !== 'string') return reject('invalid-field-type');
+
   // A backup may omit a habit rule that its tasks still reference. The task is
   // independently valid, so preserve the relationship and its history fields.
-  if (origin === 'habit' && !rawHabitId) return null;
+  if (origin === 'habit' && !rawHabitId) return reject('invalid-value');
 
   seenTaskIds.add(value.id);
-  const goalId = isNonEmptyString(value.goalId) ? value.goalId : undefined;
   const note = typeof value.note === 'string' ? value.note.slice(0, 1000) : undefined;
   const review = typeof value.review === 'string' ? value.review.slice(0, 1000) : undefined;
 
@@ -195,58 +349,62 @@ const sanitizeTask = (
   };
 };
 
-const countRawTasks = (value: unknown): number => {
-  return isRecord(value) && Array.isArray(value.tasks) ? value.tasks.length : 0;
-};
-
 const sanitizeDailyData = (
   value: unknown,
   dateKey: string,
-  validGoalIds: Set<string>,
   seenTaskIds: Set<string>,
+  filters: FilterCollector,
 ): { day: DailyData | null; filteredTaskCount: number } => {
   if (!isRecord(value) || !Array.isArray(value.tasks)) {
+    filters.add('day', 'malformed-record');
     return { day: null, filteredTaskCount: 0 };
   }
 
-  const date = typeof value.date === 'string' ? value.date : dateKey;
   const originalTaskCount = value.tasks.length;
-  if (!isValidDateString(dateKey) || !isValidDateString(date) || date !== dateKey) {
+  const rejectDay = (reason: ImportFilterReason) => {
+    filters.add('day', reason);
+    if (originalTaskCount > 0) filters.add('task', reason, originalTaskCount);
     return { day: null, filteredTaskCount: originalTaskCount };
+  };
+
+  if (!isValidDateString(dateKey)) return rejectDay('invalid-date');
+  if (value.date !== undefined) {
+    if (typeof value.date !== 'string') return rejectDay('invalid-field-type');
+    if (!isValidDateString(value.date)) return rejectDay('invalid-date');
+    if (value.date !== dateKey) return rejectDay('date-mismatch');
   }
 
-  const tasks = value.tasks
-    .map((task) => sanitizeTask(task, date, validGoalIds, seenTaskIds))
-    .filter((task): task is Task => task !== null);
+  const tasks: Task[] = [];
+  for (const task of value.tasks) {
+    const sanitized = sanitizeTask(task, dateKey, seenTaskIds, filters);
+    if (sanitized) tasks.push(sanitized);
+  }
 
   return {
-    day: { date, tasks },
+    day: { date: dateKey, tasks },
     filteredTaskCount: originalTaskCount - tasks.length,
   };
 };
 
 const sanitizeDailyLogs = (
   value: unknown,
-  validGoalIds: Set<string>,
-): { dailyLogs: Record<string, DailyData>; filteredTaskCount: number } => {
+  filters: FilterCollector,
+): { dailyLogs: Record<string, DailyData>; filteredTaskCount: number; filteredDayCount: number } => {
   if (!isRecord(value)) {
-    return { dailyLogs: {}, filteredTaskCount: 0 };
+    return { dailyLogs: {}, filteredTaskCount: 0, filteredDayCount: 0 };
   }
 
   const seenTaskIds = new Set<string>();
-  return Object.entries(value).reduce<{ dailyLogs: Record<string, DailyData>; filteredTaskCount: number }>(
-    (acc, [dateKey, dayValue]) => {
-      const sanitized = sanitizeDailyData(dayValue, dateKey, validGoalIds, seenTaskIds);
-      if (sanitized.day) {
-        acc.dailyLogs[dateKey] = sanitized.day;
-      } else if (sanitized.filteredTaskCount === 0) {
-        acc.filteredTaskCount += countRawTasks(dayValue);
-      }
-      acc.filteredTaskCount += sanitized.filteredTaskCount;
-      return acc;
-    },
-    { dailyLogs: {}, filteredTaskCount: 0 },
-  );
+  const dailyLogs: Record<string, DailyData> = {};
+  let filteredTaskCount = 0;
+  let filteredDayCount = 0;
+  for (const [dateKey, dayValue] of Object.entries(value)) {
+    const sanitized = sanitizeDailyData(dayValue, dateKey, seenTaskIds, filters);
+    if (sanitized.day) dailyLogs[dateKey] = sanitized.day;
+    else filteredDayCount += 1;
+    filteredTaskCount += sanitized.filteredTaskCount;
+  }
+  return { dailyLogs, filteredTaskCount, filteredDayCount };
 };
 
 // Fault exports contain a Windows outbox or a frozen Android operation.
@@ -295,6 +453,9 @@ const normalizeBackupPayload = (
   filteredGoalCount: number;
   filteredHabitCount: number;
   filteredTaskCount: number;
+  filteredDayCount: number;
+  filteredReasons: ImportFilterDetail[];
+  faultExport: boolean;
 } => {
   if (!isRecord(raw)) {
     throw new Error('Invalid backup payload');
@@ -326,18 +487,18 @@ const normalizeBackupPayload = (
   }
 
   const rawGoals = Array.isArray(raw.goals) ? raw.goals : [];
+  const filters = new FilterCollector();
   const seenGoalIds = new Set<string>();
   const goals = rawGoals
-    .map((goal) => sanitizeGoal(goal, seenGoalIds))
+    .map((goal) => sanitizeGoal(goal, seenGoalIds, filters))
     .filter((goal): goal is Goal => goal !== null);
-  const goalIds = new Set(goals.map((goal) => goal.id));
 
   const rawHabits = Array.isArray(raw.habits) ? raw.habits : [];
   const seenHabitIds = new Set<string>();
   const habits = rawHabits
-    .map((habit) => sanitizeHabit(habit, seenHabitIds, goalIds))
+    .map((habit) => sanitizeHabit(habit, seenHabitIds, filters))
     .filter((habit): habit is Habit => habit !== null);
-  const { dailyLogs, filteredTaskCount } = sanitizeDailyLogs(raw.dailyLogs, goalIds);
+  const { dailyLogs, filteredTaskCount, filteredDayCount } = sanitizeDailyLogs(raw.dailyLogs, filters);
   const focusSessions = schemaVersion >= 8 ? validateFocusSessions(raw.focusSessions) : [];
   const timestamp = typeof raw.timestamp === 'string' ? raw.timestamp : new Date().toISOString();
 
@@ -356,6 +517,9 @@ const normalizeBackupPayload = (
     filteredGoalCount: rawGoals.length - goals.length,
     filteredHabitCount: rawHabits.length - habits.length,
     filteredTaskCount,
+    filteredDayCount,
+    filteredReasons: filters.list(),
+    faultExport: raw.exportKind === FAULT_EXPORT_KIND,
   };
 };
 
@@ -374,6 +538,9 @@ const buildImportResultBase = (
     importedDayCount: Object.keys(data.dailyLogs).length,
     filteredHabitCount: normalized.filteredHabitCount,
     filteredTaskCount: normalized.filteredTaskCount,
+    filteredDayCount: normalized.filteredDayCount,
+    filteredReasons: normalized.filteredReasons,
+    faultExport: normalized.faultExport,
     migratedFromVersion: normalized.migratedFromVersion,
     schemaVersion: DATA_SCHEMA_VERSION,
   };
@@ -385,10 +552,17 @@ const buildImportSuccessMessage = (result: ImportResultBase) => {
     ? ` Migrated schema from v${result.migratedFromVersion} to v${result.schemaVersion}.`
     : '';
   const filteredParts: string[] = [];
+  if ((result.filteredDayCount || 0) > 0) filteredParts.push(`${result.filteredDayCount} invalid days`);
   if (result.filteredHabitCount > 0) filteredParts.push(`${result.filteredHabitCount} invalid habits`);
   if (result.filteredTaskCount > 0) filteredParts.push(`${result.filteredTaskCount} invalid tasks`);
-  const filtered = filteredParts.length > 0 ? ` Filtered ${filteredParts.join(' and ')}.` : '';
-  return `${summary}${migration}${filtered}`;
+  const filtered = filteredParts.length > 0 ? ` Filtered ${filteredParts.join(', ')}.` : '';
+  const reasons = result.filteredReasons?.length
+    ? ` Filter reasons: ${result.filteredReasons.map(detail => `${detail.entity} ${detail.reason} x${detail.count}`).join('; ')}.`
+    : '';
+  const fault = result.faultExport
+    ? ' Fault recovery export; not a regular full backup.'
+    : '';
+  return `${summary}${migration}${filtered}${reasons}${fault}`;
 };
 
 const buildImportFailureResult = (e: unknown): ImportDataResult => ({
@@ -402,9 +576,37 @@ const buildImportFailureResult = (e: unknown): ImportDataResult => ({
   importedDayCount: 0,
   filteredHabitCount: 0,
   filteredTaskCount: 0,
+  filteredDayCount: 0,
+  filteredReasons: [],
+  faultExport: false,
   migratedFromVersion: null,
   schemaVersion: DATA_SCHEMA_VERSION,
 });
+
+export const UNRESOLVED_FOCUS_MESSAGE = '请先结束当前专注或休息，再导入或恢复。 / Finish the current session before restoring.';
+
+/** Fail closed when any active, paused, pending or unreadable focus session exists. */
+export const assertNoUnresolvedFocusSessions = async (): Promise<void> => {
+  if (isAndroid()) {
+    await flushNativeWrites();
+    if ((await refreshNativeTimers()).some(session => session.state !== 'completed')) {
+      throw new Error(UNRESOLVED_FOCUS_MESSAGE);
+    }
+    return;
+  }
+  if (typeof window === 'undefined' || typeof window.electronAPI?.invoke !== 'function') return;
+  const [active, recoveries, pending] = await Promise.all([
+    window.electronAPI.invoke('pomodoro-get-active-timers'),
+    window.electronAPI.invoke('pomodoro-get-pending-recoveries'),
+    window.electronAPI.invoke('pomodoro-pending-state'),
+  ]);
+  if (!Array.isArray(active) || !Array.isArray(recoveries)) {
+    throw new Error('当前专注状态无法核对，已停止导入。 / Cannot verify focus sessions; import stopped.');
+  }
+  if (active.length > 0 || recoveries.length > 0 || pending != null) {
+    throw new Error(UNRESOLVED_FOCUS_MESSAGE);
+  }
+};
 
 export const exportBackupJSON = (habits: Habit[], dailyLogs: Record<string, DailyData>, goals: Goal[] = [], settings = readBackupSettings()) => {
   return JSON.stringify(
@@ -427,12 +629,7 @@ export const importBackupJSON = async (jsonStr: string, recover = false): Promis
     const parsed = JSON.parse(jsonStr) as BackupPayloadV2 | LegacyBackupPayloadV1;
     const normalized = normalizeBackupPayload(parsed);
     const data = normalized.payload;
-    if (isAndroid() && !recover) {
-      await flushNativeWrites();
-      if ((await refreshNativeTimers()).some(session => session.state !== 'completed')) {
-        throw new Error('请先结束当前专注或休息，再导入或恢复。 / Finish the current session before restoring.');
-      }
-    }
+    if (isAndroid() && !recover) await assertNoUnresolvedFocusSessions();
 
     // Preserve the verified snapshot exactly; normal day initialization reconciles habits later.
     await commitStorageSnapshot({
