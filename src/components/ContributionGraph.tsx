@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
-import { getMeasuredMinutesByDate } from '../services/focusReports';
+import { getMeasuredSecondsByDate } from '../services/focusReports';
 import { formatDateLocal, parseDateLocal } from '../services/storage';
 
 interface DayData {
@@ -22,10 +22,10 @@ interface ContributionGraphProps {
 const ContributionGraph: React.FC<ContributionGraphProps> = ({ refreshToken = 0 }) => {
   const { t, language } = useLanguage();
   const currentYear = new Date().getFullYear();
-  const stats = useMemo(() => getMeasuredMinutesByDate(), [refreshToken]);
+  const stats = useMemo(() => getMeasuredSecondsByDate(), [refreshToken]);
 
   // Calculate grid data
-  const { weeks, totalMinutes } = useMemo(() => {
+  const { weeks, totalSeconds } = useMemo(() => {
     const startDate = new Date(currentYear, 0, 1);
     const endDate = new Date(currentYear, 11, 31);
     const today = new Date();
@@ -34,7 +34,7 @@ const ContributionGraph: React.FC<ContributionGraphProps> = ({ refreshToken = 0 
 
     const weeksArray: DayData[][] = [];
     let currentWeek: DayData[] = [];
-    let grandTotal = 0;
+    let grandTotalSeconds = 0;
 
     let currentDate = new Date(startDate);
 
@@ -45,10 +45,11 @@ const ContributionGraph: React.FC<ContributionGraphProps> = ({ refreshToken = 0 
     while (currentDate <= endDate) {
       const dateStr = formatDateLocal(currentDate);
       const isFuture = currentDate > today;
-      const minutes = isFuture ? 0 : (stats[dateStr] || 0);
+      const seconds = isFuture ? 0 : (stats[dateStr] || 0);
+      const minutes = seconds / 60;
 
       if (!isFuture) {
-        grandTotal += minutes;
+        grandTotalSeconds += seconds;
       }
 
       currentWeek.push({
@@ -73,7 +74,7 @@ const ContributionGraph: React.FC<ContributionGraphProps> = ({ refreshToken = 0 
       weeksArray.push(currentWeek);
     }
 
-    return { weeks: weeksArray, totalMinutes: grandTotal };
+    return { weeks: weeksArray, totalSeconds: grandTotalSeconds };
   }, [stats, currentYear]);
 
   // Color Scale Helper
@@ -121,7 +122,7 @@ const ContributionGraph: React.FC<ContributionGraphProps> = ({ refreshToken = 0 
     return labels;
   }, [weeks, t]);
 
-  const totalHours = (totalMinutes / 60).toFixed(1);
+  const totalHours = (totalSeconds / 3600).toFixed(1);
   const activityTitle = t('focus_activity_year', { year: currentYear });
 
   return (
@@ -131,6 +132,9 @@ const ContributionGraph: React.FC<ContributionGraphProps> = ({ refreshToken = 0 
           <h2 className="text-lg font-semibold text-gray-800">{activityTitle}</h2>
           <p className="text-sm text-gray-500 mt-1">
             {t('total_focus_hours')}: <span className="font-bold text-gray-900">{totalHours} {t('hours_suffix')}</span>
+            <span className="ml-2 text-xs text-gray-500">
+              · {language === 'zh' ? '仅统计实测计时（不含历史/估算）' : 'Measured only (excludes historical/estimated)'}
+            </span>
           </p>
         </div>
         <div className="profile-year">

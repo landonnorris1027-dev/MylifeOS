@@ -61,6 +61,8 @@ export default function FocusCharts({
 
   const totalMeasured = buckets.reduce((sum, b) => sum + b.measuredSeconds, 0);
   const totalPlanned = buckets.reduce((sum, b) => sum + b.plannedSeconds, 0);
+  const totalHistorical = buckets.reduce((sum, b) => sum + b.historicalSeconds, 0);
+  const totalShortfall = Math.max(0, totalPlanned - totalMeasured);
   const attainment = totalPlanned > 0 ? Math.round((totalMeasured / totalPlanned) * 100) : 0;
 
   const hasUnassigned = buckets.some((b) => b.stacks.unassigned > 0);
@@ -296,13 +298,13 @@ export default function FocusCharts({
                         <i className={`focus-history-key stack-${entry.priority}`} />
                         <time>{entry.timeRange}</time>
                         <span className="focus-history-tooltip-name">{entry.taskName || untitledLabel}</span>
-                        <b>{reportMinutes(entry.seconds)}m</b>
+                        <b>{reportMinutes(entry.seconds)} {unit}</b>
                       </div>
                     ))}
                     {extraSessions.length > 0 && (
                       <div className="focus-history-tooltip-more">
                         <span>{zh ? `其余 ${extraSessions.length} 条会话` : `+${extraSessions.length} more sessions`}</span>
-                        <b>{reportMinutes(extraSeconds)}m</b>
+                        <b>{reportMinutes(extraSeconds)} {unit}</b>
                       </div>
                     )}
                   </div>
@@ -320,6 +322,14 @@ export default function FocusCharts({
                   <div className="focus-history-tooltip-empty">
                     {zh ? '当日暂无实际计时会话' : 'No measured sessions this day'}
                   </div>
+                )}
+
+                {active.historicalSeconds > 0 && (
+                  <span className="focus-history-tooltip-shortfall focus-history-tooltip-historical">
+                    <i className="focus-history-key stack-unassigned" />
+                    {zh ? '历史/估算（不计入点阵）' : 'Historical/est. (excluded)'}
+                    <b>{reportMinutes(active.historicalSeconds)} {unit}</b>
+                  </span>
                 )}
 
                 {active.shortfallSeconds > 0 && (
@@ -343,8 +353,8 @@ export default function FocusCharts({
         <summary>{zh ? '查看时段每日明细表' : 'View daily breakdown table'}</summary>
         <p className="profile-caption">
           {zh
-            ? '彩色方块代表实际专注（每块约 30 分钟），灰色方块代表未完成的当日计划，历史估算单独统计不堆入点阵。'
-            : 'Coloured blocks show measured focus (~30 min each); neutral grey shows uncompleted plan; historical estimates are counted separately.'}
+            ? '彩色方块代表实际专注（每块约 30 分钟），灰色方块代表未完成的当日计划，历史估算单独统计不堆入点阵。时长先按秒求和，再截断为整分钟展示，因此单行数值或“计划 − 实际”可能与合计行或时段汇总略有差异。'
+            : 'Coloured blocks show measured focus (~30 min each); neutral grey shows uncompleted plan; historical estimates are counted separately. Durations are summed in seconds first and truncated to whole minutes, so individual rows or Planned − Measured may differ from the total row or period total.'}
         </p>
         <div className="profile-table-scroll">
           <table>
@@ -367,6 +377,15 @@ export default function FocusCharts({
                 </tr>
               ))}
             </tbody>
+            <tfoot>
+              <tr>
+                <th scope="row">{zh ? '合计（按秒求和）' : 'Total (summed)'}</th>
+                <td>{reportMinutes(totalPlanned)}</td>
+                <td>{reportMinutes(totalMeasured)}</td>
+                <td>{reportMinutes(totalHistorical)}</td>
+                <td>{reportMinutes(totalShortfall)}</td>
+              </tr>
+            </tfoot>
           </table>
         </div>
       </details>

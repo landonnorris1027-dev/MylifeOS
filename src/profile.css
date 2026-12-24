@@ -741,6 +741,9 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 18px;
 }
+.profile-ratio-grid[data-count='5'] {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
 .profile-ratio-item {
   min-width: 0;
   display: grid;
@@ -790,12 +793,16 @@
   .profile-ratio-grid {
     gap: 12px;
   }
+  .profile-ratio-grid[data-count='5'] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
   .profile-ratio-capsules {
     gap: 3px;
   }
 }
 @media (max-width: 719px) {
-  .profile-ratio-grid {
+  .profile-ratio-grid,
+  .profile-ratio-grid[data-count='5'] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px;
   }
@@ -804,7 +811,8 @@
   .profile-ratio-card {
     padding: 18px 20px;
   }
-  .profile-ratio-grid {
+  .profile-ratio-grid,
+  .profile-ratio-grid[data-count='5'] {
     grid-template-columns: 1fr;
     gap: 14px;
   }

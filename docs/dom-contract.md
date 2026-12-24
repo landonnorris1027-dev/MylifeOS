@@ -11,14 +11,14 @@
 
 | 项目 | 数量 | 说明 |
 | --- | --- | --- |
-| 选择器契约 | 98 | 测试直接查询的 DOM 选择器 |
-| 依赖它们的测试文件 | 24 | 改契约的影响面 |
-| 直接断言的可见文案 | 59 | 文案改动会断的断言 |
+| 选择器契约 | 111 | 测试直接查询的 DOM 选择器 |
+| 依赖它们的测试文件 | 25 | 改契约的影响面 |
+| 直接断言的可见文案 | 60 | 文案改动会断的断言 |
 | 结构 | 4 | 依赖 DOM 层级或兄弟顺序 |
-| 类名 | 36 | 依赖样式类名 |
-| 组合 | 2 | 组合选择器 |
-| 语义 | 42 | 依赖 role / aria-* / data-* / title 等语义属性 |
-| 标签 | 14 | 只依赖标签名 |
+| 类名 | 45 | 依赖样式类名 |
+| 组合 | 4 | 组合选择器 |
+| 语义 | 43 | 依赖 role / aria-* / data-* / title 等语义属性 |
+| 标签 | 15 | 只依赖标签名 |
 
 ## 文案型选择器（切语言就会失配）
 
@@ -46,7 +46,7 @@ _依赖 DOM 层级或兄弟顺序 · 4 条_
 
 ## 类名契约（改样式类就断）
 
-_依赖样式类名 · 36 条_
+_依赖样式类名 · 45 条_
 
 | 选择器 | 使用处 | 使用者 |
 | --- | --- | --- |
@@ -54,9 +54,11 @@ _依赖样式类名 · 36 条_
 | `.cell-bg` | 1 | `components/FocusCharts.test.tsx` |
 | `.cell-planned` | 1 | `components/FocusCharts.test.tsx` |
 | `.cell-unassigned` | 1 | `components/FocusCharts.test.tsx` |
-| `.focus-history-column` | 3 | `components/DesktopFocusStats.test.tsx`<br>`components/FocusCharts.test.tsx`<br>`components/StorageBoundary.android.test.tsx` |
-| `.focus-history-tooltip` | 1 | `components/FocusCharts.test.tsx` |
-| `.focus-history-total strong` | 1 | `components/FocusCharts.test.tsx` |
+| `.focus-history-column` | 4 | `components/DesktopFocusStats.test.tsx`<br>`components/FocusCharts.test.tsx`<br>`components/StorageBoundary.android.test.tsx`<br>…另 1 个 |
+| `.focus-history-details .profile-caption` | 1 | `m05-statistics-accuracy.test.tsx` |
+| `.focus-history-tooltip` | 2 | `components/FocusCharts.test.tsx`<br>`m05-statistics-accuracy.test.tsx` |
+| `.focus-history-tooltip-session b` | 1 | `m05-statistics-accuracy.test.tsx` |
+| `.focus-history-total strong` | 2 | `components/FocusCharts.test.tsx`<br>`m05-statistics-accuracy.test.tsx` |
 | `.focus-matrix-range` | 1 | `components/DesktopFocusStats.test.tsx` |
 | `.motion-container` | 1 | `app-views.a11y.test.tsx` |
 | `.motion-focus-primary` | 2 | `components/PomodoroTimer.test.tsx`<br>`m04-focus-reliability.test.tsx` |
@@ -74,10 +76,17 @@ _依赖样式类名 · 36 条_
 | `.profile-pagination` | 1 | `components/DesktopFocusStats.test.tsx` |
 | `.profile-pagination button:disabled` | 1 | `components/DesktopFocusStats.test.tsx` |
 | `.profile-period-summary` | 1 | `components/DesktopFocusStats.test.tsx` |
+| `.profile-period-summary dt` | 1 | `m05-statistics-accuracy.test.tsx` |
+| `.profile-ratio-card .profile-caption` | 1 | `m05-statistics-accuracy.test.tsx` |
+| `.profile-ratio-grid` | 1 | `m05-statistics-accuracy.test.tsx` |
+| `.profile-ratio-item` | 1 | `m05-statistics-accuracy.test.tsx` |
 | `.profile-review` | 1 | `components/DesktopFocusStats.test.tsx` |
 | `.profile-review-list` | 1 | `components/DesktopFocusStats.test.tsx` |
 | `.profile-review-list details` | 1 | `components/DesktopFocusStats.test.tsx` |
+| `.profile-review-summary` | 1 | `m05-statistics-accuracy.test.tsx` |
 | `.profile-session-list` | 1 | `components/DesktopFocusStats.test.tsx` |
+| `.profile-stats-basis` | 1 | `m05-statistics-accuracy.test.tsx` |
+| `.profile-summary-note` | 1 | `m05-statistics-accuracy.test.tsx` |
 | `.rare-duration-input` | 1 | `components/DurationInputs.test.tsx` |
 | `.rare-duration-toggle` | 1 | `components/DurationInputs.test.tsx` |
 | `.ui-btn` | 1 | `components/dialog-actions.test.tsx` |
@@ -89,16 +98,18 @@ _依赖样式类名 · 36 条_
 
 ## 组合契约
 
-_组合选择器 · 2 条_
+_组合选择器 · 4 条_
 
 | 选择器 | 使用处 | 使用者 |
 | --- | --- | --- |
 | `li strong` | 1 | `components/CompletedFocusDistribution.test.tsx` |
-| `tbody tr` | 2 | `components/DesktopFocusStats.test.tsx`<br>`components/FocusCharts.test.tsx` |
+| `tbody tr` | 3 | `components/DesktopFocusStats.test.tsx`<br>`components/FocusCharts.test.tsx`<br>`m05-statistics-accuracy.test.tsx` |
+| `tfoot tr` | 1 | `m05-statistics-accuracy.test.tsx` |
+| `thead th` | 1 | `m05-statistics-accuracy.test.tsx` |
 
 ## 语义契约（推荐长期依赖）
 
-_依赖 role / aria-* / data-* / title 等语义属性 · 42 条_
+_依赖 role / aria-* / data-* / title 等语义属性 · 43 条_
 
 | 选择器 | 使用处 | 使用者 |
 | --- | --- | --- |
@@ -106,6 +117,7 @@ _依赖 role / aria-* / data-* / title 等语义属性 · 42 条_
 | `[aria-label="仅删除今天"]` | 1 | `components/TaskCard.test.tsx` |
 | `[aria-label="确认仅删除今天"]` | 1 | `components/TaskCard.test.tsx` |
 | `[aria-live]` | 1 | `components/FocusCharts.test.tsx` |
+| `[data-category="unassigned"]` | 1 | `m05-statistics-accuracy.test.tsx` |
 | `[data-modal-cancel]` | 2 | `components/M03Restore.test.tsx`<br>`components/dialog-actions.test.tsx` |
 | `[data-motion-state="closed"]` | 1 | `components/M03Restore.test.tsx` |
 | `[data-overlay]` | 1 | `hooks/useMotionPresence.test.tsx` |
@@ -147,7 +159,7 @@ _依赖 role / aria-* / data-* / title 等语义属性 · 42 条_
 
 ## 标签契约（最稳，也最粗）
 
-_只依赖标签名 · 14 条_
+_只依赖标签名 · 15 条_
 
 | 选择器 | 使用处 | 使用者 |
 | --- | --- | --- |
@@ -162,8 +174,9 @@ _只依赖标签名 · 14 条_
 | `label` | 1 | `ui/field.test.tsx` |
 | `summary` | 1 | `components/DesktopFocusStats.test.tsx` |
 | `svg` | 2 | `components/CompletedFocusDistribution.test.tsx`<br>`ui/button.test.tsx` |
-| `td` | 1 | `components/DesktopFocusStats.test.tsx` |
+| `td` | 2 | `components/DesktopFocusStats.test.tsx`<br>`m05-statistics-accuracy.test.tsx` |
 | `textarea` | 1 | `ui/field.test.tsx` |
+| `th` | 1 | `m05-statistics-accuracy.test.tsx` |
 | `ul` | 1 | `components/CompletedFocusDistribution.test.tsx` |
 
 ## 文案契约（改文案就断）
@@ -178,6 +191,7 @@ _只依赖标签名 · 14 条_
 | 2026-10-05 – 2026-10-11 | `components/CompletedFocusDistribution.test.tsx` |
 | 2026-10-06 | `components/FocusCharts.test.tsx` |
 | 2026-10-09 | `components/CompletedFocusDistribution.test.tsx` |
+| 50% | `m05-statistics-accuracy.test.tsx` |
 | <1 min | `components/CompletedFocusDistribution.test.tsx` |
 | D:/Backups/full-only.json | `components/M03Restore.test.tsx` |
 | D:/Backups/full-v8-for-v6.json | `components/M03Restore.test.tsx` |

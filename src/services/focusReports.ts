@@ -26,7 +26,7 @@ export function focusPeriodRange(anchor: string, period: FocusPeriod): { from: s
 /** Task date owns attribution, including sessions that cross local midnight. */
 export function summarizeFocus(logs: Record<string, DailyData>, sessions: FocusSession[], from: string, to: string): FocusReport {
   const report: FocusReport = { from, to, measuredSeconds: 0, historicalSeconds: 0, goalSeconds: {}, prioritySeconds: { P1: 0, P2: 0, P3: 0, none: 0 }, days: [], tasks: [], sessions: [] };
-  const manualTaskIds = new Set(Object.values(logs).flatMap(day => day.tasks.filter(task => normalizeTaskPriority(task).priority === 'none').map(task => `${task.date}:${task.id}`)));
+  const manualTaskIds = new Set(Object.entries(logs).flatMap(([date, day]) => day.tasks.filter(task => normalizeTaskPriority(task).priority === 'none').map(task => `${date}:${task.id}`)));
   const days = new Map<string, FocusDay>();
   const day = (date: string) => {
     if (!days.has(date)) days.set(date, { date, plannedSeconds: 0, measuredSeconds: 0, historicalSeconds: 0, deviationSeconds: 0 });
@@ -99,3 +99,4 @@ const historyReports = revisionCache([KEYS.DAILY_LOGS, KEYS.FOCUS_SESSIONS], (_r
 });
 export const getFocusHistoryReport = (anchor: string, period: FocusHistoryPeriod): FocusReport => historyReports(anchor + ':' + period);
 export const getMeasuredMinutesByDate = () => Object.fromEntries(getFocusTotals().days.map(d => [d.date, d.measuredSeconds / 60]));
+export const getMeasuredSecondsByDate = () => Object.fromEntries(getFocusTotals().days.map(d => [d.date, d.measuredSeconds]));

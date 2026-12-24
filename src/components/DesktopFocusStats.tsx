@@ -49,6 +49,8 @@ export default function DesktopFocusStats({
   const totals = useMemo(() => getFocusTotals(), [refreshToken]);
   const tasks = useMemo(() => getProfileStats(), [refreshToken]);
   const planned = report.days.reduce((sum, day) => sum + day.plannedSeconds, 0);
+  const measuredSessions = report.sessions.filter((session) => session.measurement === 'measured').length;
+  const estimatedSessions = report.sessions.filter((session) => session.measurement === 'estimated').length;
 
   const anchorDate = parseDateLocal(anchor);
   const selectedYear = anchorDate.getFullYear();
@@ -95,11 +97,18 @@ export default function DesktopFocusStats({
             <dd>
               {duration(planned)} / {duration(report.measuredSeconds)}
               <span className="profile-summary-note">
-                {report.sessions.length}{zh ? '次' : ''}
+                {zh
+                  ? `${measuredSessions}次实计${estimatedSessions > 0 ? ` · ${estimatedSessions}次估算` : ''}`
+                  : `${measuredSessions} measured${estimatedSessions > 0 ? ` · ${estimatedSessions} est.` : ''}`}
               </span>
             </dd>
           </div>
         </dl>
+        <p className="profile-caption profile-stats-basis">
+          {zh
+            ? '口径说明：计划按未删除任务的计划时长汇总；实计仅统计归属任务日期的计时记录；历史（含估算）包含无计时记录的已完成任务、保留的历史时长与估算记录；已完成任务分钟数仅用于任务统计与连续天数，从不计入实计。所有时长先按秒合计，再截断为整分钟展示，因此逐日累计或“计划 − 实计”与整段汇总可能略有差异。'
+            : 'Basis: Planned sums undeleted task plans; Measured counts only timer records attributed to the task date; Historical (incl. estimated) covers completed tasks without timer records, retained history, and estimated records; completed-task minutes are used only for task stats and streaks and are never added to measured time. Durations are summed in seconds first, then truncated to whole minutes for display, so daily sums or Planned − Measured can differ slightly from period totals.'}
+        </p>
 
         <div className="profile-ym-nav">
           <select
@@ -191,22 +200,26 @@ function FocusRatioStrip({
   }, [buckets, scope]);
 
   const totals = useMemo(() => {
-    const out = { P1: 0, P2: 0, P3: 0, none: 0 };
+    const out = { P1: 0, P2: 0, P3: 0, none: 0, unassigned: 0 };
     for (const day of slice) {
       out.P1 += day.stacks.P1;
       out.P2 += day.stacks.P2;
       out.P3 += day.stacks.P3;
       out.none += day.stacks.none;
+      out.unassigned += day.stacks.unassigned;
     }
     return out;
   }, [slice]);
 
   const categories = [
-    { key: 'P1', label: zh ? 'P1 重点' : 'P1 Focus', cssKey: 'p1', seconds: totals.P1 },
-    { key: 'P2', label: zh ? 'P2 重要' : 'P2 Important', cssKey: 'p2', seconds: totals.P2 },
-    { key: 'P3', label: zh ? 'P3 常规' : 'P3 Regular', cssKey: 'p3', seconds: totals.P3 },
-    { key: 'none', label: zh ? '临时任务' : 'One-time', cssKey: 'pnone', seconds: totals.none },
-  ] as const;
+    { key: 'P1', label: zh ? 'P1 重点' : 'P1 Focus', solid: 'var(--p1-solid)', soft: 'var(--p1-soft)', seconds: totals.P1 },
+    { key: 'P2', label: zh ? 'P2 重要' : 'P2 Important', solid: 'var(--p2-solid)', soft: 'var(--p2-soft)', seconds: totals.P2 },
+    { key: 'P3', label: zh ? 'P3 常规' : 'P3 Regular', solid: 'var(--p3-solid)', soft: 'var(--p3-soft)', seconds: totals.P3 },
+    { key: 'none', label: zh ? '临时任务' : 'One-time', solid: 'var(--pnone-solid)', soft: 'var(--pnone-soft)', seconds: totals.none },
+    ...(totals.unassigned > 0
+      ? [{ key: 'unassigned', label: zh ? '未分类' : 'Unassigned', solid: 'var(--stack-unassigned)', soft: 'var(--surface-muted)', seconds: totals.unassigned }]
+      : []),
+  ];
 
   const totalMeasured = categories.reduce((sum, item) => sum + item.seconds, 0);
   const CAPSULES = 8;
@@ -238,13 +251,13 @@ function FocusRatioStrip({
         />
       </div>
 
-      <div className="profile-ratio-grid">
+      <div className="profile-ratio-grid" data-count={categories.length}>
         {categories.map((item) => {
           const share = totalMeasured > 0 ? (item.seconds / totalMeasured) * 100 : 0;
           const activeCount = item.seconds > 0 ? Math.max(1, Math.round((share / 100) * CAPSULES)) : 0;
           return (
-            <div key={item.key} className="profile-ratio-item">
-              <div className="profile-ratio-meta" style={{ borderColor: `var(--${item.cssKey}-solid)` }}>
+            <div key={item.key} className="profile-ratio-item" data-category={item.key}>
+              <div className="profile-ratio-meta" style={{ borderColor: item.solid }}>
                 <div className="profile-ratio-title">
                   <span>{item.label}</span>
                   <strong>{share.toFixed(0)}<small>%</small></strong>
@@ -257,9 +270,7 @@ function FocusRatioStrip({
                     key={index}
                     className="profile-ratio-capsule"
                     style={{
-                      background: index < activeCount
-                        ? `var(--${item.cssKey}-solid)`
-                        : `var(--${item.cssKey}-soft)`,
+                      background: index < activeCount ? item.solid : item.soft,
                     }}
                   />
                 ))}
@@ -285,6 +296,9 @@ function WeeklyReview({
   const [page, setPage] = useState(0);
   const pages = Math.max(1, Math.ceil(report.tasks.length / 25));
   const currentPage = Math.min(page, pages - 1);
+  const planned = report.days.reduce((sum, day) => sum + day.plannedSeconds, 0);
+  const measuredSessions = report.sessions.filter((session) => session.measurement === 'measured').length;
+  const estimatedSessions = report.sessions.filter((session) => session.measurement === 'estimated').length;
   const matchesTask = (
     session: (typeof report.sessions)[number],
     task: (typeof report.tasks)[number],
@@ -311,9 +325,9 @@ function WeeklyReview({
         </span>
       </div>
       <p className="profile-caption profile-review-summary">
-        {report.sessions.length} {zh ? '条会话' : 'sessions'} ·{' '}
-        {zh ? '实际' : 'Measured'} {duration(report.measuredSeconds)} ·{' '}
-        {zh ? '历史' : 'Historical'} {duration(report.historicalSeconds)}
+        {zh
+          ? `${report.sessions.length} 条会话（${measuredSessions} 条实测 · ${estimatedSessions} 条估算） · 计划 ${duration(planned)} · 实际 ${duration(report.measuredSeconds)} · 历史 ${duration(report.historicalSeconds)}`
+          : `${report.sessions.length} sessions (${measuredSessions} measured · ${estimatedSessions} estimated) · Planned ${duration(planned)} · Measured ${duration(report.measuredSeconds)} · Historical ${duration(report.historicalSeconds)}`}
       </p>
       <ul className="profile-review-list">
         {report.tasks
