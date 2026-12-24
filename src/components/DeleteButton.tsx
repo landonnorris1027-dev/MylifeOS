@@ -1,9 +1,8 @@
 /*! Adapted from Rare UI, Copyright (c) 2026 Swami Malode.
  * https://rareui.com/components/deletebutton
  * MIT + Commons Clause + Attribution; see THIRD_PARTY_NOTICES.md. */
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { animate, motion, useMotionTemplate, useMotionValue, useTransform } from 'motion/react';
-import useMeasure from 'react-use-measure';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import './rare-ui.css';
@@ -21,21 +20,68 @@ const PRESS = { type: 'spring', stiffness: 520, damping: 18, mass: .5 } as const
 const ICON = { viewBox: '0 0 24 24', fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const;
 
 /** Confirmation is local to the button; persistence is never delayed for an animation. */
-export default function DeleteButton({ label, description, onConfirm, compact = false, disabled = false, icon = 'trash' }: Props) {
+export default function DeleteButton(props: Props) {
+  const [activated, setActivated] = useState(false);
+  if (!activated) {
+    return <IdleDeleteButton {...props} onActivate={() => setActivated(true)} />;
+  }
+  return <ActiveDeleteButton {...props} />;
+}
+
+/** Lightweight closed-state button with zero Framer Motion hooks/listeners until first open. */
+function IdleDeleteButton({ label, description, compact = false, disabled = false, icon = 'trash', onActivate }: Props & { onActivate: () => void }) {
+  const { language } = useLanguage();
+  const zh = language === 'zh';
+  const tile = compact ? 32 : 48;
+  const panel = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches ? 112 : 84;
+  // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
+  return <div
+    data-motion-feedback="self"
+    className={`rare-delete-anchor ${compact ? 'is-compact' : ''}`}
+    onClick={event => event.stopPropagation()} onDragStart={event => { event.preventDefault(); event.stopPropagation(); }}>
+    <div data-slot="delete-button" data-state="closed" data-status="idle"
+      className="rare-delete-button" style={{ width: tile }}>
+      <button type="button" className="rare-delete-trigger" disabled={disabled}
+        title={description ? `${label} · ${description}` : label} aria-label={label} aria-expanded={false}
+        onClick={onActivate}>
+        {icon === 'reduce' ? <svg {...ICON} width="19" height="19" stroke="currentColor" strokeWidth="2" className="rare-bin-icon">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M8.5 12h7" />
+        </svg> : <svg {...ICON} width="20" height="20" stroke="currentColor" strokeWidth="2" className="rare-bin-icon">
+          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+          <g><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></g>
+        </svg>}
+      </button>
+      <div role="group" aria-label={description || label} aria-hidden="true" {...({ inert: '' })}
+        className="rare-delete-panel" style={{ left: tile, width: panel, pointerEvents: 'none', opacity: 0 }}>
+        <button type="button" className="rare-delete-circle rare-delete-confirm" disabled
+          aria-label={`${zh ? '确认' : 'Confirm'}${zh ? '' : ' '}${label}`}>
+          <svg {...ICON} width="14" height="14" stroke="currentColor" strokeWidth="3.5"><path d="M4 12.5 9.5 18 20 7" /></svg>
+        </button>
+        <button type="button" className="rare-delete-circle" disabled
+          aria-label={zh ? '取消删除' : 'Cancel deletion'}>
+          <svg {...ICON} width="14" height="14" stroke="currentColor" strokeWidth="3.5"><path d="M6 6 18 18M18 6 6 18" /></svg>
+        </button>
+      </div>
+    </div>
+    <span className="sr-only" role="status" />
+  </div>;
+}
+
+function ActiveDeleteButton({ label, description, onConfirm, compact = false, disabled = false, icon = 'trash' }: Props) {
   const { language } = useLanguage();
   const zh = language === 'zh';
   const reduced = useReducedMotion();
-  const [measureRef, bounds] = useMeasure({ offsetSize: true });
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const bindRef = useCallback((element: HTMLDivElement | null) => { containerRef.current = element; measureRef(element); }, [measureRef]);
   const trigger = useRef<HTMLButtonElement>(null);
   const mounted = useRef(true);
   const busyRef = useRef(false);
-  const openRef = useRef(false);
-  const [open, setOpen] = useState(false);
+  const openRef = useRef(true);
+  const [open, setOpen] = useState(true);
   const [status, setStatus] = useState<'idle' | 'pending' | 'deleted' | 'kept' | 'error'>('idle');
+  const [measuredTile, setMeasuredTile] = useState<number | null>(null);
   openRef.current = open;
-  const tile = bounds.width || (compact ? 32 : 48);
+  const tile = measuredTile ?? (compact ? 32 : 48);
   const panel = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches ? 112 : 84;
   const top = useMotionValue(6);
   const wall = useTransform(top, y => 20 - y);
@@ -48,6 +94,22 @@ export default function DeleteButton({ label, description, onConfirm, compact = 
     return () => { mounted.current = false; };
   }, []);
   useEffect(() => {
+    if (!open) {
+      setMeasuredTile(null);
+      return undefined;
+    }
+    const measure = () => {
+      const width = containerRef.current?.offsetWidth;
+      setMeasuredTile(width ? width : null);
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [open, compact]);
+  const prevOpenRef = useRef(false);
+  useEffect(() => {
+    if (prevOpenRef.current === open) return undefined;
+    prevOpenRef.current = open;
     const animation = animate(top, open ? 13.5 : 6, timing(.56));
     return () => animation.stop();
   }, [open, reduced, top]);
@@ -88,7 +150,7 @@ export default function DeleteButton({ label, description, onConfirm, compact = 
   // reaching the task card behind it. The delete itself lives on the
   // trigger button below, which is a real <button>.
   // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
-  return <div ref={bindRef}
+  return <div ref={containerRef}
     data-motion-feedback="self" data-inline-escape={open || undefined}
     className={`rare-delete-anchor ${compact ? 'is-compact' : ''}`} style={{ zIndex: open ? 60 : undefined }}
     onClick={event => event.stopPropagation()} onDragStart={event => { event.preventDefault(); event.stopPropagation(); }}

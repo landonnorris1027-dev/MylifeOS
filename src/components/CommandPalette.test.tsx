@@ -78,7 +78,7 @@ describe('command palette', () => {
     await mount();
     const input = await type('设置');
 
-    expect(searchSpy).toHaveBeenLastCalledWith({ query: '设置' });
+    expect(searchSpy).toHaveBeenLastCalledWith({ query: '设置' }, 8);
     const labels = Array.from(container.querySelectorAll('.ui-command-item-label')).map((node) => node.textContent);
     expect(labels).toEqual(['设置']);
   });

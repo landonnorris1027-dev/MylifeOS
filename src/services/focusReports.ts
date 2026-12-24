@@ -26,7 +26,13 @@ export function focusPeriodRange(anchor: string, period: FocusPeriod): { from: s
 /** Task date owns attribution, including sessions that cross local midnight. */
 export function summarizeFocus(logs: Record<string, DailyData>, sessions: FocusSession[], from: string, to: string): FocusReport {
   const report: FocusReport = { from, to, measuredSeconds: 0, historicalSeconds: 0, goalSeconds: {}, prioritySeconds: { P1: 0, P2: 0, P3: 0, none: 0 }, days: [], tasks: [], sessions: [] };
-  const manualTaskIds = new Set(Object.entries(logs).flatMap(([date, day]) => day.tasks.filter(task => normalizeTaskPriority(task).priority === 'none').map(task => `${date}:${task.id}`)));
+  const manualTaskIds = new Set<string>();
+  for (const [date, day] of Object.entries(logs)) {
+    if (date < from || date > to) continue;
+    for (const task of day.tasks) {
+      if (normalizeTaskPriority(task).priority === 'none') manualTaskIds.add(`${date}:${task.id}`);
+    }
+  }
   const days = new Map<string, FocusDay>();
   const day = (date: string) => {
     if (!days.has(date)) days.set(date, { date, plannedSeconds: 0, measuredSeconds: 0, historicalSeconds: 0, deviationSeconds: 0 });
@@ -66,7 +72,7 @@ export function summarizeFocus(logs: Record<string, DailyData>, sessions: FocusS
 }
 function buildFocusReport(anchor: string, period: FocusPeriod): FocusReport {
   const range = focusPeriodRange(anchor, period);
-  const report = summarizeFocus(getDailyLogsSnapshot(), getFocusSessions(), range.from, range.to);
+  const report = summarizeFocus(getDailyLogsSnapshot(), sessions(), range.from, range.to);
   const cursor = parseDateLocal(range.from);
   for (let i = 0; i < 7; i++) {
     const date = formatDateLocal(cursor);
@@ -95,7 +101,7 @@ export function focusHistoryRanges(anchor: string, period: FocusHistoryPeriod) {
 const historyReports = revisionCache([KEYS.DAILY_LOGS, KEYS.FOCUS_SESSIONS], (_raw, key) => {
   const [anchor, period] = key.split(':');
   const ranges = focusHistoryRanges(anchor, period as FocusHistoryPeriod);
-  return summarizeFocus(getDailyLogsSnapshot(), getFocusSessions(), ranges[0].from, anchor);
+  return summarizeFocus(getDailyLogsSnapshot(), sessions(), ranges[0].from, anchor);
 });
 export const getFocusHistoryReport = (anchor: string, period: FocusHistoryPeriod): FocusReport => historyReports(anchor + ':' + period);
 export const getMeasuredMinutesByDate = () => Object.fromEntries(getFocusTotals().days.map(d => [d.date, d.measuredSeconds / 60]));

@@ -107,14 +107,11 @@ export const createRecoveryPoint = (
   reason: RecoveryPointReason,
   options: { force?: boolean; preserveIds?: string[] } = {},
 ): RecoveryPoint | null => {
-  const { habits, goals, dailyLogs } = readCurrentBackupData();
-  if (!options.force && !hasBackupContent(habits, goals, dailyLogs)) return null;
-
   const now = new Date();
-  const today = formatDateLocal(now);
   const existingPoints = getRecoveryPoints();
 
   if (!options.force && reason === 'auto-daily') {
+    const today = formatDateLocal(now);
     // createdAt is a UTC ISO string; compare against the local calendar day
     // instead of slicing the UTC date to avoid timezone mismatches.
     const hasTodayAutomaticPoint = existingPoints.some((point) => (
@@ -122,6 +119,9 @@ export const createRecoveryPoint = (
     ));
     if (hasTodayAutomaticPoint) return null;
   }
+
+  const { habits, goals, dailyLogs } = readCurrentBackupData();
+  if (!options.force && !hasBackupContent(habits, goals, dailyLogs)) return null;
 
   const createdAt = now.toISOString();
   const point: RecoveryPoint = {

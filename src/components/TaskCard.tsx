@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import './TaskCard.css';
 import { FileText, Timer, CheckCircle2, Undo2, CalendarDays, Play, MoreHorizontal } from 'lucide-react';
 import DeleteButton from './DeleteButton';
@@ -37,6 +37,18 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, onClick, onFocus, onDeleteTod
   const canUnschedule = Boolean(mode === 'schedule' && !isCompleted && onUnschedule);
   // A card with no commands left should not offer a menu at all.
   const hasMenu = Boolean(onEditReview || canReschedule || canUnschedule);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuTriggerRef = useRef<HTMLButtonElement>(null);
+  const prevMenuOpenRef = useRef(false);
+  useEffect(() => {
+    if (prevMenuOpenRef.current && !menuOpen && (!document.activeElement || document.activeElement === document.body)) {
+      menuTriggerRef.current?.focus({ preventScroll: true });
+    }
+    prevMenuOpenRef.current = menuOpen;
+  }, [menuOpen]);
+  useEffect(() => {
+    if (!hasMenu) setMenuOpen(false);
+  }, [hasMenu]);
 
   return <div role={isCompleted ? "group" : "button"} tabIndex={isCompleted ? undefined : 0} onClick={isCompleted ? undefined : activate} onKeyDown={isCompleted ? undefined : handleKeyDown} draggable={draggable && !isCompleted}
     onDragStart={isCompleted ? undefined : event => onDragStart?.(task, event)} data-task-id={task.id}
@@ -61,7 +73,7 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, onClick, onFocus, onDeleteTod
           card: the delete button opens its own two-step confirmation, and a
           confirmation panel cannot live inside a menu that closes on select.
         */}
-        {hasMenu && <Menu modal={false}>
+        {hasMenu && (menuOpen ? <Menu open={menuOpen} onOpenChange={setMenuOpen} modal={false}>
           <MenuAnchor asChild>
             <MenuTrigger asChild>
               <button type="button" className="motion-icon-button" title={t('more_actions')} aria-label={t('more_actions')}>
@@ -74,7 +86,17 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, onClick, onFocus, onDeleteTod
             {canReschedule && <MenuItem onSelect={() => { if (onReschedule) onReschedule(task); }}><CalendarDays size={15}/>{t('reschedule_title')}</MenuItem>}
             {canUnschedule && <MenuItem onSelect={() => { if (onUnschedule) onUnschedule(task); }}><Undo2 size={15}/>{t('unschedule')}</MenuItem>}
           </MenuContent>
-        </Menu>}
+        </Menu> : <button ref={menuTriggerRef} type="button" className="motion-icon-button" title={t('more_actions')} aria-label={t('more_actions')}
+          aria-haspopup="menu" aria-expanded={false}
+          onClick={() => setMenuOpen(true)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar' || event.key === 'ArrowDown') {
+              event.preventDefault();
+              setMenuOpen(true);
+            }
+          }}>
+          <MoreHorizontal size={15}/>
+        </button>)}
         {onDeleteToday && <DeleteButton compact label={t('delete_today')} onConfirm={() => onDeleteToday(task.id)} />}
         {mode === 'pool' && onDeletePermanent && task.habitId && <DeleteButton compact icon="reduce" label={t('delete_permanent_block')}
           description={t('confirm_permanent_delete')} onConfirm={() => onDeletePermanent(task.id, task.habitId!, true)} />}
