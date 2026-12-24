@@ -65,11 +65,10 @@ const contrast = (a, b) => {
 };
 
 /**
- * `required` pairs gate the commit. The other two are recorded rather than
- * enforced: the placeholder is a hint rather than content, and the chart rule
- * is decoration on a surface that is already separated by its own fill. Both
- * were below the bar before the dark theme existed; they are printed so the
- * debt stays visible instead of being quietly dropped.
+ * `required` pairs gate the commit. Every pair is now enforced: the formerly
+ * recorded placeholder pairs and strong-line pair are required because
+ * --ink-placeholder/--placeholder serve hint and separator text, and
+ * --line-strong is the .ui-switch off-state track.
  */
 const REQUIRED = true;
 const OBSERVED = false;
@@ -86,7 +85,10 @@ const PAIRS = [
   ['--muted-foreground', '--background', 4.5, 'secondary text on the canvas'],
   ['--muted-foreground', '--card', 4.5, 'secondary text on a card'],
   ['--ink-soft', '--surface-card', 4.5, 'soft ink on a card'],
-  ['--ink-placeholder', '--surface-card', 3, 'placeholder on a card', OBSERVED],
+  ['--ink-placeholder', '--surface-card', 4.5, 'placeholder on a card'],
+  ['--placeholder', '--card', 4.5, 'placeholder on a card'],
+  ['--placeholder', '--surface-sunken', 4.5, 'placeholder on a sunken surface'],
+  ['--placeholder', '--surface-muted', 4.5, 'placeholder on a muted surface'],
   ['--primary', '--surface-card', 4.5, 'primary text on a card'],
   ['--primary-foreground', '--primary', 4.5, 'primary button label'],
   ['--primary', '--primary-soft', 4.5, 'primary text on a primary tint'],
@@ -105,7 +107,8 @@ const PAIRS = [
   ['--p3-on-solid', '--p3-solid', 4.5, 'P3 text on completed fill'],
   ['--pnone-on-solid', '--pnone-solid', 4.5, 'unprioritised text on completed fill'],
   ['--border', '--card', 1.2, 'control edge against a card'],
-  ['--line-strong', '--surface-card', 3, 'strong edge against a card', OBSERVED],
+  ['--line-strong', '--surface-card', 3, 'strong edge against a card'],
+  ['--line-strong', '--surface-muted', 3, 'switch track edge against a muted surface'],
 ];
 
 let failures = 0;

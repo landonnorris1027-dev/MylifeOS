@@ -147,7 +147,7 @@ const ContributionGraph: React.FC<ContributionGraphProps> = ({ refreshToken = 0 
         <div className="profile-activity-body min-w-[720px] pr-4">
 
           {/* Month Labels Container */}
-          <div className="flex relative h-6 mb-2 ml-10 profile-activity-label text-xs text-gray-400 font-medium z-0">
+          <div className="flex relative h-6 mb-2 ml-10 profile-activity-label text-xs text-gray-500 font-medium z-0">
             {months.map((m, i) => (
               <span
                 key={i}

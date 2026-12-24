@@ -114,8 +114,16 @@ export default function FocusCharts({
     return ` · ${items.join('; ')}`;
   };
 
+  const bucketStackSummary = (bucket: (typeof buckets)[number]) => {
+    const summary = FOCUS_STACKS
+      .filter((key) => bucket.stacks[key] > 0)
+      .map((key) => `${stackLabel(key)} ${reportMinutes(bucket.stacks[key])} ${unit}`)
+      .join(', ');
+    return summary ? ` · ${summary}` : '';
+  };
+
   const bucketLabel = (bucket: (typeof buckets)[number]) =>
-    `${bucket.from} · ${plannedLabel} ${reportMinutes(bucket.plannedSeconds)} ${unit} · ${measuredLabel} ${reportMinutes(bucket.measuredSeconds)} ${unit} · ${uncompletedLabel} ${reportMinutes(bucket.shortfallSeconds)} ${unit} · ${zh ? '历史' : 'Historical'} ${reportMinutes(bucket.historicalSeconds)} ${unit}${sessionSummaryText(bucket)}`;
+    `${bucket.from} · ${plannedLabel} ${reportMinutes(bucket.plannedSeconds)} ${unit} · ${measuredLabel} ${reportMinutes(bucket.measuredSeconds)} ${unit} · ${uncompletedLabel} ${reportMinutes(bucket.shortfallSeconds)} ${unit} · ${zh ? '历史' : 'Historical'} ${reportMinutes(bucket.historicalSeconds)} ${unit}${sessionSummaryText(bucket)}${bucketStackSummary(bucket)}`;
 
   const onArrow = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
     const last = buckets.length - 1;

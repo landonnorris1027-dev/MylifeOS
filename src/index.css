@@ -35,6 +35,14 @@ body {
   color: var(--foreground);
 }
 
+/* Keep raw inputs/textareas (outside .ui-control) aligned with the
+   AA-compliant placeholder token instead of Tailwind preflight #9ca3af. */
+input::placeholder,
+textarea::placeholder {
+  color: var(--placeholder);
+  opacity: 1;
+}
+
 /* Keyboard users need a visible focus indicator; mouse users keep the
    clean look thanks to :focus-visible. */
 :focus-visible {

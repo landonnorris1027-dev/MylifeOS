@@ -149,7 +149,7 @@ const ProfileStats: React.FC<ProfileStatsProps> = ({ refreshToken = 0 }) => {
                   <div className="h-2.5 overflow-hidden rounded-full bg-gray-100">
                     <div className={`h-full ${style.accent}`} style={{ width: `${pct}%` }} />
                   </div>
-                  <div className="text-xs text-gray-400">{pct}%</div>
+                  <div className="text-xs text-gray-500">{pct}%</div>
                 </div>
               );
             })}
@@ -168,7 +168,7 @@ const ProfileStats: React.FC<ProfileStatsProps> = ({ refreshToken = 0 }) => {
               const isToday = day.date === formatDateLocal(new Date());
               return (
                 <div key={day.date} className="flex flex-1 flex-col items-center gap-2">
-                  <div className="text-[10px] text-gray-400">{(day.minutes / 60).toFixed(1)} {t('hours_suffix')}</div>
+                  <div className="text-[10px] text-gray-500">{(day.minutes / 60).toFixed(1)} {t('hours_suffix')}</div>
                   <div className="flex h-24 w-full items-end">
                     <div
                       className={`w-full rounded-t-lg ${isToday ? 'bg-blue-500' : 'bg-gray-300'}`}
@@ -192,19 +192,19 @@ const ProfileStats: React.FC<ProfileStatsProps> = ({ refreshToken = 0 }) => {
 
           <div className="space-y-4">
             <div className="rounded-xl border border-gray-100 bg-gray-50 px-4 py-3">
-              <div className="mb-1 text-xs uppercase tracking-wider text-gray-400">{t('total_focus_hours')}</div>
+              <div className="mb-1 text-xs uppercase tracking-wider text-gray-500">{t('total_focus_hours')}</div>
               <div className="text-2xl font-bold text-gray-900">
                 {(stats.totalFocusMinutes / 60).toFixed(1)} {t('hours_suffix')}
               </div>
             </div>
             <div className="rounded-xl border border-gray-100 bg-gray-50 px-4 py-3">
-              <div className="mb-1 text-xs uppercase tracking-wider text-gray-400">{t('profile_average_active_day')}</div>
+              <div className="mb-1 text-xs uppercase tracking-wider text-gray-500">{t('profile_average_active_day')}</div>
               <div className="text-xl font-bold text-gray-900">
                 {(stats.averageDailyMinutes / 60).toFixed(1)} {t('hours_suffix')}
               </div>
             </div>
             <div className="rounded-xl border border-gray-100 bg-gray-50 px-4 py-3">
-              <div className="mb-1 text-xs uppercase tracking-wider text-gray-400">{t('profile_best_day')}</div>
+              <div className="mb-1 text-xs uppercase tracking-wider text-gray-500">{t('profile_best_day')}</div>
               <div className="text-sm font-semibold text-gray-900">
                 {stats.bestDay.date
                   ? `${parseDateLocal(stats.bestDay.date).toLocaleDateString(t('date_locale'), { month: 'short', day: 'numeric' })} - ${(stats.bestDay.minutes / 60).toFixed(1)} ${t('hours_suffix')}`
@@ -212,13 +212,13 @@ const ProfileStats: React.FC<ProfileStatsProps> = ({ refreshToken = 0 }) => {
               </div>
             </div>
             <div className="rounded-xl border border-gray-100 bg-gray-50 px-4 py-3">
-              <div className="mb-1 text-xs uppercase tracking-wider text-gray-400">{t('profile_completed_tasks')}</div>
+              <div className="mb-1 text-xs uppercase tracking-wider text-gray-500">{t('profile_completed_tasks')}</div>
               <div className="text-sm font-semibold text-gray-900">
                 {stats.completedTasks} / {stats.totalTrackedTasks}
               </div>
             </div>
             <div className="rounded-xl border border-gray-100 bg-gray-50 px-4 py-3">
-              <div className="mb-2 text-xs uppercase tracking-wider text-gray-400">{t('profile_goal_breakdown')}</div>
+              <div className="mb-2 text-xs uppercase tracking-wider text-gray-500">{t('profile_goal_breakdown')}</div>
               {goalRows.length > 0 ? (
                 <div className="space-y-2">
                   {goalRows.map(({ goal, minutes }) => (

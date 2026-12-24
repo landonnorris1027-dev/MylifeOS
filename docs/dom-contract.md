@@ -11,13 +11,13 @@
 
 | 项目 | 数量 | 说明 |
 | --- | --- | --- |
-| 选择器契约 | 111 | 测试直接查询的 DOM 选择器 |
+| 选择器契约 | 112 | 测试直接查询的 DOM 选择器 |
 | 依赖它们的测试文件 | 25 | 改契约的影响面 |
-| 直接断言的可见文案 | 60 | 文案改动会断的断言 |
+| 直接断言的可见文案 | 63 | 文案改动会断的断言 |
 | 结构 | 4 | 依赖 DOM 层级或兄弟顺序 |
 | 类名 | 45 | 依赖样式类名 |
 | 组合 | 4 | 组合选择器 |
-| 语义 | 43 | 依赖 role / aria-* / data-* / title 等语义属性 |
+| 语义 | 44 | 依赖 role / aria-* / data-* / title 等语义属性 |
 | 标签 | 15 | 只依赖标签名 |
 
 ## 文案型选择器（切语言就会失配）
@@ -87,8 +87,8 @@ _依赖样式类名 · 45 条_
 | `.profile-session-list` | 1 | `components/DesktopFocusStats.test.tsx` |
 | `.profile-stats-basis` | 1 | `m05-statistics-accuracy.test.tsx` |
 | `.profile-summary-note` | 1 | `m05-statistics-accuracy.test.tsx` |
-| `.rare-duration-input` | 1 | `components/DurationInputs.test.tsx` |
-| `.rare-duration-toggle` | 1 | `components/DurationInputs.test.tsx` |
+| `.rare-duration-input` | 2 | `components/DurationInputs.test.tsx`<br>`components/ManualTaskModal.test.tsx` |
+| `.rare-duration-toggle` | 2 | `components/DurationInputs.test.tsx`<br>`components/ManualTaskModal.test.tsx` |
 | `.ui-btn` | 1 | `components/dialog-actions.test.tsx` |
 | `.ui-command-input` | 1 | `components/CommandPalette.test.tsx` |
 | `.ui-command-item` | 1 | `components/CommandPalette.test.tsx` |
@@ -109,7 +109,7 @@ _组合选择器 · 4 条_
 
 ## 语义契约（推荐长期依赖）
 
-_依赖 role / aria-* / data-* / title 等语义属性 · 43 条_
+_依赖 role / aria-* / data-* / title 等语义属性 · 44 条_
 
 | 选择器 | 使用处 | 使用者 |
 | --- | --- | --- |
@@ -125,6 +125,7 @@ _依赖 role / aria-* / data-* / title 等语义属性 · 43 条_
 | `[data-side="suffix"]` | 1 | `ui/field.test.tsx` |
 | `[data-slot="dialog-overlay"]` | 1 | `ui/dialog.test.tsx` |
 | `[data-slot="empty"]` | 1 | `components/CommandPalette.test.tsx` |
+| `[data-slot="field-error"]` | 1 | `components/ManualTaskModal.test.tsx` |
 | `[data-slot="icon-button"]` | 2 | `components/dialog-actions.test.tsx`<br>`ui/dialog.test.tsx` |
 | `[data-slot="profile-view"]` | 1 | `app-views.a11y.test.tsx` |
 | `[data-slot="settings-trigger"]` | 1 | `app-views.a11y.test.tsx` |
@@ -152,7 +153,7 @@ _依赖 role / aria-* / data-* / title 等语义属性 · 43 条_
 | `[title="提前完成"]` | 2 | `components/PomodoroTimer.test.tsx`<br>`m04-focus-reliability.test.tsx` |
 | `button[title="编辑习惯"]` | 1 | `components/DurationInputs.test.tsx` |
 | `input[type="file"]` | 2 | `components/HabitConfig.test.tsx`<br>`components/M03Restore.test.tsx` |
-| `input[type="text"]` | 1 | `components/DurationInputs.test.tsx` |
+| `input[type="text"]` | 2 | `components/DurationInputs.test.tsx`<br>`components/ManualTaskModal.test.tsx` |
 | `input[type=file]` | 1 | `components/StorageBoundary.test.tsx` |
 | `section[aria-label="Data save status"]` | 1 | `components/StorageBoundary.android.test.tsx` |
 | `select[aria-label="Select year"]` | 1 | `components/DesktopFocusStats.test.tsx` |
@@ -164,11 +165,11 @@ _只依赖标签名 · 15 条_
 | 选择器 | 使用处 | 使用者 |
 | --- | --- | --- |
 | `a` | 1 | `ui/button.test.tsx` |
-| `button` | 13 | `app-views.a11y.test.tsx`<br>`components/DesktopFocusStats.test.tsx`<br>`components/FocusCharts.test.tsx`<br>…另 10 个 |
+| `button` | 14 | `app-views.a11y.test.tsx`<br>`components/DesktopFocusStats.test.tsx`<br>`components/FocusCharts.test.tsx`<br>…另 11 个 |
 | `circle` | 1 | `components/DeleteButton.test.tsx` |
 | `dt` | 1 | `components/DesktopFocusStats.test.tsx` |
 | `fieldset` | 2 | `components/StorageBoundary.android.test.tsx`<br>`components/StorageBoundary.test.tsx` |
-| `form` | 1 | `components/DurationInputs.test.tsx` |
+| `form` | 2 | `components/DurationInputs.test.tsx`<br>`components/ManualTaskModal.test.tsx` |
 | `h2` | 1 | `ui/dialog.test.tsx` |
 | `input` | 2 | `hooks/useMotionPresence.test.tsx`<br>`ui/field.test.tsx` |
 | `label` | 1 | `ui/field.test.tsx` |
@@ -202,6 +203,7 @@ _只依赖标签名 · 15 条_
 | Reason: Native data changed; reload before retrying | `components/StorageBoundary.android.test.tsx` |
 | Retried task | `components/StorageBoundary.test.tsx` |
 | Rolled back task | `components/StorageBoundary.test.tsx` |
+| Task name is required | `components/ManualTaskModal.test.tsx` |
 | disk full | `components/M03Restore.test.tsx` |
 | fault recovery export, not a regular full backup | `components/StorageBoundary.test.tsx` |
 | maps manual task priority none to P3 | `components/M03Restore.test.tsx` |
@@ -240,6 +242,8 @@ _只依赖标签名 · 15 条_
 | 要恢复 | `components/M03Restore.test.tsx` |
 | 计时器启动失败，请重试。 | `components/PomodoroTimer.test.tsx` |
 | 请先结束当前专注或休息，再导入或恢复 | `components/M03Restore.test.tsx` |
+| 请输入 1–180 之间的整数分钟 | `components/ManualTaskModal.test.tsx` |
+| 请输入任务名称 | `components/ManualTaskModal.test.tsx` |
 | 输入任务名、目标或备注试试 | `components/CommandPalette.test.tsx` |
 | 过滤明细： | `components/M03Restore.test.tsx` |
 | 重试保存 | `components/PomodoroTimer.test.tsx` |

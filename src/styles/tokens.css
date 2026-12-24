@@ -34,7 +34,7 @@
   --border: #dadce0;            /* default hairline (was --motion-line) */
   --border-subtle: #edf1f7;     /* topbar and panel hairline (was a literal) */
   --divider: #e8eaed;           /* lighter rule between rows */
-  --placeholder: #9ca3af;
+  --placeholder: #636b78;
 
   /* ---------- primary ---------- */
   --primary: #0b57d0;
@@ -154,11 +154,11 @@
      clears 4.5:1 on the *sunken* surface (#f1f1f2), which is the darkest thing
      it is ever placed on, not just on white. */
   --ink-soft: #6d6c7a;
-  --ink-placeholder: #9ca3af;
+  --ink-placeholder: #636b78;
 
   --line: #dadce0;
   --line-soft: #eeeeef;
-  --line-strong: #d2d3d7;
+  --line-strong: #858b94;
 
   /* Text that sits on a surface: white on light, light on dark. */
   --on-surface: #ffffff;
@@ -348,7 +348,7 @@
   --muted: #1b1f26;
   --muted-hover: #242a32;
   --muted-foreground: #a3abb6;
-  --placeholder: #7d858f;
+  --placeholder: #8b939e;
 
   /* lines */
   --border: #2f353e;
@@ -356,7 +356,7 @@
   --divider: #242a32;
   --line: #2f353e;
   --line-soft: #1e232a;
-  --line-strong: #414954;
+  --line-strong: #636c79;
 
   /* primary — the blue was tuned for white, so it is lightened, then pulled
      back a little for the darker page so a selected pill does not glow */

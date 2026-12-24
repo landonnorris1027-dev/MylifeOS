@@ -744,7 +744,7 @@ const HabitConfig: React.FC<HabitConfigProps> = ({ isOpen, onClose, onAdded, sec
             </h3>
             <div className="space-y-2 max-h-64 overflow-y-auto pr-1 custom-scrollbar">
               {existingHabits.length === 0 ? (
-                <div className="text-center py-4 text-xs text-gray-400 italic">
+                <div className="text-center py-4 text-xs text-gray-500 italic">
                   {t('no_habit_rules')}
                 </div>
               ) : (

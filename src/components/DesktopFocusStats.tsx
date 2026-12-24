@@ -95,8 +95,10 @@ export default function DesktopFocusStats({
           <div>
             <dt>{zh ? '时段计划 / 实计' : 'Planned / Measured'}</dt>
             <dd>
-              {duration(planned)} / {duration(report.measuredSeconds)}
-              <span className="profile-summary-note">
+              <span className="whitespace-nowrap">{duration(planned)}</span>
+              {' / '}
+              <span className="whitespace-nowrap">{duration(report.measuredSeconds)}</span>
+              <span className="profile-summary-note inline-block whitespace-nowrap">
                 {zh
                   ? `${measuredSessions}次实计${estimatedSessions > 0 ? ` · ${estimatedSessions}次估算` : ''}`
                   : `${measuredSessions} measured${estimatedSessions > 0 ? ` · ${estimatedSessions} est.` : ''}`}
