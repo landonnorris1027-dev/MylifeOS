@@ -444,6 +444,7 @@ export const useAppController = () => {
       closeSchedulingModal,
       openTaskReview,
       closeTaskReview,
+      scheduleTaskAtTime: taskActions.scheduleTaskAtTime,
       handleScheduleConfirm: taskActions.handleScheduleConfirm,
       handleTaskDropToTime: taskActions.handleTaskDropToTime,
       handleTaskComplete: timerRecovery.handleTaskComplete,

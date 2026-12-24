@@ -11,13 +11,13 @@
 
 | 项目 | 数量 | 说明 |
 | --- | --- | --- |
-| 选择器契约 | 112 | 测试直接查询的 DOM 选择器 |
-| 依赖它们的测试文件 | 25 | 改契约的影响面 |
-| 直接断言的可见文案 | 63 | 文案改动会断的断言 |
+| 选择器契约 | 135 | 测试直接查询的 DOM 选择器 |
+| 依赖它们的测试文件 | 26 | 改契约的影响面 |
+| 直接断言的可见文案 | 71 | 文案改动会断的断言 |
 | 结构 | 4 | 依赖 DOM 层级或兄弟顺序 |
-| 类名 | 45 | 依赖样式类名 |
-| 组合 | 4 | 组合选择器 |
-| 语义 | 44 | 依赖 role / aria-* / data-* / title 等语义属性 |
+| 类名 | 59 | 依赖样式类名 |
+| 组合 | 7 | 组合选择器 |
+| 语义 | 50 | 依赖 role / aria-* / data-* / title 等语义属性 |
 | 标签 | 15 | 只依赖标签名 |
 
 ## 文案型选择器（切语言就会失配）
@@ -29,6 +29,7 @@
 | 选择器 | 使用者 |
 | --- | --- |
 | `[aria-label="仅删除今天"]` | `components/TaskCard.test.tsx` |
+| `[aria-label="关闭"]` | `components/h-redesign.test.tsx` |
 | `[aria-label="确认仅删除今天"]` | `components/TaskCard.test.tsx` |
 | `[title="提前完成"]` | `components/PomodoroTimer.test.tsx`<br>`m04-focus-reliability.test.tsx` |
 | `button[title="编辑习惯"]` | `components/DurationInputs.test.tsx` |
@@ -46,7 +47,7 @@ _依赖 DOM 层级或兄弟顺序 · 4 条_
 
 ## 类名契约（改样式类就断）
 
-_依赖样式类名 · 45 条_
+_依赖样式类名 · 59 条_
 
 | 选择器 | 使用处 | 使用者 |
 | --- | --- | --- |
@@ -60,6 +61,19 @@ _依赖样式类名 · 45 条_
 | `.focus-history-tooltip-session b` | 1 | `m05-statistics-accuracy.test.tsx` |
 | `.focus-history-total strong` | 2 | `components/FocusCharts.test.tsx`<br>`m05-statistics-accuracy.test.tsx` |
 | `.focus-matrix-range` | 1 | `components/DesktopFocusStats.test.tsx` |
+| `.h-day-pop-chip.muted` | 1 | `components/h-redesign.test.tsx` |
+| `.h-dp-bar-col` | 1 | `components/h-redesign.test.tsx` |
+| `.h-dp-col` | 1 | `components/h-redesign.test.tsx` |
+| `.h-dp-seg button` | 1 | `components/h-redesign.test.tsx` |
+| `.h-dur-pills button` | 1 | `components/h-redesign.test.tsx` |
+| `.h-fg-readout` | 1 | `components/h-redesign.test.tsx` |
+| `.h-hero-panel.is-day` | 1 | `components/h-redesign.test.tsx` |
+| `.h-hero-panel.is-night` | 1 | `components/h-redesign.test.tsx` |
+| `.h-prio-pills` | 1 | `components/h-redesign.test.tsx` |
+| `.h-prio-pills button` | 1 | `components/h-redesign.test.tsx` |
+| `.h-slot-grid button` | 1 | `components/h-redesign.test.tsx` |
+| `.h-slot-pick-item` | 1 | `components/h-redesign.test.tsx` |
+| `.h-unplan-btn` | 1 | `components/h-redesign.test.tsx` |
 | `.motion-container` | 1 | `app-views.a11y.test.tsx` |
 | `.motion-focus-primary` | 2 | `components/PomodoroTimer.test.tsx`<br>`m04-focus-reliability.test.tsx` |
 | `.motion-saved-actions` | 1 | `components/PomodoroTimer.test.tsx` |
@@ -94,14 +108,18 @@ _依赖样式类名 · 45 条_
 | `.ui-command-item` | 1 | `components/CommandPalette.test.tsx` |
 | `.ui-command-item-label` | 1 | `components/CommandPalette.test.tsx` |
 | `.ui-toast-action` | 1 | `ui/toast.test.tsx` |
+| `details.h-exact-fold` | 1 | `components/h-redesign.test.tsx` |
 | `path.profile-donut-segment` | 1 | `components/CompletedFocusDistribution.test.tsx` |
 
 ## 组合契约
 
-_组合选择器 · 4 条_
+_组合选择器 · 7 条_
 
 | 选择器 | 使用处 | 使用者 |
 | --- | --- | --- |
+| `#hDaySky` | 1 | `components/h-redesign.test.tsx` |
+| `#hNightSky` | 1 | `components/h-redesign.test.tsx` |
+| `#settings-appearance` | 1 | `components/h-redesign.test.tsx` |
 | `li strong` | 1 | `components/CompletedFocusDistribution.test.tsx` |
 | `tbody tr` | 3 | `components/DesktopFocusStats.test.tsx`<br>`components/FocusCharts.test.tsx`<br>`m05-statistics-accuracy.test.tsx` |
 | `tfoot tr` | 1 | `m05-statistics-accuracy.test.tsx` |
@@ -109,14 +127,16 @@ _组合选择器 · 4 条_
 
 ## 语义契约（推荐长期依赖）
 
-_依赖 role / aria-* / data-* / title 等语义属性 · 44 条_
+_依赖 role / aria-* / data-* / title 等语义属性 · 50 条_
 
 | 选择器 | 使用处 | 使用者 |
 | --- | --- | --- |
 | `[aria-haspopup="menu"]` | 2 | `components/CompletedTaskCard.test.tsx`<br>`components/TaskCard.test.tsx` |
 | `[aria-label="仅删除今天"]` | 1 | `components/TaskCard.test.tsx` |
+| `[aria-label="关闭"]` | 1 | `components/h-redesign.test.tsx` |
 | `[aria-label="确认仅删除今天"]` | 1 | `components/TaskCard.test.tsx` |
 | `[aria-live]` | 1 | `components/FocusCharts.test.tsx` |
+| `[aria-selected="true"]` | 1 | `components/h-redesign.test.tsx` |
 | `[data-category="unassigned"]` | 1 | `m05-statistics-accuracy.test.tsx` |
 | `[data-modal-cancel]` | 2 | `components/M03Restore.test.tsx`<br>`components/dialog-actions.test.tsx` |
 | `[data-motion-state="closed"]` | 1 | `components/M03Restore.test.tsx` |
@@ -135,6 +155,7 @@ _依赖 role / aria-* / data-* / title 等语义属性 · 44 条_
 | `[data-testid="first-input"]` | 1 | `hooks/useModalBehavior.test.tsx` |
 | `[data-testid="last-button"]` | 1 | `hooks/useModalBehavior.test.tsx` |
 | `[data-testid="trigger"]` | 1 | `hooks/useModalBehavior.test.tsx` |
+| `[data-theme-pref="dark"]` | 1 | `components/h-redesign.test.tsx` |
 | `[data-trigger]` | 1 | `hooks/useMotionPresence.test.tsx` |
 | `[inert]` | 3 | `components/DeleteButton.test.tsx`<br>`components/M03Restore.test.tsx`<br>`hooks/useModalBehavior.test.tsx` |
 | `[inert], fieldset` | 1 | `components/StorageBoundary.android.test.tsx` |
@@ -149,8 +170,11 @@ _依赖 role / aria-* / data-* / title 等语义属性 · 44 条_
 | `[role="radio"]` | 1 | `components/ManualTaskModal.test.tsx` |
 | `[role="radiogroup"]` | 1 | `components/ManualTaskModal.test.tsx` |
 | `[role="switch"]` | 1 | `ui/field.test.tsx` |
+| `[role="tab"]` | 1 | `components/h-redesign.test.tsx` |
 | `[role=button]` | 1 | `components/StorageBoundary.test.tsx` |
 | `[title="提前完成"]` | 2 | `components/PomodoroTimer.test.tsx`<br>`m04-focus-reliability.test.tsx` |
+| `a[href="#settings-appearance"]` | 1 | `components/h-redesign.test.tsx` |
+| `a[href="#settings-profile"]` | 1 | `components/h-redesign.test.tsx` |
 | `button[title="编辑习惯"]` | 1 | `components/DurationInputs.test.tsx` |
 | `input[type="file"]` | 2 | `components/HabitConfig.test.tsx`<br>`components/M03Restore.test.tsx` |
 | `input[type="text"]` | 2 | `components/DurationInputs.test.tsx`<br>`components/ManualTaskModal.test.tsx` |
@@ -188,6 +212,7 @@ _只依赖标签名 · 15 条_
 | 09:07 | `components/TaskCard.test.tsx` |
 | 1 / 2 | `components/DesktopFocusStats.test.tsx` |
 | 100.0% | `components/CompletedFocusDistribution.test.tsx` |
+| 16:30 – 16:40 | `components/h-redesign.test.tsx` |
 | 2 / 2 | `components/DesktopFocusStats.test.tsx` |
 | 2026-10-05 – 2026-10-11 | `components/CompletedFocusDistribution.test.tsx` |
 | 2026-10-06 | `components/FocusCharts.test.tsx` |
@@ -199,6 +224,7 @@ _只依赖标签名 · 15 条_
 | Diagnostic copy only | `components/StorageBoundary.test.tsx` |
 | Measured focus time | `components/StorageBoundary.android.test.tsx` |
 | No task records in this period | `components/DesktopFocusStats.test.tsx` |
+| P1 · P2 · P3 完成度 | `components/h-redesign.test.tsx` |
 | Period review | `components/StorageBoundary.android.test.tsx` |
 | Reason: Native data changed; reload before retrying | `components/StorageBoundary.android.test.tsx` |
 | Retried task | `components/StorageBoundary.test.tsx` |
@@ -211,13 +237,15 @@ _只依赖标签名 · 15 条_
 | vibration preferences | `components/M03Restore.test.tsx` |
 | writes are blocked | `components/StorageBoundary.test.tsx` |
 | 不携带会话记录、排期精度、撤销保留的历史时长及振动设置，且手动任务无优先级会映射为 P3 | `components/M03Restore.test.tsx` |
-| 临时任务 | `ui/dialog.test.tsx` |
+| 临时任务 | `components/h-redesign.test.tsx`<br>`ui/dialog.test.tsx` |
 | 任务 B | `ui/toast.test.tsx` |
 | 任务: 日期无效 x2 | `components/M03Restore.test.tsx` |
 | 休息 | `m04-focus-reliability.test.tsx` |
 | 删除未完成 | `components/DeleteButton.test.tsx` |
 | 取消 | `components/M03Restore.test.tsx` |
 | 名称重复 | `ui/field.test.tsx` |
+| 外观 | `components/h-redesign.test.tsx` |
+| 完成明细 | `components/h-redesign.test.tsx` |
 | 完整 v8 备份包含会话、排期精度、撤销保留的历史时长与手动任务无优先级 | `components/M03Restore.test.tsx` |
 | 小时 | `ui/field.test.tsx` |
 | 已保存 | `components/dialog-actions.test.tsx` |
@@ -237,15 +265,19 @@ _只依赖标签名 · 15 条_
 | 正在启动 | `components/PomodoroTimer.test.tsx` |
 | 每周目标 | `app-views.a11y.test.tsx` |
 | 目标: 重复 ID x1 | `components/M03Restore.test.tsx` |
+| 管理已有习惯 (0) | `components/h-redesign.test.tsx` |
+| 线性代数错题 | `components/h-redesign.test.tsx` |
 | 结束后播放提示 | `ui/field.test.tsx` |
 | 继续 | `components/PomodoroTimer.test.tsx` |
 | 要恢复 | `components/M03Restore.test.tsx` |
 | 计时器启动失败，请重试。 | `components/PomodoroTimer.test.tsx` |
+| 设置 | `components/h-redesign.test.tsx` |
 | 请先结束当前专注或休息，再导入或恢复 | `components/M03Restore.test.tsx` |
 | 请输入 1–180 之间的整数分钟 | `components/ManualTaskModal.test.tsx` |
 | 请输入任务名称 | `components/ManualTaskModal.test.tsx` |
 | 输入任务名、目标或备注试试 | `components/CommandPalette.test.tsx` |
 | 过滤明细： | `components/M03Restore.test.tsx` |
+| 近 30 日 | `components/h-redesign.test.tsx` |
 | 重试保存 | `components/PomodoroTimer.test.tsx` |
 
 ## 怎么用

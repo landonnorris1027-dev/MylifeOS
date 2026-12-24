@@ -16,6 +16,7 @@ interface Props {
  handleProfileSettingsChange: (patch: Partial<ProfileSettings>) => void;
  handleDesktopSettingsChange: (patch: Partial<DesktopSettings>) => void;
  handlePlannerSettingsChange: (patch: Partial<PlannerSettings>) => void;
+ hideAppearance?: boolean;
 }
 const BREAK_DURATION_OPTIONS = [3, 5, 10, 15];
 
@@ -35,7 +36,8 @@ const SETTINGS_SECTIONS = [
 const GROUP_CLASS = 'rounded-xl border border-gray-100 bg-gray-50 divide-y divide-gray-100';
 const ROW_CLASS = 'px-4 py-3';
 export default function PreferencesSettings({ focusSettings, profileSettings, desktopSettings, plannerSettings,
- handleFocusSettingsChange, handleProfileSettingsChange, handleDesktopSettingsChange, handlePlannerSettingsChange }: Props) {
+ handleFocusSettingsChange, handleProfileSettingsChange, handleDesktopSettingsChange, handlePlannerSettingsChange,
+ hideAppearance = false }: Props) {
  const { t } = useLanguage();
  const decreaseLabel = (label: string) => t('stepper_decrease', { label });
  const increaseLabel = (label: string) => t('stepper_increase', { label });
@@ -50,8 +52,12 @@ export default function PreferencesSettings({ focusSettings, profileSettings, de
   };
 
   const sections = useMemo(
-    () => SETTINGS_SECTIONS.filter(([href]) => !isAndroid() || href !== '#settings-desktop'),
-    [],
+    () => SETTINGS_SECTIONS.filter(([href]) => {
+      if (hideAppearance && href === '#settings-appearance') return false;
+      if (isAndroid() && href === '#settings-desktop') return false;
+      return true;
+    }),
+    [hideAppearance],
   );
   const [activeSection, setActiveSection] = useState<string>(sections[0][0]);
   const navRef = React.useRef<HTMLElement>(null);
@@ -138,6 +144,7 @@ export default function PreferencesSettings({ focusSettings, profileSettings, de
                 </a>
               ))}
             </nav>
+          {!hideAppearance && (
           <FieldSet>
             <FieldLegend id="settings-appearance" className="mb-3 block scroll-mt-16">
               {t('theme_setting')}
@@ -153,9 +160,10 @@ export default function PreferencesSettings({ focusSettings, profileSettings, de
               onChange={handleThemeChange}
             />
           </FieldSet>
+          )}
 
           {/* Profile settings */}
-          <div className="border-t border-gray-100 pt-6">
+          <div className={hideAppearance ? '' : 'border-t border-gray-100 pt-6'}>
             <h3 id="settings-profile" className="mb-3 block scroll-mt-16 text-[13px] font-semibold text-gray-600">
               {t('profile_settings_title')}
             </h3>

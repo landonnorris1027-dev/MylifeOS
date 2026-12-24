@@ -470,6 +470,17 @@
   width: min(26rem, calc(100% - 32px));
   pointer-events: none;
 }
+@media (max-width: 767px) {
+  .ui-toast-viewport {
+    left: 16px;
+    right: 80px;
+    bottom: calc(86px + var(--safe-area-inset-bottom, 0px));
+    translate: 0 0;
+    width: auto;
+    max-width: calc(100vw - 96px);
+    align-items: flex-start;
+  }
+}
 .ui-toast {
   display: flex;
   align-items: center;

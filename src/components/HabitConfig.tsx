@@ -95,9 +95,10 @@ interface HabitConfigProps {
   onClose: () => void;
   onAdded: () => void;
   section?: 'habits' | 'settings';
+  hideAppearance?: boolean;
 }
 
-const HabitConfig: React.FC<HabitConfigProps> = ({ isOpen, onClose, onAdded, section = 'habits' }) => {
+const HabitConfig: React.FC<HabitConfigProps> = ({ isOpen, onClose, onAdded, section = 'habits', hideAppearance = false }) => {
   const { t, language } = useLanguage();
   const [name, setName] = useState('');
   const [priority, setPriority] = useState<Priority>('P1');
@@ -814,7 +815,8 @@ const HabitConfig: React.FC<HabitConfigProps> = ({ isOpen, onClose, onAdded, sec
           </>}
           {section === 'settings' && <>
             <PreferencesSettings {...{ profileSettings, focusSettings, desktopSettings, plannerSettings,
-              handleFocusSettingsChange, handleProfileSettingsChange, handleDesktopSettingsChange, handlePlannerSettingsChange }} />
+              handleFocusSettingsChange, handleProfileSettingsChange, handleDesktopSettingsChange, handlePlannerSettingsChange,
+              hideAppearance }} />
           {/* Local Data Management Section */}
           <div id="settings-data" className="scroll-mt-16 border-t border-gray-100 pt-6">
             <h3 className="mb-3 block text-[13px] font-semibold text-gray-600">

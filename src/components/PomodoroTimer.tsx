@@ -7,6 +7,7 @@ import { DEFAULT_FOCUS_SETTINGS, FocusSettings, getFocusSettings } from '../serv
 import { useModalBehavior } from '../hooks/useModalBehavior';
 import { isAndroid } from '../services/platform';
 import { playCompletionAlert } from '../services/nativeReminder';
+import { DayHeroArtwork, NightHeroArtwork } from './focusHeroArtwork';
 
 export interface TimerSessionSnapshot {
   timerId: string;
@@ -50,6 +51,24 @@ const PomodoroTimer: React.FC<PomodoroTimerProps> = ({ task, autoStart = false, 
   const [timerError, setTimerError] = useState<string | null>(null);
   const [focusSaved, setFocusSaved] = useState(false);
   const [focusSettings, setFocusSettings] = useState<FocusSettings>(DEFAULT_FOCUS_SETTINGS);
+  const [isDarkTheme, setIsDarkTheme] = useState(() =>
+    typeof document !== 'undefined'
+      ? document.documentElement.classList.contains('dark') || document.documentElement.dataset.theme === 'dark'
+      : false,
+  );
+
+  useEffect(() => {
+    if (typeof document === 'undefined' || typeof MutationObserver !== 'function') return undefined;
+    const sync = () => {
+      setIsDarkTheme(
+        document.documentElement.classList.contains('dark') || document.documentElement.dataset.theme === 'dark',
+      );
+    };
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
+    return () => observer.disconnect();
+  }, []);
 
   const localIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const localTickRef = useRef<(() => void) | null>(null);
@@ -621,7 +640,9 @@ const PomodoroTimer: React.FC<PomodoroTimerProps> = ({ task, autoStart = false, 
   return (
     <div {...dialogProps} ref={containerRef} aria-label={t(isBreak ? 'break_mode' : 'focus_mode')} className="motion-ui motion-focus-overlay safe-area-padding">
       <button type="button" onClick={() => void closePanel()} disabled={busy} aria-label={t('cancel')} className="motion-focus-close motion-icon-button"><X size={22}/></button>
-      <section className={`motion-focus-panel ${isActive ? 'is-active' : ''} ${focusSaved && !isBreak ? 'is-saved' : ''}`} aria-busy={busy}>
+      <section className={`motion-focus-panel h-hero-panel ${isDarkTheme ? 'is-night' : 'is-day'} ${isActive ? 'is-active' : ''} ${focusSaved && !isBreak ? 'is-saved' : ''}`} aria-busy={busy}>
+        {isDarkTheme ? <NightHeroArtwork /> : <DayHeroArtwork />}
+        <div className="h-hero-content">
         <div className="motion-focus-eyebrow">{isBreak ? <Coffee size={16}/> : <span className={`motion-focus-dot priority-${task.priority}`}/>}<span>{t(isBreak ? 'break_mode' : 'focus_mode')}</span></div>
         <h2 className="motion-focus-title">{isBreak ? t('break_task_name') : task.name}</h2>
         <div className="motion-clock">
@@ -648,6 +669,7 @@ const PomodoroTimer: React.FC<PomodoroTimerProps> = ({ task, autoStart = false, 
         {timerError && <p role="alert" className="motion-timer-error">{timerError}</p>}
         {managed && hasStarted && !focusSaved && !isBreak && !saveFailed && <button type="button" className="motion-stop-focus" disabled={busy} onClick={() => void executeCommand(async () => {await focusRuntime.stop(currentTimerIdRef.current); onSessionStateChange(null); onClose();})}>{t('stop_focus')}</button>}
         {(!focusSaved || isBreak) && <p className="motion-focus-caption">{t(isBreak ? 'enjoy_break' : 'stay_focused')}</p>}
+        </div>
       </section>
     </div>
   );

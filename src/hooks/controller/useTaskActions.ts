@@ -316,6 +316,7 @@ export const useTaskActions = ({
     closeReschedule,
     handleReschedule,
     handleTaskClick,
+    scheduleTaskAtTime,
     handleScheduleConfirm,
     handleTaskDropToTime,
     handleTaskDeleteToday,

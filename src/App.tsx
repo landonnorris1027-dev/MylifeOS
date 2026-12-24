@@ -1,10 +1,11 @@
 import './ui-motion.css';
 import './profile.css';
+import './styles/h-redesign.css';
 import SegmentedControl from './components/SegmentedControl';
 import MotionScene from './components/MotionScene';
 import BatchRescheduleModal from './components/BatchRescheduleModal';
 import React from 'react';
-import { Plus, Settings2, BarChart3, Inbox as InboxIcon, ChevronLeft, ChevronRight, Calendar, User, Search, Timer, Undo2, MoreHorizontal, Clock, Contrast, RotateCcw } from 'lucide-react';
+import { Plus, Settings2, BarChart3, Inbox as InboxIcon, ChevronLeft, ChevronRight, Calendar, CalendarClock, User, Search, Timer, Undo2, MoreHorizontal, Clock, Contrast, RotateCcw, Play, Check } from 'lucide-react';
 import { Priority, PRIORITY_STYLES, Task } from './types';
 import type { TranslationKey } from './locales';
 import { useLanguage } from './contexts/LanguageContext';
@@ -16,6 +17,12 @@ import TimePickerModal from './components/TimePickerModal';
 import ManualTaskModal from './components/ManualTaskModal';
 import ContributionGraph from './components/ContributionGraph';
 import ProfileStats from './components/ProfileStats';
+import MobileProfileH from './components/MobileProfileH';
+import MobileSettingsView from './components/MobileSettingsView';
+import AppearanceSheet from './components/AppearanceSheet';
+import QuickNewSheet from './components/QuickNewSheet';
+import QuickScheduleSheet from './components/QuickScheduleSheet';
+import SlotPickSheet from './components/SlotPickSheet';
 import AlertModal from './components/AlertModal';
 import ConfirmModal from './components/ConfirmModal';
 import RecoveryModal from './components/RecoveryModal';
@@ -24,16 +31,27 @@ import CommandPalette from './components/CommandPalette';
 import RescheduleModal from './components/RescheduleModal';
 import { useAppController } from './hooks/useAppController';
 import { useAppShortcuts } from './hooks/useAppShortcuts';
+import { useIsMobile } from './hooks/useIsMobile';
 import { useMotionScope, useTaskLayout } from './hooks/useMotionScope';
 import { scrollToElement } from './hooks/useReducedMotion';
 import ErrorBoundary from './components/ErrorBoundary';
 import { Empty, Popover, PopoverContent, PopoverTrigger, Toaster, dismissToast, toast } from './ui';
-import { buildTimelineSlotsForMode } from './services/scheduling';
+import {
+  buildGapTickMinutes,
+  buildTimelineSegments,
+  buildTimelineSlotsForMode,
+  getFittingInboxTasks,
+  getTaskTimeRange,
+  isSlotCoveredByTask,
+  minutesToTime,
+} from './services/scheduling';
+import { getHabits, updateTask } from './services/storage';
+import { isAndroid } from './services/platform';
+import { ThemePreference, applyTheme, readTheme, watchSystemTheme, writeTheme } from './services/theme';
+import { App as NativeApp } from '@capacitor/app';
 
 const UNDO_TOAST_ID = 'undo-delete';
-import { isAndroid } from './services/platform';
-import { applyTheme, readTheme, watchSystemTheme, writeTheme } from './services/theme';
-import { App as NativeApp } from '@capacitor/app';
+const SCHEDULE_UNDO_TOAST_ID = 'undo-schedule';
 
 const PRIORITY_LABEL_KEYS: Record<Priority, TranslationKey> = {
   P1: 'p1_label',
@@ -43,18 +61,40 @@ const PRIORITY_LABEL_KEYS: Record<Priority, TranslationKey> = {
 
 export default function App() {
   const motionRef = useMotionScope();
+  const isMobile = useIsMobile();
   const [batchOpen, setBatchOpen] = React.useState(false);
   const [fabMenuOpen, setFabMenuOpen] = React.useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = React.useState(false);
-  const [mobilePane, setMobilePane] = React.useState<'inbox' | 'timeline'>('inbox');
+  const [mobilePane, setMobilePane] = React.useState<'inbox' | 'timeline'>('timeline');
+  const [mobileSettingsTab, setMobileSettingsTab] = React.useState(false);
+  const [isAppearanceOpen, setAppearanceOpen] = React.useState(false);
+  const [themePreference, setThemePreference] = React.useState<ThemePreference>(() => readTheme());
+  const [isQuickNewOpen, setQuickNewOpen] = React.useState(false);
+  const [quickNewTab, setQuickNewTab] = React.useState<'task' | 'habit'>('task');
+  const [quickScheduleTask, setQuickScheduleTask] = React.useState<Task | null>(null);
+  const [slotPickTime, setSlotPickTime] = React.useState<string | null>(null);
+  const [foldedGaps, setFoldedGaps] = React.useState<Set<number>>(() => new Set());
+  const [freshTaskId, setFreshTaskId] = React.useState<string | null>(null);
   const [isSettingsOpen, setSettingsOpen] = React.useState(false);
   const [selectedSearchTask, setSelectedSearchTask] = React.useState<Task | null>(null);
   const searchResultRef = React.useRef<HTMLDivElement>(null);
   const { t, language, setLanguage } = useLanguage();
   const { state, actions } = useAppController();
+  const habitCount = React.useMemo(() => getHabits().length, [state.graphRefreshToken, state.isHabitConfigOpen]);
   // "Follow the system" has to keep working while the app is open, and the
   // settings panel is usually closed when the OS switches themes.
   React.useEffect(() => watchSystemTheme(applyTheme), []);
+  React.useEffect(() => {
+    if (isSettingsOpen) setThemePreference(readTheme());
+  }, [isSettingsOpen]);
+  React.useEffect(() => {
+    if (!isMobile) {
+      setMobileSettingsTab(false);
+      setQuickScheduleTask(null);
+      setSlotPickTime(null);
+      setQuickNewOpen(false);
+    }
+  }, [isMobile]);
   React.useEffect(() => {
     if (!isAndroid()) return;
     const listener = NativeApp.addListener('backButton', () => {
@@ -145,6 +185,7 @@ export default function App() {
     closeSchedulingModal,
     openTaskReview,
     closeTaskReview,
+    scheduleTaskAtTime,
     handleScheduleConfirm,
     handleTaskDropToTime,
     handleTaskComplete,
@@ -165,6 +206,19 @@ export default function App() {
 
   useTaskLayout(motionRef, inboxTasks, scheduledTasks, `${view}:${selectedDate}:${mobilePane}`);
   const formatHours = (minutes: number) => (minutes / 60).toFixed(1);
+  const formatDurZh = (minutes: number) => {
+    if (minutes < 60) return language === 'zh' ? `${minutes} 分钟` : `${minutes}m`;
+    const h = Math.floor(minutes / 60);
+    const r = minutes % 60;
+    if (language === 'zh') return r ? `${h} 小时${String(r).padStart(2, '0')} 分` : `${h} 小时`;
+    return r ? `${h}h ${r}m` : `${h}h`;
+  };
+  const priorityColorVar = (priority: Task['priority']) => {
+    if (priority === 'P1') return 'var(--p1-solid)';
+    if (priority === 'P2') return 'var(--p2-solid)';
+    if (priority === 'P3') return 'var(--p3-solid)';
+    return 'var(--pnone-solid)';
+  };
   const timelineSlots = React.useMemo(() => {
     const slots = buildTimelineSlotsForMode(timelineMode, intervalMinutes);
     const seen = new Set(slots.map(slot => slot.time));
@@ -174,8 +228,96 @@ export default function App() {
         slots.push({ time: task.startTime, minutes: h * 60 + m });
       }
     }
-    return slots.sort((a, b) => a.minutes - b.minutes);
+    return slots
+      .sort((a, b) => a.minutes - b.minutes)
+      // Fix overlap bug on desktop too: never show an empty slot inside another task's duration
+      .filter((slot) => {
+        const hasTaskStartingHere = scheduledTasks.some((task) => task.startTime === slot.time);
+        return hasTaskStartingHere || !isSlotCoveredByTask(scheduledTasks, slot.minutes);
+      });
   }, [timelineMode, intervalMinutes, scheduledTasks]);
+  const mobileSegments = React.useMemo(
+    () => buildTimelineSegments(scheduledTasks, timelineMode, intervalMinutes),
+    [scheduledTasks, timelineMode, intervalMinutes],
+  );
+  const mobileTotalVisible = inboxTasks.length + scheduledTasks.length;
+  const mobileDoneCount = React.useMemo(
+    () => scheduledTasks.filter((task) => task.status === 'completed').length,
+    [scheduledTasks],
+  );
+  const mobileDonePct = mobileTotalVisible > 0 ? Math.round((mobileDoneCount * 100) / mobileTotalVisible) : 0;
+  const mobileActiveInbox = inboxTasks;
+  const mobileCompletedTasks = React.useMemo(
+    () => scheduledTasks.filter((task) => task.status === 'completed'),
+    [scheduledTasks],
+  );
+  const mobileFittingTasks = React.useMemo(() => {
+    if (!slotPickTime) return [];
+    return getFittingInboxTasks(inboxTasks, scheduledTasks, slotPickTime);
+  }, [inboxTasks, scheduledTasks, slotPickTime]);
+
+  const applyMobileSchedule = React.useCallback(async (task: Task, startTime: string) => {
+    const ok = await scheduleTaskAtTime(task, startTime);
+    if (!ok) return;
+    const endTime = minutesToTime(getTaskTimeRange({ ...task, startTime }).end);
+    setQuickScheduleTask(null);
+    setSlotPickTime(null);
+    setMobilePane('timeline');
+    setFreshTaskId(task.id);
+    toast({
+      id: SCHEDULE_UNDO_TOAST_ID,
+      message: language === 'zh' ? `已排入 ${startTime}–${endTime}` : `Scheduled ${startTime}–${endTime}`,
+      tone: 'info',
+      action: { label: language === 'zh' ? '撤销' : 'Undo', onClick: () => { void handleUndoTaskOperation(); } },
+      duration: 5000,
+      closeLabel: t('close'),
+    });
+    window.setTimeout(() => {
+      setFreshTaskId((current) => (current === task.id ? null : current));
+    }, 2400);
+  }, [scheduleTaskAtTime, handleUndoTaskOperation, language, t]);
+
+  const handleMobileUnschedule = React.useCallback(async (task: Task) => {
+    setQuickScheduleTask(null);
+    await handleTaskUnschedule(task);
+    toast({
+      id: SCHEDULE_UNDO_TOAST_ID,
+      message: language === 'zh' ? '已移回待安排' : 'Moved to inbox',
+      tone: 'info',
+      action: { label: language === 'zh' ? '撤销' : 'Undo', onClick: () => { void handleUndoTaskOperation(); } },
+      duration: 5000,
+      closeLabel: t('close'),
+    });
+  }, [handleTaskUnschedule, handleUndoTaskOperation, language, t]);
+
+  const handleMobileQuickToggleDone = React.useCallback((task: Task) => {
+    try {
+      if (task.status === 'completed') {
+        updateTask({
+          ...task,
+          status: task.startTime ? 'scheduled' : 'inbox',
+        });
+      } else {
+        updateTask({
+          ...task,
+          status: 'completed',
+          actualFocusMinutes: task.actualFocusMinutes ?? task.durationMinutes,
+        });
+      }
+      loadData(selectedDate);
+    } catch (error) {
+      reportStorageError(error);
+    }
+  }, [loadData, reportStorageError, selectedDate]);
+
+  const toggleGapFold = React.useCallback((gapStart: number) => {
+    setFoldedGaps((prev) => {
+      const next = new Set(prev);
+      if (next.has(gapStart)) next.delete(gapStart);
+      else next.add(gapStart);
+      return next;
+    });
+  }, []);
   React.useEffect(() => {
     if (selectedSearchTask?.date !== selectedDate) return;
     if (searchResultRef.current) {
@@ -234,7 +376,7 @@ export default function App() {
   }, [undoTask, handleUndoDelete, t]);
 
   return (
-    <div ref={motionRef} className={`motion-ui min-h-screen pb-24 font-sans ${view === 'planner' ? 'motion-shell' : 'bg-[var(--background)] text-[var(--foreground)]'}`}>
+    <div ref={motionRef} className={`motion-ui min-h-screen pb-24 font-sans ${view === 'planner' && !mobileSettingsTab ? 'motion-shell' : 'bg-[var(--background)] text-[var(--foreground)]'} ${mobileSettingsTab || view === 'profile' ? 'is-no-fab' : ''}`}>
       <div className="safe-area-status-bar" aria-hidden="true" />
       <header className="motion-topbar safe-area-sticky-top">
         <div className="motion-container motion-topbar-inner">
@@ -267,8 +409,50 @@ export default function App() {
           </div>
         </div>
       </header>
-      {view === 'planner' && <div className="motion-container">
+      {view === 'planner' && !mobileSettingsTab && <div className="motion-container">
         {pendingRecovery && !isRecoveryModalOpen && <button type="button" className="motion-recovery-entry" onClick={openRecoveryPrompt}>{t('recovery_reopen')}</button>}
+        {isMobile ? (
+          <div className="h-planner-head">
+            <div className="h-planner-head-top">
+              <div>
+                <p className="h-eyebrow">{formattedDate}</p>
+                <h1 className="h-planner-title">{language === 'zh' ? '每日计划' : 'Daily plan'}</h1>
+              </div>
+              <div className="h-date-arrows">
+                <button type="button" onClick={() => changeDate(-1)} aria-label={t('ui_previous_day')}>
+                  <ChevronLeft size={16} aria-hidden="true" />
+                </button>
+                <label aria-label={t('select_date')}>
+                  <Calendar size={15} aria-hidden="true" />
+                  <input
+                    type="date"
+                    value={selectedDate}
+                    aria-label={t('select_date')}
+                    onChange={event => { if (event.target.value) selectDate(event.target.value); }}
+                  />
+                </label>
+                <button type="button" onClick={() => changeDate(1)} aria-label={t('ui_next_day')}>
+                  <ChevronRight size={16} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+            <div className="h-summary-row">
+              <span>
+                {language === 'zh' ? '已完成 ' : 'Completed '}
+                <strong>{mobileDoneCount} / {mobileTotalVisible}</strong>
+                {language === 'zh' ? ' 项' : ''}
+              </span>
+              <span>
+                {language === 'zh'
+                  ? `待安排 ${dayLoadSummary.inboxMinutes} 分钟`
+                  : `${dayLoadSummary.inboxMinutes}m unscheduled`}
+              </span>
+            </div>
+            <div className="h-summary-track" aria-hidden="true">
+              <i style={{ width: `${mobileDonePct}%` }} />
+            </div>
+          </div>
+        ) : (
         <div className="mobile-planner-header">
           <div className="mobile-date-bar">
             <div className="mobile-date-pill">
@@ -343,6 +527,7 @@ export default function App() {
             <span>{inboxTasks.length + scheduledTasks.length} {language === 'zh' ? '项任务' : 'tasks'}</span>
           </div>
         </div>
+        )}
         <section className="motion-overview" aria-label={t('today_load_title')}>
           <div className="motion-page-title"><p>{t('ui_daily_plan')}</p><h1 key={selectedDate}>{formattedDate}</h1></div>
           <div className={`motion-load ${dayLoadSummary.isOverloaded ? 'is-overloaded' : ''}`}>
@@ -416,7 +601,20 @@ export default function App() {
           resetLabel={t('reload_section')}
           className="bg-transparent"
         >
-        {view === 'profile' ? (
+        {mobileSettingsTab && isMobile ? (
+          <MobileSettingsView
+            habitCount={habitCount}
+            dateEyebrow={formattedDate}
+            themePreference={themePreference}
+            onAddHabit={() => { setQuickNewTab('habit'); setQuickNewOpen(true); }}
+            onManageHabits={openHabitConfig}
+            onOpenAppearance={() => setAppearanceOpen(true)}
+            onOpenSettings={() => setSettingsOpen(true)}
+          />
+        ) : view === 'profile' ? (
+          isMobile ? (
+            <MobileProfileH refreshToken={graphRefreshToken} />
+          ) : (
           <div className="profile-view" data-slot="profile-view">
             <div className="profile-page-heading">
               <div className="profile-avatar">
@@ -437,6 +635,255 @@ export default function App() {
                 <ContributionGraph refreshToken={graphRefreshToken} />
               </div>
             </ErrorBoundary>
+          </div>
+          )
+        ) : isMobile ? (
+          <div>
+            <div className="h-pane-switch" role="group" aria-label={t('ui_mobile_view')}>
+              <button
+                type="button"
+                aria-pressed={mobilePane === 'inbox'}
+                onClick={() => setMobilePane('inbox')}
+              >
+                <InboxIcon size={15} aria-hidden="true" />
+                <span>{language === 'zh' ? `待安排 ${mobileActiveInbox.length}` : `Inbox ${mobileActiveInbox.length}`}</span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={mobilePane === 'timeline'}
+                onClick={() => setMobilePane('timeline')}
+              >
+                <Clock size={15} aria-hidden="true" />
+                <span>{language === 'zh' ? `时间线 ${scheduledTasks.length}` : `Timeline ${scheduledTasks.length}`}</span>
+              </button>
+            </div>
+
+            {mobilePane === 'inbox' ? (
+              <div>
+                <section className="h-inbox-panel">
+                  <div className="h-inbox-head">
+                    <h2>
+                      <InboxIcon size={16} aria-hidden="true" />
+                      {language === 'zh' ? '待安排' : 'Inbox'}
+                      <span className="h-inbox-count">{mobileActiveInbox.length}</span>
+                    </h2>
+                  </div>
+                  {mobileActiveInbox.length === 0 ? (
+                    <Empty title={language === 'zh' ? '任务都排好啦' : 'Everything is scheduled'} />
+                  ) : (
+                    mobileActiveInbox.map((task) => (
+                      <div key={task.id} className="h-inbox-row" data-task-id={task.id}>
+                        <i className="h-edge" style={{ background: priorityColorVar(task.priority) }} aria-hidden="true" />
+                        <div className="h-inbox-body">
+                          <b>{task.name}</b>
+                          <small>
+                            {task.durationMinutes} {language === 'zh' ? '分钟' : 'min'} · {task.priority === 'none' ? (language === 'zh' ? '临时' : 'One-time') : task.priority}
+                          </small>
+                        </div>
+                        <button
+                          type="button"
+                          className="h-sched-pill"
+                          onClick={() => setQuickScheduleTask(task)}
+                        >
+                          <CalendarClock size={13} aria-hidden="true" />
+                          {language === 'zh' ? '排期' : 'Schedule'}
+                        </button>
+                        <div className="h-pops">
+                          {isToday && (
+                            <button
+                              type="button"
+                              className="h-pop-play"
+                              aria-label={t('start_focus')}
+                              onClick={() => void handleDirectFocus(task)}
+                            >
+                              <Play size={14} fill="currentColor" aria-hidden="true" />
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="h-pop-done"
+                            aria-label={language === 'zh' ? '标记完成' : 'Mark complete'}
+                            onClick={() => handleMobileQuickToggleDone(task)}
+                          >
+                            <Check size={14} aria-hidden="true" />
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </section>
+
+                {mobileCompletedTasks.length > 0 && (
+                  <section className="h-inbox-panel h-inbox-done-section">
+                    <div className="h-inbox-head">
+                      <h2>
+                        {language === 'zh' ? '已完成' : 'Completed'}
+                        <span className="h-inbox-count">{mobileCompletedTasks.length}</span>
+                      </h2>
+                    </div>
+                    {mobileCompletedTasks.map((task) => (
+                      <div key={task.id} className="h-inbox-row" data-task-id={task.id}>
+                        <i className="h-edge" style={{ background: priorityColorVar(task.priority) }} aria-hidden="true" />
+                        <div className="h-inbox-body">
+                          <b className="is-muted">{task.name}</b>
+                          <small>
+                            {task.durationMinutes} {language === 'zh' ? '分钟' : 'min'} · {task.priority === 'none' ? (language === 'zh' ? '临时' : 'One-time') : task.priority}
+                          </small>
+                        </div>
+                        <button
+                          type="button"
+                          className="h-pop-done is-checked"
+                          aria-label={language === 'zh' ? '恢复任务' : 'Undo complete'}
+                          onClick={() => handleMobileQuickToggleDone(task)}
+                        >
+                          <Undo2 size={14} aria-hidden="true" />
+                        </button>
+                      </div>
+                    ))}
+                  </section>
+                )}
+              </div>
+            ) : (
+              <div>
+                {mobileActiveInbox.length > 0 && (
+                  <div className="h-queue-bar" aria-label={language === 'zh' ? '待安排速览' : 'Quick queue'}>
+                    <span className="h-queue-label">{language === 'zh' ? '待排' : 'Queue'}</span>
+                    {mobileActiveInbox.map((task) => (
+                      <button
+                        key={task.id}
+                        type="button"
+                        className="h-qchip"
+                        onClick={() => setQuickScheduleTask(task)}
+                      >
+                        <i style={{ background: priorityColorVar(task.priority) }} aria-hidden="true" />
+                        <span>{task.name}</span>
+                        <small>{task.durationMinutes}m</small>
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                <section className="h-tl-panel">
+                  {mobileSegments.map((seg) => {
+                    if (seg.kind === 'task') {
+                      const task = seg.task;
+                      const isDone = task.status === 'completed';
+                      const startLabel = minutesToTime(seg.startMinutes);
+                      const endLabel = minutesToTime(seg.endMinutes);
+                      return (
+                        <div
+                          key={`t-${task.id}`}
+                          data-task-id={task.id}
+                          className={`h-ptask${freshTaskId === task.id ? ' is-fresh' : ''}${isDone ? ' is-done' : ''}`}
+                        >
+                          <button
+                            type="button"
+                            className="h-ptask-main"
+                            onClick={() => { if (!isDone) setQuickScheduleTask(task); }}
+                            aria-label={language === 'zh' ? `调整 ${task.name} 的时间` : `Reschedule ${task.name}`}
+                          >
+                            <i className="h-edge" style={{ background: priorityColorVar(task.priority) }} aria-hidden="true" />
+                            <span className="h-ptask-time">
+                              {startLabel}
+                              <small>{endLabel}</small>
+                            </span>
+                            <span className="h-ptask-body">
+                              <b>{task.name}</b>
+                              <small>
+                                {task.durationMinutes} {language === 'zh' ? '分钟' : 'min'} · {task.priority === 'none' ? (language === 'zh' ? '临时' : 'One-time') : task.priority}
+                              </small>
+                            </span>
+                          </button>
+                          <div className="h-pops">
+                            {isToday && !isDone && (
+                              <button
+                                type="button"
+                                className="h-pop-play"
+                                aria-label={t('start_focus')}
+                                onClick={() => void handleDirectFocus(task)}
+                              >
+                                <Play size={14} fill="currentColor" aria-hidden="true" />
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              className={`h-pop-done${isDone ? ' is-checked' : ''}`}
+                              aria-label={isDone ? (language === 'zh' ? '恢复任务' : 'Undo complete') : (language === 'zh' ? '标记完成' : 'Mark complete')}
+                              onClick={() => handleMobileQuickToggleDone(task)}
+                            >
+                              <Check size={14} aria-hidden="true" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    const isLong = seg.durationMinutes >= 60;
+                    const isFolded = isLong && foldedGaps.has(seg.startMinutes);
+                    if (isFolded) {
+                      return (
+                        <button
+                          key={`g-${seg.startMinutes}`}
+                          type="button"
+                          className="h-gap-fold"
+                          onClick={() => toggleGapFold(seg.startMinutes)}
+                        >
+                          <span>
+                            {minutesToTime(seg.startMinutes)} – {minutesToTime(seg.endMinutes)}{' '}
+                            {language === 'zh' ? `空闲 ${formatDurZh(seg.durationMinutes)}` : `Free ${formatDurZh(seg.durationMinutes)}`}
+                          </span>
+                          <small>{language === 'zh' ? '展开 ▾' : 'Expand ▾'}</small>
+                        </button>
+                      );
+                    }
+
+                    const ticks = buildGapTickMinutes(seg.startMinutes, seg.endMinutes, intervalMinutes);
+                    const dayEndMin = (23 + 1) * 60;
+                    return (
+                      <React.Fragment key={`g-${seg.startMinutes}`}>
+                        {isLong && (
+                          <div className="h-gap-head">
+                            <span>
+                              {language === 'zh'
+                                ? `空闲 ${formatDurZh(seg.durationMinutes)} · 点时间直接排入`
+                                : `Free ${formatDurZh(seg.durationMinutes)} · Tap slot`}
+                            </span>
+                            <button type="button" onClick={() => toggleGapFold(seg.startMinutes)}>
+                              {language === 'zh' ? '收起' : 'Collapse'}
+                            </button>
+                          </div>
+                        )}
+                        {ticks.map((tickMin) => {
+                          const label = minutesToTime(tickMin);
+                          return (
+                            <button
+                              key={`s-${tickMin}`}
+                              type="button"
+                              data-timeline-time={label}
+                              className="h-slot-row"
+                              aria-label={language === 'zh' ? `排期到 ${label}` : `Schedule at ${label}`}
+                              onClick={() => setSlotPickTime(label)}
+                            >
+                              <b>{label}</b>
+                              <span className="h-slot-line">
+                                <span />
+                                <span className="h-slot-plus" aria-hidden="true"><Plus size={14} /></span>
+                              </span>
+                            </button>
+                          );
+                        })}
+                        {seg.endMinutes >= dayEndMin && (
+                          <div className="h-slot-end">
+                            <b>24:00</b>
+                            <span>{language === 'zh' ? '今日结束' : 'End of day'}</span>
+                          </div>
+                        )}
+                      </React.Fragment>
+                    );
+                  })}
+                </section>
+              </div>
+            )}
           </div>
         ) : (
           <div className="motion-planner-grid">
@@ -569,10 +1016,48 @@ export default function App() {
         <HabitConfig
           isOpen={isHabitConfigOpen || isSettingsOpen}
           section={isSettingsOpen ? 'settings' : 'habits'}
+          hideAppearance={isMobile && isSettingsOpen}
           onClose={() => { closeHabitConfig(); setSettingsOpen(false); }}
           onAdded={() => {
             loadData(selectedDate);
           }}
+        />
+
+        <AppearanceSheet
+          open={isAppearanceOpen}
+          preference={themePreference}
+          onChange={setThemePreference}
+          onClose={() => setAppearanceOpen(false)}
+        />
+
+        <QuickNewSheet
+          open={isQuickNewOpen}
+          initialTab={quickNewTab}
+          onClose={() => setQuickNewOpen(false)}
+          onCreateTask={(input) => {
+            handleManualTaskCreate(input);
+            setQuickNewOpen(false);
+          }}
+          onHabitAdded={() => loadData(selectedDate)}
+          onManageHabits={openHabitConfig}
+          onError={reportStorageError}
+        />
+
+        <QuickScheduleSheet
+          task={quickScheduleTask}
+          dailyTasks={state.dailyData?.tasks || []}
+          timelineMode={timelineMode}
+          intervalMinutes={intervalMinutes}
+          onConfirm={(task, startTime) => { void applyMobileSchedule(task, startTime); }}
+          onUnschedule={(task) => { void handleMobileUnschedule(task); }}
+          onClose={() => setQuickScheduleTask(null)}
+        />
+
+        <SlotPickSheet
+          slotTime={slotPickTime}
+          fittingTasks={mobileFittingTasks}
+          onPickTask={(task, startTime) => { void applyMobileSchedule(task, startTime); }}
+          onClose={() => setSlotPickTime(null)}
         />
 
         <ManualTaskModal
@@ -644,7 +1129,18 @@ export default function App() {
           onCancel={closeConfirm}
         />
       </ErrorBoundary>
-      {view === 'planner' && (
+      {view === 'planner' && !mobileSettingsTab && (
+        isMobile ? (
+          <button
+            type="button"
+            className="mobile-fab h-fab"
+            aria-label={language === 'zh' ? '新增任务或习惯' : 'New task or habit'}
+            title={language === 'zh' ? '新增任务或习惯' : 'New task or habit'}
+            onClick={() => { setQuickNewTab('task'); setQuickNewOpen(true); }}
+          >
+            <Plus size={24} strokeWidth={2.3} aria-hidden="true" />
+          </button>
+        ) : (
         <Popover open={fabMenuOpen} onOpenChange={setFabMenuOpen}>
           <PopoverTrigger asChild>
             <button type="button" className="mobile-fab" aria-label={t('ui_new_task')} title={t('ui_new_task')}>
@@ -662,32 +1158,37 @@ export default function App() {
             </button>
           </PopoverContent>
         </Popover>
+        )
       )}
-      <nav className="mobile-bottom-nav" aria-label={language === 'zh' ? '底部主导航' : 'Bottom navigation'}>
+      <nav className="mobile-bottom-nav h-dock" aria-label={language === 'zh' ? '底部主导航' : 'Bottom navigation'}>
         <button
           type="button"
-          className={view === 'planner' ? 'is-active' : undefined}
-          aria-current={view === 'planner' ? 'page' : undefined}
-          onClick={() => setView('planner')}
+          className={!mobileSettingsTab && view === 'planner' ? 'is-active' : undefined}
+          aria-current={!mobileSettingsTab && view === 'planner' ? 'page' : undefined}
+          onClick={() => { setMobileSettingsTab(false); setView('planner'); }}
         >
-          <span className="mobile-nav-pill"><Calendar size={19} aria-hidden="true" /></span>
+          <span className="mobile-nav-pill"><Calendar size={20} aria-hidden="true" /></span>
           <span>{t('view_planner')}</span>
         </button>
         <button
           type="button"
-          className={view === 'profile' ? 'is-active' : undefined}
-          aria-current={view === 'profile' ? 'page' : undefined}
-          onClick={() => setView('profile')}
+          className={!mobileSettingsTab && view === 'profile' ? 'is-active' : undefined}
+          aria-current={!mobileSettingsTab && view === 'profile' ? 'page' : undefined}
+          onClick={() => { setMobileSettingsTab(false); setView('profile'); }}
         >
-          <span className="mobile-nav-pill"><Clock size={19} aria-hidden="true" /></span>
+          <span className="mobile-nav-pill"><Clock size={20} aria-hidden="true" /></span>
           <span>{t('view_profile')}</span>
         </button>
         <button
           type="button"
-          aria-haspopup="dialog"
-          onClick={() => setSettingsOpen(true)}
+          className={mobileSettingsTab ? 'is-active' : undefined}
+          aria-current={mobileSettingsTab ? 'page' : undefined}
+          onClick={() => {
+            if (isMobile) setMobileSettingsTab(true);
+            else setSettingsOpen(true);
+          }}
         >
-          <span className="mobile-nav-pill"><Settings2 size={19} aria-hidden="true" /></span>
+          <span className="mobile-nav-pill"><Settings2 size={20} aria-hidden="true" /></span>
           <span>{t('settings_title')}</span>
         </button>
       </nav>
