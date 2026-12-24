@@ -4,7 +4,6 @@ import SegmentedControl from './components/SegmentedControl';
 import MotionScene from './components/MotionScene';
 import BatchRescheduleModal from './components/BatchRescheduleModal';
 import React from 'react';
-import { isStorageReadOnly } from './services/storage/localStorageStore';
 import { Plus, Settings2, BarChart3, Inbox as InboxIcon, ChevronLeft, ChevronRight, Calendar, User, Search, Timer, Undo2 } from 'lucide-react';
 import { Priority, PRIORITY_STYLES, Task } from './types';
 import type { TranslationKey } from './locales';
@@ -24,6 +23,7 @@ import TaskReviewModal from './components/TaskReviewModal';
 import CommandPalette from './components/CommandPalette';
 import RescheduleModal from './components/RescheduleModal';
 import { useAppController } from './hooks/useAppController';
+import { useAppShortcuts } from './hooks/useAppShortcuts';
 import { useMotionScope, useTaskLayout } from './hooks/useMotionScope';
 import { scrollToElement } from './hooks/useReducedMotion';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -198,79 +198,20 @@ export default function App() {
   // Local shortcuts (registered in the renderer, not via globalShortcut, so
   // they never shadow system-wide bindings). Escape for dialogs is handled by
   // useModalBehavior.
-  React.useEffect(() => {
-    const handleShortcut = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null;
-      const editing = Boolean(target?.closest('input,textarea,select,[contenteditable="true"]'));
-      const modal = Array.from(document.querySelectorAll('[role="dialog"],[role="alertdialog"],[aria-modal="true"]'))
-        .some(element => !element.closest('[inert]'));
-      if ((event.ctrlKey || event.metaKey) && ['z', 'j'].includes(event.key.toLowerCase())) {
-        if (editing || modal || isStorageReadOnly() || event.altKey || event.shiftKey) return;
-        event.preventDefault();
-        if (event.key.toLowerCase() === 'z' && undoCount) void handleUndoTaskOperation();
-        if (event.key.toLowerCase() === 'j') void openCurrentSession();
-        return;
-      }
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
-        if (isHabitConfigOpen || isSettingsOpen || isTaskSearchOpen || isManualTaskOpen || activeTask || schedulingTask || reschedulingTask || reviewingTask || isRecoveryModalOpen) return;
-        event.preventDefault();
-        openTaskSearch();
-        return;
-      }
-      if (isStorageReadOnly()) return;
-      if (event.altKey) return;
-
-      if (event.ctrlKey || event.metaKey) {
-        if (event.key === '1') {
-          event.preventDefault();
-          setView('planner');
-          return;
-        }
-        if (event.key === '2') {
-          event.preventDefault();
-          setView('profile');
-        }
-        return;
-      }
-
-      if (event.key !== 'n' && event.key !== 'N') return;
-
-      const tagName = target?.tagName?.toLowerCase();
-      const isEditingField =
-        tagName === 'input' ||
-        tagName === 'textarea' ||
-        tagName === 'select' ||
-        Boolean(target?.isContentEditable);
-      if (isEditingField) return;
-
-      // Only in the planner view, and never on top of another dialog.
-      if (view !== 'planner') return;
-      if (isHabitConfigOpen || isSettingsOpen || isTaskSearchOpen || isManualTaskOpen || activeTask || schedulingTask || reschedulingTask || reviewingTask || isRecoveryModalOpen) {
-        return;
-      }
-
-      event.preventDefault();
-      openManualTask();
-    };
-
-    window.addEventListener('keydown', handleShortcut);
-    return () => window.removeEventListener('keydown', handleShortcut);
-  }, [
-    setView,
+  useAppShortcuts({
     view,
+    isModalOpen: Boolean(
+      isHabitConfigOpen || isSettingsOpen || isTaskSearchOpen || isManualTaskOpen || activeTask
+      || schedulingTask || reschedulingTask || reviewingTask || isRecoveryModalOpen
+      || batchOpen || alertConfig.isOpen || confirmConfig.isOpen
+    ),
+    undoCount,
+    setView,
     openManualTask,
-    isHabitConfigOpen,
-    isSettingsOpen,
-    isManualTaskOpen,
-    activeTask,
-    schedulingTask,
-    reviewingTask,
-    isRecoveryModalOpen,
-    isTaskSearchOpen,
-    reschedulingTask,
     openTaskSearch,
-    undoCount, handleUndoTaskOperation, openCurrentSession,
-  ]);
+    handleUndoTaskOperation,
+    openCurrentSession,
+  });
 
   // The controller owns the 10s undo window; the toast only mirrors it so the
   // queue, dismissal and hover-pause behaviour stay in one place.
