@@ -37,6 +37,7 @@ export default function DesktopFocusStats({
   const todayDate = parseDateLocal(todayStr);
   const [period, setPeriod] = useState<FocusHistoryPeriod>('30d');
   const [anchor, setAnchor] = useState(todayStr);
+  const [basisOpen, setBasisOpen] = useState(false);
 
   const report = useMemo(
     () => getFocusHistoryReport(anchor, period),
@@ -73,8 +74,47 @@ export default function DesktopFocusStats({
     }
   };
 
+  const stepMonth = (delta: number) => {
+    const next = new Date(selectedYear, selectedMonth - 1 + delta, 1);
+    jumpToYearMonth(next.getFullYear(), next.getMonth() + 1);
+  };
+
   return (
     <div className="profile-dashboard">
+      <div className="mobile-profile-month-row">
+        <div className="mobile-month-pill">
+          <button
+            type="button"
+            aria-label={zh ? '上个月' : 'Previous month'}
+            onClick={() => stepMonth(-1)}
+          >
+            <ChevronLeft size={17} aria-hidden="true" />
+          </button>
+          <strong>{zh ? `${selectedYear}年${selectedMonth}月` : `${MONTH_SHORT_EN[selectedMonth - 1]} ${selectedYear}`}</strong>
+          <button
+            type="button"
+            aria-label={zh ? '下个月' : 'Next month'}
+            onClick={() => stepMonth(1)}
+          >
+            <ChevronRight size={17} aria-hidden="true" />
+          </button>
+        </div>
+        <button
+          type="button"
+          className="mobile-basis-toggle"
+          aria-expanded={basisOpen}
+          onClick={() => setBasisOpen((open) => !open)}
+        >
+          {zh ? 'ⓘ 统计口径' : 'ⓘ Basis'}
+        </button>
+      </div>
+      {basisOpen && (
+        <p className="mobile-basis-drawer">
+          {zh
+            ? '计划按未删除任务汇总；实计仅含归属任务日期的计时记录；历史（含估算）含无计时已完成任务及保留历史；所有时长先按秒合计再截断为整分钟展示。'
+            : 'Planned sums undeleted task plans; Measured counts only timer records attributed to the task date; Historical includes completed tasks without timer records and estimates. Summed in seconds before minute truncation.'}
+        </p>
+      )}
       <div className="profile-top-bar">
         <dl className="profile-period-summary">
           <div>

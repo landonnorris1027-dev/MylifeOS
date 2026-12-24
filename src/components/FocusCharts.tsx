@@ -44,6 +44,7 @@ export default function FocusCharts({
   );
   const [selected, setSelected] = useState<number | null>(null);
   const active = selected === null ? null : buckets[selected];
+  const mobileReadoutBucket = active ?? [...buckets].reverse().find((b) => b.measuredSeconds > 0 || b.plannedSeconds > 0) ?? buckets[buckets.length - 1];
 
   const stackLabel = (key: FocusStack) => {
     if (key === 'P1') return zh ? 'P1 重点' : 'P1 Focus';
@@ -178,6 +179,9 @@ export default function FocusCharts({
                   ? `计划投入 ${formatDurationLabel(totalPlanned, true)} · 达成 ${attainment}%`
                   : `Planned ${formatDurationLabel(totalPlanned, false)} · ${attainment}% done`}
               </span>
+            </div>
+            <div className="focus-matrix-progress" aria-hidden="true">
+              <span style={{ width: `${Math.min(100, Math.max(0, attainment))}%` }} />
             </div>
           </div>
 
@@ -355,6 +359,15 @@ export default function FocusCharts({
         <p className="sr-only" aria-live="polite" aria-atomic="true">
           {active ? bucketLabel(active) : ''}
         </p>
+        {mobileReadoutBucket && (
+          <div className="focus-matrix-readout">
+            <strong>{shortDayLabel(mobileReadoutBucket.from)}</strong>
+            <span>
+              {measuredLabel} {reportMinutes(mobileReadoutBucket.measuredSeconds)}m · {plannedLabel} {reportMinutes(mobileReadoutBucket.plannedSeconds)}m
+              {mobileReadoutBucket.historicalSeconds > 0 ? ` · ${zh ? '历史' : 'Hist.'} ${reportMinutes(mobileReadoutBucket.historicalSeconds)}m` : ''}
+            </span>
+          </div>
+        )}
       </section>
 
       <details className="focus-history-details">

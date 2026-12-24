@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import './TaskCard.css';
-import { FileText, Timer, CheckCircle2, Undo2, CalendarDays, Play, MoreHorizontal } from 'lucide-react';
+import { FileText, Timer, CheckCircle2, Undo2, CalendarDays, Play, MoreHorizontal, Trash2, MinusCircle } from 'lucide-react';
 import DeleteButton from './DeleteButton';
 import { Badge, Menu, MenuAnchor, MenuContent, MenuItem, MenuTrigger } from '../ui';
 import { Task } from '../types';
@@ -36,7 +36,7 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, onClick, onFocus, onDeleteTod
   const canReschedule = Boolean(onReschedule && (task.origin === 'manual' || !task.habitId) && task.status !== 'completed');
   const canUnschedule = Boolean(mode === 'schedule' && !isCompleted && onUnschedule);
   // A card with no commands left should not offer a menu at all.
-  const hasMenu = Boolean(onEditReview || canReschedule || canUnschedule);
+  const hasMenu = Boolean(onEditReview || canReschedule || canUnschedule || onDeleteToday || (mode === 'pool' && onDeletePermanent && task.habitId));
   const [menuOpen, setMenuOpen] = useState(false);
   const menuTriggerRef = useRef<HTMLButtonElement>(null);
   const prevMenuOpenRef = useRef(false);
@@ -85,6 +85,8 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, onClick, onFocus, onDeleteTod
             {onEditReview && <MenuItem onSelect={() => onEditReview(task)}><FileText size={15}/>{t('task_review_edit')}</MenuItem>}
             {canReschedule && <MenuItem onSelect={() => { if (onReschedule) onReschedule(task); }}><CalendarDays size={15}/>{t('reschedule_title')}</MenuItem>}
             {canUnschedule && <MenuItem onSelect={() => { if (onUnschedule) onUnschedule(task); }}><Undo2 size={15}/>{t('unschedule')}</MenuItem>}
+            {onDeleteToday && <MenuItem className="md:hidden text-[var(--danger)]" onSelect={() => { void onDeleteToday(task.id); }}><Trash2 size={15}/>{t('delete_today')}</MenuItem>}
+            {mode === 'pool' && onDeletePermanent && task.habitId && <MenuItem className="md:hidden text-[var(--danger)]" onSelect={() => { void onDeletePermanent(task.id, task.habitId!, false); }}><MinusCircle size={15}/>{t('delete_permanent_block')}</MenuItem>}
           </MenuContent>
         </Menu> : <button ref={menuTriggerRef} type="button" className="motion-icon-button" title={t('more_actions')} aria-label={t('more_actions')}
           aria-haspopup="menu" aria-expanded={false}
@@ -97,9 +99,11 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, onClick, onFocus, onDeleteTod
           }}>
           <MoreHorizontal size={15}/>
         </button>)}
-        {onDeleteToday && <DeleteButton compact label={t('delete_today')} onConfirm={() => onDeleteToday(task.id)} />}
-        {mode === 'pool' && onDeletePermanent && task.habitId && <DeleteButton compact icon="reduce" label={t('delete_permanent_block')}
-          description={t('confirm_permanent_delete')} onConfirm={() => onDeletePermanent(task.id, task.habitId!, true)} />}
+        <span className="hidden md:inline-flex md:items-center md:gap-0.5">
+          {onDeleteToday && <DeleteButton compact label={t('delete_today')} onConfirm={() => onDeleteToday(task.id)} />}
+          {mode === 'pool' && onDeletePermanent && task.habitId && <DeleteButton compact icon="reduce" label={t('delete_permanent_block')}
+            description={t('confirm_permanent_delete')} onConfirm={() => onDeletePermanent(task.id, task.habitId!, true)} />}
+        </span>
       </div>
     </div>
   </div>;

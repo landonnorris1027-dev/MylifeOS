@@ -4,7 +4,7 @@ import SegmentedControl from './components/SegmentedControl';
 import MotionScene from './components/MotionScene';
 import BatchRescheduleModal from './components/BatchRescheduleModal';
 import React from 'react';
-import { Plus, Settings2, BarChart3, Inbox as InboxIcon, ChevronLeft, ChevronRight, Calendar, User, Search, Timer, Undo2 } from 'lucide-react';
+import { Plus, Settings2, BarChart3, Inbox as InboxIcon, ChevronLeft, ChevronRight, Calendar, User, Search, Timer, Undo2, MoreHorizontal, Clock, Contrast, RotateCcw } from 'lucide-react';
 import { Priority, PRIORITY_STYLES, Task } from './types';
 import type { TranslationKey } from './locales';
 import { useLanguage } from './contexts/LanguageContext';
@@ -32,7 +32,7 @@ import { buildTimelineSlotsForMode } from './services/scheduling';
 
 const UNDO_TOAST_ID = 'undo-delete';
 import { isAndroid } from './services/platform';
-import { applyTheme, watchSystemTheme } from './services/theme';
+import { applyTheme, readTheme, watchSystemTheme, writeTheme } from './services/theme';
 import { App as NativeApp } from '@capacitor/app';
 
 const PRIORITY_LABEL_KEYS: Record<Priority, TranslationKey> = {
@@ -44,6 +44,8 @@ const PRIORITY_LABEL_KEYS: Record<Priority, TranslationKey> = {
 export default function App() {
   const motionRef = useMotionScope();
   const [batchOpen, setBatchOpen] = React.useState(false);
+  const [fabMenuOpen, setFabMenuOpen] = React.useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = React.useState(false);
   const [mobilePane, setMobilePane] = React.useState<'inbox' | 'timeline'>('inbox');
   const [isSettingsOpen, setSettingsOpen] = React.useState(false);
   const [selectedSearchTask, setSelectedSearchTask] = React.useState<Task | null>(null);
@@ -249,10 +251,16 @@ export default function App() {
             </button>
             <button type="button" className="motion-button motion-quiet" onClick={() => { try { setLanguage(language === 'en' ? 'zh' : 'en'); } catch(error) { reportStorageError(error); } }}
               title={t('switch_language')} aria-label={t('switch_language')}>{language === 'en' ? '中文' : 'EN'}</button>
-            <button type="button" className="motion-button motion-quiet" onClick={openHabitConfig} title={t('config_habits')} aria-label={t('config_habits')}>
+            <button type="button" className="motion-button motion-quiet mobile-topbar-theme" onClick={() => {
+              const current = document.documentElement.dataset.theme === 'dark' ? 'dark' : readTheme() === 'dark' ? 'dark' : 'light';
+              const next = current === 'dark' ? 'light' : 'dark';
+              writeTheme(next);
+              applyTheme(next);
+            }} title={t('theme_setting')} aria-label={t('theme_setting')}><Contrast size={18} /></button>
+            <button type="button" className="motion-button motion-quiet motion-desktop-only-tool" onClick={openHabitConfig} title={t('config_habits')} aria-label={t('config_habits')}>
               <Settings2 size={17} /><span className="motion-tool-label">{t('mobile_nav_habits')}</span>
             </button>
-            <button type="button" className="motion-button motion-quiet" data-slot="settings-trigger" onClick={() => setSettingsOpen(true)} title={t('settings_title')} aria-label={t('settings_title')}>
+            <button type="button" className="motion-button motion-quiet motion-desktop-only-tool" data-slot="settings-trigger" onClick={() => setSettingsOpen(true)} title={t('settings_title')} aria-label={t('settings_title')}>
               <User size={17} /><span className="motion-tool-label">{t('settings_title')}</span>
             </button>
             {view === 'planner' && <button type="button" onClick={openManualTask} className="motion-button motion-primary motion-create-task" aria-label={t('ui_new_task')} title={t('ui_new_task')}><Plus size={17} aria-hidden="true"/><span className="motion-create-label">{t('ui_new_task')}</span></button>}
@@ -261,6 +269,80 @@ export default function App() {
       </header>
       {view === 'planner' && <div className="motion-container">
         {pendingRecovery && !isRecoveryModalOpen && <button type="button" className="motion-recovery-entry" onClick={openRecoveryPrompt}>{t('recovery_reopen')}</button>}
+        <div className="mobile-planner-header">
+          <div className="mobile-date-bar">
+            <div className="mobile-date-pill">
+              <button type="button" onClick={() => changeDate(-1)} aria-label={t('ui_previous_day')}>
+                <ChevronLeft size={18} aria-hidden="true" />
+              </button>
+              <label className="mobile-date-main">
+                {isToday && <span className="mobile-today-dot" aria-hidden="true" />}
+                <span>{formattedDate}</span>
+                <input
+                  type="date"
+                  value={selectedDate}
+                  aria-label={t('select_date')}
+                  onChange={event => { if (event.target.value) selectDate(event.target.value); }}
+                />
+              </label>
+              <button type="button" onClick={() => changeDate(1)} aria-label={t('ui_next_day')}>
+                <ChevronRight size={18} aria-hidden="true" />
+              </button>
+            </div>
+            <Popover open={moreMenuOpen} onOpenChange={setMoreMenuOpen}>
+              <PopoverTrigger asChild>
+                <button type="button" className="mobile-more-chip" aria-label={t('more_actions')} title={t('more_actions')}>
+                  <MoreHorizontal size={19} aria-hidden="true" />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="mobile-planner-popover" aria-label={t('more_actions')}>
+                <button
+                  type="button"
+                  className="mobile-pop-item"
+                  onClick={() => { setMoreMenuOpen(false); setTimelineMode(timelineMode === 'daytime' ? 'fullDay' : 'daytime'); }}
+                >
+                  <span>{language === 'zh' ? '显示时段' : 'Timeline range'}</span>
+                  <small>{t(timelineMode === 'daytime' ? 'timeline_mode_daytime' : 'timeline_mode_full_day')} ▾</small>
+                </button>
+                <div className="mobile-pop-item" aria-label={t('ui_schedule_interval')}>
+                  <span>{t('ui_schedule_interval')}</span>
+                  <small>30 {t('minute_unit_short')}</small>
+                </div>
+                {!isToday && (
+                  <button type="button" className="mobile-pop-item" onClick={() => { setMoreMenuOpen(false); goToToday(); }}>
+                    <span>{t('today_btn')}</span>
+                    <small>→</small>
+                  </button>
+                )}
+                <button type="button" disabled={!undoCount} className="mobile-pop-item" onClick={() => { setMoreMenuOpen(false); void handleUndoTaskOperation(); }}>
+                  <span>{t('ui_undo')}</span>
+                  <small>{undoCount}/20</small>
+                </button>
+                <button type="button" className="mobile-pop-item" onClick={() => { setMoreMenuOpen(false); setBatchOpen(true); }}>
+                  <span>{t('ui_batch_reschedule')}</span>
+                  <small>→</small>
+                </button>
+                <button type="button" className="mobile-pop-item" onClick={() => { setMoreMenuOpen(false); void openCurrentSession(); }}>
+                  <span>{t('ui_current_session')}</span>
+                  <small>→</small>
+                </button>
+              </PopoverContent>
+            </Popover>
+          </div>
+          <div className={`mobile-load-strip ${dayLoadSummary.isOverloaded ? 'is-overloaded' : ''}`}>
+            <span>
+              <strong>{formatHours(dayLoadSummary.totalPlannedMinutes)}{language === 'zh' ? 'h' : 'h'}</strong>
+              {' / '}
+              {formatHours(dayLoadSummary.freeTimelineMinutes)}h {t('today_load_free')}
+            </span>
+            <div className="mobile-mini-track" aria-hidden="true">
+              <i style={{ width: `${Math.min(100, progressByPriority.P1 * 0.45)}%`, background: 'var(--p1-solid)' }} />
+              <i style={{ width: `${Math.min(100, progressByPriority.P2 * 0.35)}%`, background: 'var(--p2-solid)' }} />
+              <i style={{ width: `${Math.min(100, progressByPriority.P3 * 0.2)}%`, background: 'var(--p3-solid)' }} />
+            </div>
+            <span>{inboxTasks.length + scheduledTasks.length} {language === 'zh' ? '项任务' : 'tasks'}</span>
+          </div>
+        </div>
         <section className="motion-overview" aria-label={t('today_load_title')}>
           <div className="motion-page-title"><p>{t('ui_daily_plan')}</p><h1 key={selectedDate}>{formattedDate}</h1></div>
           <div className={`motion-load ${dayLoadSummary.isOverloaded ? 'is-overloaded' : ''}`}>
@@ -453,7 +535,18 @@ export default function App() {
                               ))}
                             </div>
                           ) : (
-                            <div className="relative h-full w-full hover:bg-gray-50/50 rounded-lg transition-colors -mt-1" />
+                            <>
+                              <div className="relative hidden h-full w-full rounded-lg transition-colors -mt-1 hover:bg-gray-50/50 md:block" />
+                              <button
+                                type="button"
+                                className="mobile-empty-slot"
+                                onClick={openManualTask}
+                                aria-label={language === 'zh' ? `点按排期到 ${timeLabel}` : `Schedule at ${timeLabel}`}
+                              >
+                                <Plus size={14} aria-hidden="true" />
+                                <span>{language === 'zh' ? `点按排期到 ${timeLabel}` : `Add at ${timeLabel}`}</span>
+                              </button>
+                            </>
                           )}
                         </div>
                       </div>
@@ -551,6 +644,53 @@ export default function App() {
           onCancel={closeConfirm}
         />
       </ErrorBoundary>
+      {view === 'planner' && (
+        <Popover open={fabMenuOpen} onOpenChange={setFabMenuOpen}>
+          <PopoverTrigger asChild>
+            <button type="button" className="mobile-fab" aria-label={t('ui_new_task')} title={t('ui_new_task')}>
+              <Plus size={24} strokeWidth={2.4} aria-hidden="true" />
+            </button>
+          </PopoverTrigger>
+          <PopoverContent align="end" side="top" sideOffset={12} className="mobile-fab-popover">
+            <button type="button" className="mobile-fab-item" onClick={() => { setFabMenuOpen(false); openManualTask(); }}>
+              <Plus size={17} aria-hidden="true" />
+              <span>{language === 'zh' ? '新增临时任务' : 'New one-time task'}</span>
+            </button>
+            <button type="button" className="mobile-fab-item" onClick={() => { setFabMenuOpen(false); openHabitConfig(); }}>
+              <RotateCcw size={16} aria-hidden="true" />
+              <span>{language === 'zh' ? '制定习惯计划' : 'Configure habits'}</span>
+            </button>
+          </PopoverContent>
+        </Popover>
+      )}
+      <nav className="mobile-bottom-nav" aria-label={language === 'zh' ? '底部主导航' : 'Bottom navigation'}>
+        <button
+          type="button"
+          className={view === 'planner' ? 'is-active' : undefined}
+          aria-current={view === 'planner' ? 'page' : undefined}
+          onClick={() => setView('planner')}
+        >
+          <span className="mobile-nav-pill"><Calendar size={19} aria-hidden="true" /></span>
+          <span>{t('view_planner')}</span>
+        </button>
+        <button
+          type="button"
+          className={view === 'profile' ? 'is-active' : undefined}
+          aria-current={view === 'profile' ? 'page' : undefined}
+          onClick={() => setView('profile')}
+        >
+          <span className="mobile-nav-pill"><Clock size={19} aria-hidden="true" /></span>
+          <span>{t('view_profile')}</span>
+        </button>
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          onClick={() => setSettingsOpen(true)}
+        >
+          <span className="mobile-nav-pill"><Settings2 size={19} aria-hidden="true" /></span>
+          <span>{t('settings_title')}</span>
+        </button>
+      </nav>
       <Toaster />
     </div>
   );

@@ -258,6 +258,357 @@
   animation: motion-dialog-exit 160ms ease both;
 }
 .motion-focus-overlay { animation: motion-backdrop-enter 240ms ease both; overscroll-behavior: contain; }
+
+/* ---------- Mobile-first A+B shell (strictly hidden on desktop >= 768px) ---------- */
+.mobile-topbar-theme,
+.mobile-planner-header,
+.mobile-empty-slot,
+.mobile-fab,
+.mobile-bottom-nav {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .motion-ui.min-h-screen {
+    padding-bottom: calc(92px + var(--safe-area-inset-bottom, 0px)) !important;
+  }
+  .motion-topbar-inner {
+    min-height: 54px;
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding: 6px 0;
+  }
+  .motion-brand {
+    font-size: 16px;
+    gap: 8px;
+  }
+  .motion-brand-mark {
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
+  }
+  .motion-main-nav,
+  .motion-desktop-only-tool,
+  .motion-create-task,
+  .motion-overview,
+  .motion-planner-toolbar,
+  .motion-operation-toolbar,
+  .motion-inbox-panel > .motion-panel-heading,
+  .motion-inbox-panel > .motion-panel-subtitle,
+  .motion-inbox-footer,
+  .motion-timeline-panel > .motion-panel-heading,
+  .motion-mobile-panes > .motion-icon-button {
+    display: none !important;
+  }
+  .motion-header-actions {
+    width: auto;
+    margin-left: auto;
+    gap: 2px;
+    justify-content: flex-end;
+  }
+  .motion-header-actions .motion-button {
+    min-width: 42px;
+    min-height: 42px;
+    padding: 0;
+  }
+  .mobile-topbar-theme {
+    display: inline-flex;
+  }
+
+  /* Slim 2-row planner header */
+  .mobile-planner-header {
+    display: grid;
+    gap: 10px;
+    padding: 12px 0 10px;
+  }
+  .mobile-date-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .mobile-date-pill {
+    display: inline-flex;
+    align-items: center;
+    background: var(--surface-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    padding: 2px;
+    box-shadow: var(--shadow-1);
+    min-width: 0;
+  }
+  .mobile-date-pill > button {
+    min-width: 40px;
+    min-height: 40px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--muted-foreground);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+  .mobile-date-main {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 0 8px;
+    font-size: 14px;
+    font-weight: 650;
+    color: var(--foreground);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .mobile-date-main input[type="date"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+  }
+  .mobile-today-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: var(--radius-pill);
+    background: var(--primary);
+    flex-shrink: 0;
+  }
+  .mobile-more-chip {
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border);
+    background: var(--surface-card);
+    color: var(--muted-foreground);
+    display: grid;
+    place-items: center;
+    box-shadow: var(--shadow-1);
+    flex-shrink: 0;
+  }
+  .mobile-load-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0 2px;
+    font-size: 12px;
+    color: var(--muted-foreground);
+    font-variant-numeric: tabular-nums;
+  }
+  .mobile-load-strip strong {
+    color: var(--foreground);
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .mobile-load-strip.is-overloaded strong {
+    color: var(--danger);
+  }
+  .mobile-mini-track {
+    flex: 1;
+    max-width: 190px;
+    height: 6px;
+    border-radius: var(--radius-pill);
+    background: var(--muted);
+    overflow: hidden;
+    display: flex;
+    gap: 1px;
+  }
+  .mobile-mini-track > i {
+    display: block;
+    height: 100%;
+  }
+
+  /* Segmented Inbox/Timeline tabs */
+  .motion-mobile-panes .motion-segments {
+    width: 100%;
+    padding: 3px;
+    border-radius: 14px;
+    background: var(--muted);
+  }
+  .motion-mobile-panes .motion-segment-plate {
+    inset: 3px auto 3px 3px;
+    width: calc((100% - 6px) / var(--segments));
+    border-radius: 11px;
+    background: var(--surface-card);
+    box-shadow: var(--shadow-1);
+  }
+  .motion-mobile-panes .motion-segment-button {
+    min-height: 42px;
+    border-radius: 11px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--muted-foreground);
+  }
+  .motion-mobile-panes .motion-segment-button[aria-pressed="true"],
+  .motion-mobile-panes .motion-segment-button[aria-current="page"] {
+    color: var(--foreground);
+  }
+
+  /* Flat clean task list container on mobile (cards carry their own elevation) */
+  .motion-inbox-panel {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+    min-height: 0;
+  }
+  .motion-timeline-panel {
+    padding: 10px 12px;
+    border-radius: 20px;
+  }
+  .motion-timeline-panel > .space-y-6 {
+    padding-left: 0;
+    display: grid;
+    gap: 0;
+  }
+  .motion-timeline-panel > .space-y-6 > * + * {
+    margin-top: 0;
+  }
+  .motion-shell [data-timeline-time] {
+    gap: 10px;
+    min-height: 58px;
+    padding: 8px 0;
+    border-top: 1px solid var(--border-subtle);
+  }
+  .motion-shell [data-timeline-time]:first-child {
+    border-top: 0;
+  }
+  .motion-shell [data-timeline-time] > div:first-child {
+    width: 46px;
+    padding-top: 12px;
+  }
+  .motion-shell [data-timeline-time] > div:nth-child(2) {
+    border-top: 0;
+    padding-top: 0;
+  }
+  .mobile-empty-slot {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    min-height: 46px;
+    padding: 0 12px;
+    border: 1px dashed var(--border);
+    border-radius: 12px;
+    background: transparent;
+    color: var(--ink-placeholder);
+    font-size: 12px;
+    font-weight: 500;
+    text-align: left;
+  }
+  .mobile-empty-slot:active {
+    background: var(--muted);
+    border-style: solid;
+  }
+
+  /* Floating Action Button (+) */
+  .mobile-fab {
+    position: fixed;
+    right: 18px;
+    bottom: calc(82px + var(--safe-area-inset-bottom, 0px));
+    z-index: var(--z-nav);
+    width: 56px;
+    height: 56px;
+    border-radius: 18px;
+    border: 0;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    box-shadow: 0 6px 18px color-mix(in srgb, var(--primary) 34%, transparent);
+    display: grid;
+    place-items: center;
+  }
+
+  /* Frosted Variant-B Bottom Navigation Bar */
+  .mobile-bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: calc(var(--z-nav) + 1);
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    background: color-mix(in srgb, var(--surface-card) 94%, transparent);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-top: 1px solid var(--border);
+    padding: 6px 14px max(10px, env(safe-area-inset-bottom, 0px));
+  }
+  .mobile-bottom-nav > button {
+    border: 0;
+    background: transparent;
+    color: var(--muted-foreground);
+    font: inherit;
+    font-size: 11px;
+    font-weight: 650;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 2px;
+    min-height: 48px;
+    cursor: pointer;
+  }
+  .mobile-bottom-nav > button.is-active {
+    color: var(--primary);
+  }
+  .mobile-nav-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 18px;
+    border-radius: var(--radius-pill);
+  }
+  .mobile-bottom-nav > button.is-active .mobile-nav-pill {
+    background: var(--primary-soft);
+  }
+}
+
+.mobile-planner-popover,
+.mobile-fab-popover {
+  display: grid;
+  gap: 2px;
+  min-width: 210px;
+  padding: 6px;
+  border-radius: 16px;
+}
+.mobile-pop-item,
+.mobile-fab-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  text-align: left;
+  cursor: pointer;
+}
+.mobile-fab-item {
+  justify-content: flex-start;
+  font-size: 14px;
+  font-weight: 600;
+}
+.mobile-pop-item small {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.mobile-pop-item:hover:not(:disabled),
+.mobile-fab-item:hover:not(:disabled) {
+  background: var(--muted);
+}
+.mobile-pop-item:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
 .motion-focus-panel.is-active .motion-focus-dot { animation: motion-breathe 2400ms ease-in-out infinite; }
 .motion-ui [role="status"].fixed { animation: motion-toast-enter 260ms var(--motion-ease) both; }
 

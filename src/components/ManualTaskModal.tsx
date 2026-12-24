@@ -151,11 +151,11 @@ const ManualTaskModal: React.FC<ManualTaskModalProps> = ({ isOpen, onClose, onCr
             </InputGroup>
           </Field>
 
-          <div className="flex justify-end gap-2 pt-2">
-            <Button variant="secondary" onClick={closeAndReset}>
+          <div className="sticky bottom-0 z-10 -mx-6 -mb-6 mt-2 flex justify-end gap-2.5 border-t border-[var(--border-subtle)] bg-[var(--card)] px-6 py-3 pb-[max(0.85rem,env(safe-area-inset-bottom))] md:static md:mx-0 md:mb-0 md:border-t-0 md:bg-transparent md:px-0 md:pb-0 md:pt-2">
+            <Button variant="secondary" className="min-h-[48px] md:min-h-[40px]" onClick={closeAndReset}>
               {t('cancel')}
             </Button>
-            <Button type="submit">
+            <Button type="submit" className="min-h-[48px] flex-1 md:min-h-[40px] md:flex-none">
               {t('manual_task_create')}
             </Button>
           </div>

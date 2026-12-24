@@ -400,6 +400,21 @@
   padding: 14px 16px;
   border-bottom: 1px solid var(--ui-line);
 }
+.ui-dialog-header.ui-dialog-header-borderless {
+  border-bottom: 0;
+}
+@media (max-width: 639px) {
+  .ui-dialog[data-sheet="true"]::before {
+    content: "";
+    display: block;
+    width: 36px;
+    height: 4px;
+    border-radius: var(--radius-pill);
+    background: var(--line);
+    margin: 10px auto 0;
+    flex-shrink: 0;
+  }
+}
 .ui-dialog-title {
   display: flex;
   align-items: center;

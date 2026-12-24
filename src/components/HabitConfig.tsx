@@ -563,7 +563,7 @@ const HabitConfig: React.FC<HabitConfigProps> = ({ isOpen, onClose, onAdded, sec
         icon={section === 'habits'
           ? <Plus size={18} className="text-gray-400" aria-hidden="true" />
           : <Settings2 size={18} className="text-gray-400" aria-hidden="true" />}
-        headerClassName="bg-gray-50/50"
+        headerClassName={section === 'settings' ? 'ui-dialog-header-borderless bg-[var(--card)] pb-1' : 'bg-gray-50/50'}
         headerAction={(
           <IconButton
             aria-label={t('close')}
@@ -732,9 +732,23 @@ const HabitConfig: React.FC<HabitConfigProps> = ({ isOpen, onClose, onAdded, sec
               )}
             </FieldSet>
 
-            <Button type="submit" size="lg" block>
-              {editingHabitId ? t('update_rule') : t('create_rule')}
-            </Button>
+            <div className="sticky bottom-0 z-10 -mx-6 -mb-6 mt-2 flex gap-2.5 border-t border-[var(--border-subtle)] bg-[var(--card)] px-6 py-3 pb-[max(0.85rem,env(safe-area-inset-bottom))] md:static md:mx-0 md:mb-0 md:border-t-0 md:bg-transparent md:p-0">
+              <Button
+                type="button"
+                variant="secondary"
+                size="lg"
+                className="min-h-[48px] md:hidden"
+                onClick={() => {
+                  resetForm();
+                  onClose();
+                }}
+              >
+                {t('cancel')}
+              </Button>
+              <Button type="submit" size="lg" block className="min-h-[48px]">
+                {editingHabitId ? t('update_rule') : t('create_rule')}
+              </Button>
+            </div>
           </form>
 
           {/* Existing Habits Section */}

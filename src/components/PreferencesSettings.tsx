@@ -118,7 +118,7 @@ export default function PreferencesSettings({ focusSettings, profileSettings, de
 <nav
               ref={navRef}
               aria-label={t('settings_title')}
-              className="sticky -top-6 z-10 -mx-6 -mt-6 flex items-center gap-1 overflow-x-auto border-b border-gray-100 bg-[var(--card)]/95 px-3 py-2 text-xs backdrop-blur-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              className="sticky -top-6 z-10 -mx-6 -mt-6 flex items-center gap-2 overflow-x-auto bg-[var(--card)]/95 px-4 py-2.5 text-xs backdrop-blur-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
               {sections.map(([href, key]) => (
                 <a
@@ -126,10 +126,12 @@ export default function PreferencesSettings({ focusSettings, profileSettings, de
                   href={href}
                   onClick={(event) => jumpTo(event, href)}
                   aria-current={activeSection === href ? 'location' : undefined}
-                  className={`shrink-0 whitespace-nowrap rounded-lg px-2 py-1.5 transition-colors focus-visible:ring-2 ${
+                  className={`inline-flex min-h-[38px] shrink-0 items-center whitespace-nowrap rounded-full border px-3.5 text-xs font-semibold transition-colors focus-visible:ring-2 ${
+                    href === '#settings-desktop' ? 'hidden md:inline-flex ' : ''
+                  }${
                     activeSection === href
-                      ? 'bg-[var(--primary-soft)] font-semibold text-[var(--primary)]'
-                      : 'text-gray-600 hover:bg-gray-100'
+                      ? 'border-transparent bg-[var(--primary-soft)] text-[var(--primary)]'
+                      : 'border-[var(--border)] bg-[var(--card)] text-gray-600 hover:bg-gray-100'
                   }`}
                 >
                   {t(key)}
@@ -248,7 +250,7 @@ export default function PreferencesSettings({ focusSettings, profileSettings, de
           </div>
 
           {/* Desktop Section */}
-          <div className={`border-t border-gray-100 pt-6 ${isAndroid() ? 'hidden' : ''}`}>
+          <div className={`border-t border-gray-100 pt-6 ${isAndroid() ? 'hidden' : 'hidden md:block'}`}>
             <h3 id="settings-desktop" className="mb-3 block scroll-mt-16 text-[13px] font-semibold text-gray-600">
               {t('desktop_section_title')}
             </h3>
