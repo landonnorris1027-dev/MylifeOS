@@ -2,6 +2,8 @@ import { exportBackupJSON, exportAndroidCompatibleBackupJSON, exportDesktopCompa
 import { KEYS, getStorageItem, setStorageItem } from './localStorageStore';
 import { getAllDataJSON } from '../storage';
 import { formatImportFilterReasons } from '../importReport';
+import enLocale from '../../locales/en';
+import zhLocale from '../../locales/zh';
 
 const record = (overrides: Record<string, unknown> = {}) => ({
   id: 'task-1',
@@ -358,16 +360,19 @@ describe('M03 backup compatibility, validation and reporting', () => {
     expect(v7.dailyLogs[date].tasks[0]).toMatchObject({ priority: 'P3', actualFocusMinutes: 20, startTime: '09:07' });
     expect(previewImportBackupJSON(JSON.stringify(v7))).toMatchObject({ ok: true, migratedFromVersion: 7, schemaVersion: 8 });
 
-    const messages = [
-      'Windows 0.1.3 v6 omits session records, scheduling precision, retained historical time and vibration preferences.',
-      'Android 0.1.4 v7 omits session records, scheduling precision and retained historical time.',
-    ];
     expect(previewImportBackupJSON(JSON.stringify(v6)).faultExport).toBe(false);
-    expect(messages[0]).toContain('session records');
-    expect(messages[0]).toContain('scheduling precision');
-    expect(messages[0]).toContain('retained historical time');
-    expect(messages[0]).toContain('vibration preferences');
-    expect(messages[1]).not.toContain('vibration');
+    expect(enLocale.backup_desktop_warning).toContain('session records');
+    expect(enLocale.backup_desktop_warning).toContain('scheduling precision');
+    expect(enLocale.backup_desktop_warning).toContain('retained historical time');
+    expect(enLocale.backup_desktop_warning).toContain('focus display mode');
+    expect(enLocale.backup_desktop_warning).toContain('vibration preferences');
+    expect(enLocale.backup_android_warning).toContain('focus display mode');
+    expect(enLocale.backup_android_warning).not.toContain('vibration');
+    expect(zhLocale.backup_desktop_warning).toContain('专注默认模式');
+    expect(zhLocale.backup_android_warning).toContain('专注默认模式');
+    expect(zhLocale.backup_android_warning).not.toContain('振动');
+    expect(zhLocale.backup_compatibility_hint).toContain('专注默认模式');
+    expect(enLocale.backup_compatibility_hint).toContain('focus display mode');
   });
 
   it.each([
@@ -459,5 +464,36 @@ describe('M03 backup compatibility, validation and reporting', () => {
     expect(reasons.reduce((sum, item) => sum + item.count, 0)).toBe(12);
     expect(formatImportFilterReasons(reasons, 'en')).toMatch(/duplicate ID/);
     expect(formatImportFilterReasons(reasons, 'zh')).toMatch(/重复 ID/);
+  });
+
+  it('preserves optional focusDisplayMode in v8, omits it when unset and in v6/v7, and rejects invalid values', async () => {
+    const unsetPayload = JSON.parse(exportBackupJSON([], {}));
+    expect(unsetPayload.settings.focus).not.toHaveProperty('focusDisplayMode');
+    expect(previewImportBackupJSON(JSON.stringify(unsetPayload))).toMatchObject({ ok: true });
+
+    await setStorageItem(KEYS.FOCUS_SETTINGS, JSON.stringify({
+      soundEnabled: true,
+      notificationsEnabled: true,
+      breakDurationMinutes: 5,
+      vibrationEnabled: true,
+      focusDisplayMode: 'panel',
+    }));
+    const v8 = JSON.parse(getAllDataJSON());
+    expect(v8.settings.focus.focusDisplayMode).toBe('panel');
+    expect(previewImportBackupJSON(JSON.stringify(v8))).toMatchObject({ ok: true });
+    expect((await importBackupJSON(JSON.stringify(v8))).ok).toBe(true);
+    expect(JSON.parse(getStorageItem(KEYS.FOCUS_SETTINGS)!).focusDisplayMode).toBe('panel');
+
+    const v6 = JSON.parse(exportDesktopCompatibleBackupJSON(v8.habits, v8.dailyLogs, v8.goals));
+    const v7 = JSON.parse(exportAndroidCompatibleBackupJSON(v8.habits, v8.dailyLogs, v8.goals));
+    expect(v6.settings.focus).not.toHaveProperty('focusDisplayMode');
+    expect(v7.settings.focus).not.toHaveProperty('focusDisplayMode');
+
+    const invalid = structuredClone(v8);
+    invalid.settings.focus.focusDisplayMode = 'bogus';
+    expect(previewImportBackupJSON(JSON.stringify(invalid))).toMatchObject({
+      ok: false,
+      message: 'Invalid backup setting: focus',
+    });
   });
 });

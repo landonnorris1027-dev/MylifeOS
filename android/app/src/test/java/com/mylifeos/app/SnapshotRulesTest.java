@@ -195,4 +195,28 @@ public class SnapshotRulesTest {
         data.getJSONObject("entries").put(SnapshotRules.LOGS, logs.toString());
         SnapshotRules.validate(data);
     }
+
+    @Test public void acceptsOptionalFocusDisplayModeAndRejectsInvalidValues() throws Exception {
+        JSONObject data = SnapshotRules.empty();
+        data.getJSONObject("entries").put("mylifeos_focus_settings",
+            "{\"soundEnabled\":true,\"notificationsEnabled\":true,\"breakDurationMinutes\":5,\"vibrationEnabled\":true,\"focusDisplayMode\":\"panel\"}");
+        SnapshotRules.validate(data);
+
+        data.getJSONObject("entries").put("mylifeos_focus_settings",
+            "{\"soundEnabled\":true,\"notificationsEnabled\":true,\"breakDurationMinutes\":5,\"focusDisplayMode\":\"modal\"}");
+        SnapshotRules.validate(data);
+
+        data.getJSONObject("entries").put("mylifeos_focus_settings",
+            "{\"soundEnabled\":true,\"notificationsEnabled\":true,\"breakDurationMinutes\":5}");
+        SnapshotRules.validate(data);
+
+        data.getJSONObject("entries").put("mylifeos_focus_settings",
+            "{\"soundEnabled\":true,\"notificationsEnabled\":true,\"breakDurationMinutes\":5,\"focusDisplayMode\":\"bogus\"}");
+        try {
+            SnapshotRules.validate(data);
+            fail("Expected invalid focusDisplayMode to be rejected");
+        } catch (JSONException expected) {
+            assertEquals("Invalid focus display mode", expected.getMessage());
+        }
+    }
 }

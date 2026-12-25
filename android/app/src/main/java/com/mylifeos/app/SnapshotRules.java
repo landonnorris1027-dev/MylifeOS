@@ -101,6 +101,10 @@ final class SnapshotRules {
                 require(value.optInt("breakDurationMinutes") == 3 || value.optInt("breakDurationMinutes") == 5
                     || value.optInt("breakDurationMinutes") == 10 || value.optInt("breakDurationMinutes") == 15, "Invalid break duration");
                 if (value.has("vibrationEnabled")) require(value.get("vibrationEnabled") instanceof Boolean, "Invalid vibration preference");
+                if (value.has("focusDisplayMode")) {
+                    Object mode = value.get("focusDisplayMode");
+                    require(mode instanceof String && ("modal".equals(mode) || "panel".equals(mode)), "Invalid focus display mode");
+                }
             } else if (key.equals("mylifeos_planner_settings")) {
                 require(new JSONObject(raw).optString("timelineMode").matches("daytime|fullDay"), "Invalid planner settings");
             } else if (key.equals("mylifeos_profile_settings")) {

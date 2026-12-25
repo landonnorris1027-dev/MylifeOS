@@ -263,7 +263,7 @@ describe('M03 restore review UI: cancellation, blockers, warnings and fault expo
     }));
     localStorage.setItem(KEYS.PLANNER_SETTINGS, JSON.stringify({ timelineMode: 'fullDay', intervalMinutes: 30 }));
     await renderSettings();
-    expect(container.textContent).toContain('完整 v8 备份包含会话、排期精度、撤销保留的历史时长与手动任务无优先级');
+    expect(container.textContent).toContain('完整 v8 备份包含会话、排期精度、撤销保留的历史时长、可选专注默认模式与手动任务无优先级');
 
     saveSpy.mockResolvedValueOnce('D:/Backups/full-v8-for-v6.json').mockResolvedValueOnce('D:/Backups/v6.json');
     const v6Button = Array.from(container.querySelectorAll('button')).find(button => button.textContent?.includes('0.1.3')) as HTMLButtonElement;
@@ -274,7 +274,7 @@ describe('M03 restore review UI: cancellation, blockers, warnings and fault expo
     expect(saveSpy.mock.calls[0][1]).toMatch(/^mylifeos_backup_\d{4}-\d{2}-\d{2}_v8\.json$/);
     expect(fullBeforeV6.schemaVersion).toBe(8);
     expect(confirmDialog()?.textContent).toContain('D:/Backups/full-v8-for-v6.json');
-    expect(confirmDialog()?.textContent).toContain('不携带会话记录、排期精度、撤销保留的历史时长及振动设置，且手动任务无优先级会映射为 P3');
+    expect(confirmDialog()?.textContent).toContain('不携带会话记录、排期精度、撤销保留的历史时长、专注默认模式及振动设置，且手动任务无优先级会映射为 P3');
     await clickConfirm();
     expect(saveSpy).toHaveBeenCalledTimes(2);
     const v6 = JSON.parse(saveSpy.mock.calls[1][0] as string);
@@ -294,7 +294,7 @@ describe('M03 restore review UI: cancellation, blockers, warnings and fault expo
     expect(JSON.parse(saveSpy.mock.calls[2][0] as string).schemaVersion).toBe(8);
     const warning = confirmDialog()?.textContent || '';
     expect(warning).toContain('D:/Backups/full-v8-for-v7.json');
-    expect(warning).toContain('不携带会话记录、排期精度及撤销保留的历史时长，且手动任务无优先级会映射为 P3');
+    expect(warning).toContain('不携带会话记录、排期精度、撤销保留的历史时长及专注默认模式，且手动任务无优先级会映射为 P3');
     expect(warning).not.toContain('振动');
     await clickConfirm();
     expect(saveSpy).toHaveBeenCalledTimes(4);

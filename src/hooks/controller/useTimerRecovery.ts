@@ -166,6 +166,13 @@ export const useTimerRecovery = ({
       }
       return;
     }
+    if (update.isFinished && !update.isFocusMode) {
+      const prev = restoredStateRef.current;
+      if (prev && prev.timerId === update.timerId.replace(/_break$/, '')) {
+        dispatch({ type: 'SET_TIMER_SESSION', restoredState: null });
+      }
+      return;
+    }
     // Keep background countdown synced even when the full-screen modal is closed.
     const baseTimerId = update.timerId.replace(/_break$/, '');
     const prev = restoredStateRef.current;

@@ -272,7 +272,7 @@ _只依赖标签名 · 15 条_
 | pending | `components/StorageBoundary.android.test.tsx` |
 | vibration preferences | `components/M03Restore.test.tsx` |
 | writes are blocked | `components/StorageBoundary.test.tsx` |
-| 不携带会话记录、排期精度、撤销保留的历史时长及振动设置，且手动任务无优先级会映射为 P3 | `components/M03Restore.test.tsx` |
+| 不携带会话记录、排期精度、撤销保留的历史时长、专注默认模式及振动设置，且手动任务无优先级会映射为 P3 | `components/M03Restore.test.tsx` |
 | 临时任务 | `components/h-redesign.test.tsx`<br>`ui/dialog.test.tsx` |
 | 任务 B | `ui/toast.test.tsx` |
 | 任务: 日期无效 x2 | `components/M03Restore.test.tsx` |
@@ -282,7 +282,7 @@ _只依赖标签名 · 15 条_
 | 名称重复 | `ui/field.test.tsx` |
 | 外观 | `components/h-redesign.test.tsx` |
 | 完成明细 | `components/h-redesign.test.tsx`<br>`components/w5c-desktop.test.tsx` |
-| 完整 v8 备份包含会话、排期精度、撤销保留的历史时长与手动任务无优先级 | `components/M03Restore.test.tsx` |
+| 完整 v8 备份包含会话、排期精度、撤销保留的历史时长、可选专注默认模式与手动任务无优先级 | `components/M03Restore.test.tsx` |
 | 小时 | `ui/field.test.tsx` |
 | 已保存 | `components/dialog-actions.test.tsx` |
 | 已删除 | `components/DeleteButton.test.tsx` |

@@ -628,6 +628,22 @@ export default function App() {
             <div className="h-summary-track" aria-hidden="true">
               <i style={{ width: `${mobileDonePct}%` }} />
             </div>
+            {restoredTimerState && !activeTask && !(restoredTimerState.mode === 'focus' && restoredTimerState.focusCompleted) && (
+              <button
+                type="button"
+                className="h-live-session-pill"
+                onClick={() => void openCurrentSession()}
+                aria-label={language === 'zh' ? '回到当前计时' : 'Return to active timer'}
+              >
+                <span className={`h-live-dot${restoredTimerState.isActive ? ' is-running' : ''}`} aria-hidden="true" />
+                <span className="h-live-name">
+                  {restoredTimerState.mode === 'break'
+                    ? (language === 'zh' ? '休息' : 'Break')
+                    : restoredTimerState.taskName}
+                </span>
+                <span className="h-live-clock">{formatLiveMmSs(mobileLiveSeconds)}</span>
+              </button>
+            )}
           </div>
         ) : (
         <div className="mobile-planner-header">
@@ -703,22 +719,6 @@ export default function App() {
             </div>
             <span>{inboxTasks.length + scheduledTasks.length} {language === 'zh' ? '项任务' : 'tasks'}</span>
           </div>
-          {restoredTimerState && !activeTask && (
-            <button
-              type="button"
-              className="h-live-session-pill"
-              onClick={() => void openCurrentSession()}
-              aria-label={language === 'zh' ? '回到当前计时' : 'Return to active timer'}
-            >
-              <span className={`h-live-dot${restoredTimerState.isActive ? ' is-running' : ''}`} aria-hidden="true" />
-              <span className="h-live-name">
-                {restoredTimerState.mode === 'break'
-                  ? (language === 'zh' ? '休息' : 'Break')
-                  : restoredTimerState.taskName}
-              </span>
-              <span className="h-live-clock">{formatLiveMmSs(mobileLiveSeconds)}</span>
-            </button>
-          )}
         </div>
         )}
         <section className="motion-overview" aria-label={t('today_load_title')}>

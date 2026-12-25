@@ -672,6 +672,7 @@ export const exportDesktopCompatibleBackupJSON = (habits: Habit[], dailyLogs: Re
   delete payload.focusSessions;
   delete payload.settings.planner.intervalMinutes;
   delete payload.settings.focus.vibrationEnabled;
+  delete payload.settings.focus.focusDisplayMode;
   omitRetainedHistory(payload);
   return JSON.stringify(payload, null, 2);
 };
@@ -683,6 +684,7 @@ export const exportAndroidCompatibleBackupJSON = (habits: Habit[], dailyLogs: Re
     if (task.priority === 'none') task.priority = 'P3';
   }
   delete payload.focusSessions; delete payload.settings.planner.intervalMinutes;
+  delete payload.settings.focus.focusDisplayMode;
   omitRetainedHistory(payload);
   return JSON.stringify(payload, null, 2);
 };
