@@ -5,7 +5,7 @@ if ($env:GITHUB_ACTIONS -ne 'true' -or $env:MYLIFEOS_RUNNER -ne 'github-hosted' 
     throw 'Requires a GitHub-hosted Windows runner'
 }
 $root = (Resolve-Path 'out/nsis-vm').Path
-$profile = Join-Path $root 'profile'
+$testProfile = Join-Path $root 'profile'
 $old = Join-Path $root 'windows-baseline/0.1.10'
 $new = Join-Path $root 'windows-candidate/0.1.10'
 $links = @('DesktopDirectory','Programs') | ForEach-Object {
@@ -13,8 +13,12 @@ $links = @('DesktopDirectory','Programs') | ForEach-Object {
 }
 $shell = New-Object -ComObject WScript.Shell
 function Get-MyLifeRegistration {
-    Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' |
-        Where-Object { $_.DisplayName -eq 'MyLifeOS' }
+    $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall'
+    if (Test-Path $key) {
+        Get-ItemProperty "$key\*" | Where-Object {
+            $_.DisplayName -eq 'MyLifeOS' -or $_.DisplayName -eq "MyLifeOS $($_.DisplayVersion)"
+        }
+    }
 }
 function Assert-MyLifeAbsent {
     if ((Get-MyLifeRegistration) -or ($links | Where-Object { Test-Path -LiteralPath $_ })) {
@@ -67,16 +71,16 @@ node scripts/smoke-packaged.js
 Uninstall-MyLifeBuild $exe
 $exe = Install-MyLifeBuild $old $base
 $env:MYLIFEOS_SMOKE_EXE = $exe
-$env:MYLIFEOS_REGRESSION_FIXTURE_OUT = $profile
+$env:MYLIFEOS_REGRESSION_FIXTURE_OUT = $testProfile
 node "$old/scripts/regression-packaged.js"
 Remove-Item Env:MYLIFEOS_REGRESSION_FIXTURE_OUT
-node .github/windows-profile.cjs $exe $profile old
-Copy-Item $profile "$root/rollback" -Recurse
+node .github/windows-profile.cjs $exe $testProfile old
+Copy-Item $testProfile "$root/rollback" -Recurse
 if ((Get-Content "$old/asar.sha256") -eq (Get-Content "$new/asar.sha256")) { throw 'Identical payloads' }
 $upgraded = Install-MyLifeBuild $new $env:GITHUB_SHA
 if ($upgraded -ne $exe) { throw 'Upgrade changed the installation path' }
-node .github/windows-profile.cjs $upgraded $profile upgrade
-node .github/windows-profile.cjs $upgraded $profile restart
+node .github/windows-profile.cjs $upgraded $testProfile upgrade
+node .github/windows-profile.cjs $upgraded $testProfile restart
 Uninstall-MyLifeBuild $upgraded
 $restored = Install-MyLifeBuild $old $base
 node .github/windows-profile.cjs $restored "$root/rollback" rollback
