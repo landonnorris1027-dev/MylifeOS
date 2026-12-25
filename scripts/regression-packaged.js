@@ -31,6 +31,12 @@ async function launch() {
   const child = spawn(exe, [
     `--user-data-dir=${profile}`,
     `--remote-debugging-port=${port}`,
+    // Keep frames, timers and media-query events running even while the window
+    // is hidden or occluded; windowsHide stays true for a clean headless run.
+    '--disable-background-timer-throttling',
+    '--disable-backgrounding-occluded-windows',
+    '--disable-renderer-backgrounding',
+    '--disable-features=CalculateNativeWinOcclusion',
     '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
   ], {
     cwd: path.dirname(exe), stdio: 'ignore', windowsHide: true,
@@ -192,12 +198,18 @@ async function main() {
   log('PASS historical task search and date jump');
 
   await current.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 800, deviceScaleFactor: 1, mobile: true });
+  // Wait for the media-query change to reach React and render the mobile view
+  // before interacting, instead of relying on a fixed background-window delay.
+  await until(() => current.evaluate("matchMedia('(max-width: 767px)').matches && !!document.querySelector('.h-pane-switch')"));
   for (const pane of ['last', 'first']) {
     const selector = `.h-pane-switch button:${pane}-child`;
+    const panel = pane === 'last' ? '.h-tl-panel' : '.h-inbox-panel';
     await clickControl(selector);
+    await until(() => current.evaluate(`document.querySelector('${selector}').getAttribute('aria-pressed') === 'true' && !!document.querySelector('${panel}')`));
     assert.equal(await current.evaluate(`document.querySelector('${selector}').getAttribute('aria-pressed')`), 'true');
   }
   await current.send('Emulation.clearDeviceMetricsOverride');
+  await until(() => current.evaluate("!matchMedia('(max-width: 767px)').matches && !!document.querySelector('.w5c-workspace')"));
   log('PASS narrow-window inbox and timeline navigation');
 
   // H/W5C replaced the inline delete menu with quick completion and undo.
