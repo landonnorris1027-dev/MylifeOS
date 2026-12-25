@@ -21,6 +21,11 @@ jobs:
         run: node node_modules/electron/install.js
       - run: npm run electron:build
       - run: npm run verify:p0-native
+      - name: Record candidate payload digest
+        shell: pwsh
+        run: |
+          $dir = 'out/windows/0.1.10'
+          (Get-FileHash "$dir/win-unpacked/resources/app.asar").Hash | Set-Content "$dir/asar.sha256"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -28,5 +33,57 @@ jobs:
           path: |
             out/windows/*/*.exe
             out/windows/*/verification.json
+            out/windows/*/asar.sha256
           if-no-files-found: warn
           retention-days: 14
+
+  baseline:
+    if: github.ref == 'refs/heads/codex/windows-m09' || github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 0b11810a672e3cf768225b27c7171f5cbdd218f7
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22.12.0'
+          cache: npm
+      - run: npm ci
+      - run: node node_modules/electron/install.js
+      - run: npm run electron:build
+      - shell: pwsh
+        run: |
+          $dir = 'out/windows/0.1.10'
+          (Get-FileHash "$dir/win-unpacked/resources/app.asar").Hash | Set-Content "$dir/asar.sha256"
+          Copy-Item scripts/regression-packaged.js,scripts/smoke-packaged.js,scripts/packaged-ui.js $dir
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-baseline
+          path: |
+            out/windows/*/*.exe
+            out/windows/*/verification.json
+            out/windows/*/asar.sha256
+            out/windows/*/*.js
+          if-no-files-found: error
+          retention-days: 3
+
+  install-upgrade:
+    needs: [verify, baseline]
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22.12.0'
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: windows-*
+          path: out/nsis-vm
+      - name: Clean install, in-place upgrade, restart, rollback and uninstall
+        shell: pwsh
+        run: ./.github/windows-install.ps1
