@@ -6,7 +6,7 @@ import { applyTheme, writeTheme } from '../services/theme';
 import App from '../App';
 import DesktopFocusPanel from './DesktopFocusPanel';
 import DesktopSettingsView from './DesktopSettingsView';
-import DesktopW5CWorkbench from './DesktopW5CWorkbench';
+import DesktopW5CWorkbench, { packTimelineLanes } from './DesktopW5CWorkbench';
 import DesktopProfileW5C from './DesktopProfileW5C';
 import type { Task } from '../types';
 
@@ -265,5 +265,198 @@ describe('W5C unified desktop & tablet layout', () => {
     expect(barsBtn).toBeDefined();
     await act(async () => { barsBtn!.click(); });
     expect(container.querySelectorAll('.w5c-year-bar-col').length).toBe(12);
+  });
+
+  it('prevents long inbox task titles from overflowing the W5C column or clipping action buttons', async () => {
+    const longTitle = 'M09 人工点验 - 休眠唤醒跨截止点非常非常长的测试任务标题（1分钟）';
+    const inboxTask = makeTask({
+      id: 't-long',
+      name: longTitle,
+      status: 'inbox',
+      startTime: undefined,
+      durationMinutes: 1,
+      priority: 'none',
+    });
+
+    await act(async () => {
+      root.render(
+        <LanguageProvider>
+          <DesktopW5CWorkbench
+            selectedDate="2026-12-25"
+            isToday
+            timelineMode="daytime"
+            dailyTasks={[inboxTask]}
+            inboxTasks={[inboxTask]}
+            scheduledTasks={[]}
+            activeTask={null}
+            restoredTimerState={null}
+            refreshToken={0}
+            onQuickCreateTask={vi.fn()}
+            onQuickToggleDone={vi.fn()}
+            onStartFocus={vi.fn()}
+            onOpenCurrentSession={vi.fn()}
+            onScheduleTask={vi.fn()}
+            onClickSlot={vi.fn()}
+            onDropTaskToTime={vi.fn()}
+            onDragStart={vi.fn()}
+            onOpenSettingsHabits={vi.fn()}
+            onSaveTaskNote={vi.fn()}
+          />
+        </LanguageProvider>,
+      );
+    });
+
+    const titleBtn = container.querySelector<HTMLButtonElement>('.w5c-trow-title');
+    expect(titleBtn?.getAttribute('title')).toBe(longTitle);
+    expect(container.querySelector('.w5c-sched-btn')?.textContent?.trim()).toBe('排期');
+
+    const { readFileSync } = await import('fs');
+    const { resolve } = await import('path');
+    const css = readFileSync(resolve(process.cwd(), 'src/styles/w5c-desktop.css'), 'utf8');
+    expect(css).toMatch(/\.w5c-task-list\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+    expect(css).toMatch(/\.w5c-trow\s*\{[^}]*min-width:\s*0/);
+    expect(css).toMatch(/\.w5c-habit-pills\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+    expect(css).toMatch(/\.w5c-uplist\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+    expect(css).toMatch(/\.w5c-panel-scroll\s*\{[^}]*overflow-x:\s*hidden/);
+  });
+
+  it('uses 60px/h scrollable timeline scale and packs overlapping or back-to-back short tasks into lanes', async () => {
+    const packed = packTimelineLanes([
+      { task: makeTask({ id: 'a', startTime: '09:00', durationMinutes: 60 }), clippedStart: 540, clippedEnd: 600 },
+      { task: makeTask({ id: 'b', startTime: '09:30', durationMinutes: 45 }), clippedStart: 570, clippedEnd: 615 },
+      { task: makeTask({ id: 'c', startTime: '11:00', durationMinutes: 30 }), clippedStart: 660, clippedEnd: 690 },
+      { task: makeTask({ id: 's1', startTime: '15:00', durationMinutes: 10 }), clippedStart: 900, clippedEnd: 910 },
+      { task: makeTask({ id: 's2', startTime: '15:10', durationMinutes: 10 }), clippedStart: 910, clippedEnd: 920 },
+    ], 26);
+
+    const byId = Object.fromEntries(packed.map((p) => [p.task.id, p]));
+    expect(byId.a.cols).toBe(2);
+    expect(byId.b.cols).toBe(2);
+    expect(byId.a.lane).not.toBe(byId.b.lane);
+    expect(byId.c.cols).toBe(1);
+    expect(byId.s1.cols).toBe(2);
+    expect(byId.s2.cols).toBe(2);
+    expect(byId.s1.lane).not.toBe(byId.s2.lane);
+
+    const t1 = makeTask({ id: 'ov-1', name: '高数强化直播', startTime: '14:00', durationMinutes: 90 });
+    const t2 = makeTask({ id: 'ov-2', name: '导师答疑', startTime: '14:30', durationMinutes: 45, priority: 'P3' });
+    await act(async () => {
+      root.render(
+        <LanguageProvider>
+          <DesktopW5CWorkbench
+            selectedDate="2026-12-25"
+            isToday
+            timelineMode="daytime"
+            dailyTasks={[t1, t2]}
+            inboxTasks={[]}
+            scheduledTasks={[t1, t2]}
+            activeTask={null}
+            restoredTimerState={null}
+            refreshToken={0}
+            onQuickCreateTask={vi.fn()}
+            onQuickToggleDone={vi.fn()}
+            onStartFocus={vi.fn()}
+            onOpenCurrentSession={vi.fn()}
+            onScheduleTask={vi.fn()}
+            onClickSlot={vi.fn()}
+            onDropTaskToTime={vi.fn()}
+            onDragStart={vi.fn()}
+            onOpenSettingsHabits={vi.fn()}
+            onSaveTaskNote={vi.fn()}
+          />
+        </LanguageProvider>,
+      );
+    });
+
+    const axis = container.querySelector<HTMLElement>('.w5c-cal-axis');
+    expect(axis?.style.height).toBe('858px'); // 14 * 60 + 18
+    const ev1 = container.querySelector<HTMLElement>('[data-task-id="ov-1"]');
+    const ev2 = container.querySelector<HTMLElement>('[data-task-id="ov-2"]');
+    expect(ev1?.getAttribute('data-lanes')).toBe('2');
+    expect(ev2?.getAttribute('data-lanes')).toBe('2');
+    expect(ev1?.getAttribute('data-lane')).not.toBe(ev2?.getAttribute('data-lane'));
+    expect(ev1?.style.top).toBe('361px'); // (14-8)*60 + 1
+    expect(ev1?.style.height).toBe('88px'); // 90 - 2
+  });
+
+  it('ticks DesktopFocusPanel live, shows progress bar, pauses inline, and persists focusDisplayMode setting', async () => {
+    vi.useFakeTimers();
+    try {
+      const onTogglePause = vi.fn();
+      const onOpenCurrentSession = vi.fn();
+      const task = makeTask({ id: 't-live', name: '实时倒计时任务', durationMinutes: 10 });
+
+      await act(async () => {
+        root.render(
+          <LanguageProvider>
+            <DesktopFocusPanel
+              activeTask={null}
+              fallbackTask={task}
+              restoredState={{
+                timerId: 'live-1',
+                taskId: task.id,
+                taskName: task.name,
+                taskPriority: task.priority,
+                taskDate: task.date,
+                taskDurationMinutes: 10,
+                mode: 'focus',
+                remainingSeconds: 60,
+                isActive: true,
+              }}
+              onStartFocus={vi.fn()}
+              onTogglePause={onTogglePause}
+              onOpenCurrentSession={onOpenCurrentSession}
+              onToggleComplete={vi.fn()}
+            />
+          </LanguageProvider>,
+        );
+      });
+
+      expect(container.querySelector('.w5c-hero-timer')?.textContent).toBe('01:00');
+      expect(container.querySelector('.w5c-hero-progress')).not.toBeNull();
+
+      await act(async () => {
+        vi.advanceTimersByTime(3100);
+      });
+      expect(container.querySelector('.w5c-hero-timer')?.textContent).toBe('00:57');
+
+      const pauseBtn = container.querySelector<HTMLButtonElement>('.w5c-hpri');
+      expect(pauseBtn?.textContent).toContain('暂停');
+      await act(async () => { pauseBtn!.click(); });
+      expect(onTogglePause).toHaveBeenCalledTimes(1);
+      expect(onOpenCurrentSession).not.toHaveBeenCalled();
+
+      const expandBtn = Array.from(container.querySelectorAll<HTMLButtonElement>('.w5c-hsec'))
+        .find((b) => b.textContent?.includes('展开'));
+      expect(expandBtn).toBeDefined();
+      await act(async () => { expandBtn!.click(); });
+      expect(onOpenCurrentSession).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+
+    await act(async () => {
+      root.render(
+        <LanguageProvider>
+          <DesktopSettingsView
+            dateEyebrow="2026-12-25"
+            themePreference="dark"
+            refreshToken={0}
+            onChangeTheme={vi.fn()}
+            onOpenHabits={vi.fn()}
+            onOpenSettingsDialog={vi.fn()}
+            onChangeLanguage={vi.fn()}
+          />
+        </LanguageProvider>,
+      );
+    });
+
+    const panelBtn = container.querySelector<HTMLButtonElement>('[data-focus-display="panel"]');
+    const modalBtn = container.querySelector<HTMLButtonElement>('[data-focus-display="modal"]');
+    expect(modalBtn?.getAttribute('aria-pressed')).toBe('true');
+    expect(panelBtn?.getAttribute('aria-pressed')).toBe('false');
+    await act(async () => { panelBtn!.click(); });
+    expect(panelBtn?.getAttribute('aria-pressed')).toBe('true');
+    expect(JSON.parse(localStorage.getItem(KEYS.FOCUS_SETTINGS) || '{}').focusDisplayMode).toBe('panel');
   });
 });

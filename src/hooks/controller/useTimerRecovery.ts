@@ -2,7 +2,8 @@ import { Dispatch, useCallback, useEffect, useRef } from 'react';
 import { TimerSessionSnapshot } from '../../components/PomodoroTimer';
 import { isAndroid } from '../../services/platform';
 import { getCompletedNativeFocus } from '../../services/nativeRuntime';
-import { electronIPC } from '../../services/electronIPC';
+import { electronIPC, focusRuntime } from '../../services/electronIPC';
+import { getFocusSettings } from '../../services/focusSettings';
 import { initializeDay, updateTask } from '../../services/storage';
 import { flushStorageWrites } from '../../services/storage/localStorageStore';
 import { setActiveTaskIds } from '../../services/taskActivity';
@@ -42,6 +43,8 @@ export const useTimerRecovery = ({
 }: UseTimerRecoveryOptions) => {
   const tRef = useRef(t);
   tRef.current = t;
+  const restoredStateRef = useRef(timerPanel.restoredState);
+  restoredStateRef.current = timerPanel.restoredState;
 
   useEffect(() => {
     let cancelled = false;
@@ -104,20 +107,26 @@ export const useTimerRecovery = ({
         };
 
         dispatch({ type: 'SET_TIMER_SESSION', restoredState });
-        dispatch({
-          type: 'OPEN_TIMER_FOR_TASK',
-          task: {
-            id: restoredState.taskId,
-            habitId: restoredState.taskHabitId,
-            origin: restoredState.taskHabitId ? 'habit' : 'manual',
-            name: restoredState.taskName,
-            priority: restoredState.taskPriority,
-            status: 'scheduled',
-            date: restoredState.taskDate,
-            durationMinutes: restoredState.taskDurationMinutes,
-            startTime: restoredState.taskStartTime,
-          },
-        });
+        const preferPanel = !isAndroid()
+          && typeof window !== 'undefined'
+          && window.innerWidth >= 768
+          && getFocusSettings().focusDisplayMode === 'panel';
+        if (!preferPanel) {
+          dispatch({
+            type: 'OPEN_TIMER_FOR_TASK',
+            task: {
+              id: restoredState.taskId,
+              habitId: restoredState.taskHabitId,
+              origin: restoredState.taskHabitId ? 'habit' : 'manual',
+              name: restoredState.taskName,
+              priority: restoredState.taskPriority,
+              status: 'scheduled',
+              date: restoredState.taskDate,
+              durationMinutes: restoredState.taskDurationMinutes,
+              startTime: restoredState.taskStartTime,
+            },
+          });
+        }
         dispatch({ type: 'CLOSE_RECOVERY_PROMPT' });
       } catch (error) {
         if (!cancelled) console.error('Failed to restore pomodoro state', error);
@@ -134,11 +143,56 @@ export const useTimerRecovery = ({
   }, [dispatch]);
 
   useEffect(() => electronIPC.onPomodoroUpdate(update => {
-    if (update.isFinished && update.completionPersisted || update.stopped) {
+    if (update.stopped) {
+      void flushStorageWrites().then(() => loadData(selectedDate)).catch(reportStorageError);
+      dispatch({ type: 'SET_TIMER_SESSION', restoredState: null });
+      return;
+    }
+    if (update.isFinished && update.completionPersisted) {
       void flushStorageWrites().then(() => loadData(selectedDate)).catch(reportStorageError);
       if (update.taskMissing) dispatch({ type: 'OPEN_ALERT', message: t('orphan_focus_saved'), tone: 'success' });
-      if (update.stopped) dispatch({ type: 'SET_TIMER_SESSION', restoredState: null });
+      const prev = restoredStateRef.current;
+      if (prev && prev.timerId === update.timerId.replace(/_break$/, '')) {
+        dispatch({
+          type: 'SET_TIMER_SESSION',
+          restoredState: {
+            ...prev,
+            mode: update.isFocusMode ? 'focus' : 'break',
+            remainingSeconds: 0,
+            isActive: false,
+            focusCompleted: Boolean(update.isFocusMode),
+          },
+        });
+      }
+      return;
     }
+    // Keep background countdown synced even when the full-screen modal is closed.
+    const baseTimerId = update.timerId.replace(/_break$/, '');
+    const prev = restoredStateRef.current;
+    const nextTask = prev && prev.timerId === baseTimerId
+      ? prev
+      : (() => {
+          const built = buildTimerDisplayTask(update, t(update.isFocusMode ? 'focus_mode' : 'break_task_name'));
+          return {
+            timerId: baseTimerId,
+            taskId: built.id,
+            taskHabitId: built.habitId,
+            taskName: built.name,
+            taskPriority: built.priority,
+            taskDate: built.date,
+            taskStartTime: built.startTime,
+            taskDurationMinutes: built.durationMinutes,
+          };
+        })();
+    dispatch({
+      type: 'SET_TIMER_SESSION',
+      restoredState: {
+        ...nextTask,
+        mode: update.isFocusMode ? 'focus' : 'break',
+        remainingSeconds: Math.max(0, Math.ceil(update.remaining / 1000)),
+        isActive: Boolean(update.isActive),
+      },
+    });
   }), [dispatch, loadData, reportStorageError, selectedDate, t]);
 
   const reopenExistingTimer = useCallback(() => {
@@ -171,16 +225,81 @@ export const useTimerRecovery = ({
     } catch (error) { reportStorageError(error); }
   }, [dispatch, reportStorageError, t]);
 
+  const toggleCurrentSession = useCallback(async () => {
+    const current = restoredStateRef.current;
+    if (!current) return;
+    const fullTimerId = current.mode === 'break' ? `${current.timerId}_break` : current.timerId;
+    try {
+      if (electronIPC.getIsElectron() || isAndroid()) {
+        await focusRuntime.toggle(fullTimerId);
+      } else {
+        dispatch({
+          type: 'SET_TIMER_SESSION',
+          restoredState: { ...current, isActive: !current.isActive },
+        });
+      }
+    } catch (error) {
+      reportStorageError(error);
+    }
+  }, [dispatch, reportStorageError]);
+
   const handleDirectFocus = useCallback(async (task: Task) => {
     if (isTaskCompleted(task)) return;
     if (task.date !== getTodayStr() || !['inbox', 'scheduled'].includes(task.status)) return;
     try {
       if ((await electronIPC.getActiveTimers(true)).length) { await openCurrentSession(); return; }
       if (isTaskCompleted(task)) return;
+      const preferences = getFocusSettings();
+      const usePanelOnly = !isAndroid()
+        && electronIPC.getIsElectron()
+        && typeof window !== 'undefined'
+        && window.innerWidth >= 768
+        && preferences.focusDisplayMode === 'panel';
+      if (usePanelOnly) {
+        const timerId = `timer_${task.id}_${Date.now()}`;
+        const started = await focusRuntime.start({
+          timerId,
+          duration: task.durationMinutes * 60,
+          isFocusMode: true,
+          notificationsEnabled: preferences.notificationsEnabled,
+          vibrationEnabled: preferences.vibrationEnabled,
+          soundEnabled: preferences.soundEnabled,
+          breakDurationSeconds: preferences.breakDurationMinutes * 60,
+          taskId: task.id,
+          taskHabitId: task.habitId,
+          taskName: task.name,
+          taskDate: task.date,
+          taskPriority: task.priority,
+          taskDurationMinutes: task.durationMinutes,
+          notificationMessages: {
+            focusCompleteTitle: t('notification_focus_complete_title'),
+            focusCompleteBody: t('notification_focus_complete_body', { task: task.name }),
+            breakFinishedTitle: t('notification_break_finished_title'),
+            breakFinishedBody: t('notification_break_finished_body'),
+          },
+        });
+        dispatch({
+          type: 'SET_TIMER_SESSION',
+          restoredState: {
+            timerId,
+            taskId: task.id,
+            taskHabitId: task.habitId,
+            taskName: task.name,
+            taskPriority: task.priority,
+            taskDate: task.date,
+            taskStartTime: task.startTime,
+            taskDurationMinutes: task.durationMinutes,
+            mode: 'focus',
+            remainingSeconds: Math.max(0, Math.ceil(started.remaining / 1000)),
+            isActive: Boolean(started.isActive),
+          },
+        });
+        return;
+      }
       dispatch({ type: 'SET_TIMER_SESSION', restoredState: null });
       dispatch({ type: 'OPEN_TIMER_FOR_TASK', task, autoStart: true });
     } catch (error) { reportStorageError(error); }
-  }, [dispatch, openCurrentSession, reportStorageError]);
+  }, [dispatch, openCurrentSession, reportStorageError, t]);
 
   const handleTaskComplete = useCallback(async (task: Task, actualFocusMinutes?: number, keepOpen = false): Promise<boolean> => {
     try {
@@ -218,6 +337,24 @@ export const useTimerRecovery = ({
       return false;
     }
   }, [dispatch, loadData, reportStorageError, selectedDate, t]);
+
+  const completeCurrentSession = useCallback(async (task?: Task) => {
+    const current = restoredStateRef.current;
+    if (!current || current.mode !== 'focus' || current.focusCompleted) return false;
+    if (task && current.taskId !== task.id) return false;
+    try {
+      if (electronIPC.getIsElectron() || isAndroid()) {
+        await focusRuntime.complete(current.timerId);
+        return true;
+      }
+      const target = task || findStoredTimerTask(current.taskId, current.taskDate);
+      if (target) await handleTaskComplete(target, Math.max(1, Math.round((target.durationMinutes * 60 - current.remainingSeconds) / 60)));
+      return true;
+    } catch (error) {
+      reportStorageError(error);
+      return false;
+    }
+  }, [handleTaskComplete, reportStorageError]);
 
   const clearTimerSession = useCallback(() => {
     dispatch({ type: 'SET_TIMER_SESSION', restoredState: null });
@@ -305,6 +442,8 @@ export const useTimerRecovery = ({
     reopenExistingTimer,
     openCurrentSession,
     handleDirectFocus,
+    toggleCurrentSession,
+    completeCurrentSession,
     handleTaskComplete,
     clearTimerSession,
     closeTimer,

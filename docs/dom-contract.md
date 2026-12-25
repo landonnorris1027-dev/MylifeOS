@@ -11,13 +11,13 @@
 
 | 项目 | 数量 | 说明 |
 | --- | --- | --- |
-| 选择器契约 | 154 | 测试直接查询的 DOM 选择器 |
+| 选择器契约 | 166 | 测试直接查询的 DOM 选择器 |
 | 依赖它们的测试文件 | 28 | 改契约的影响面 |
-| 直接断言的可见文案 | 74 | 文案改动会断的断言 |
+| 直接断言的可见文案 | 76 | 文案改动会断的断言 |
 | 结构 | 4 | 依赖 DOM 层级或兄弟顺序 |
-| 类名 | 76 | 依赖样式类名 |
+| 类名 | 84 | 依赖样式类名 |
 | 组合 | 8 | 组合选择器 |
-| 语义 | 51 | 依赖 role / aria-* / data-* / title 等语义属性 |
+| 语义 | 55 | 依赖 role / aria-* / data-* / title 等语义属性 |
 | 标签 | 15 | 只依赖标签名 |
 
 ## 文案型选择器（切语言就会失配）
@@ -48,7 +48,7 @@ _依赖 DOM 层级或兄弟顺序 · 4 条_
 
 ## 类名契约（改样式类就断）
 
-_依赖样式类名 · 76 条_
+_依赖样式类名 · 84 条_
 
 | 选择器 | 使用处 | 使用者 |
 | --- | --- | --- |
@@ -75,6 +75,7 @@ _依赖样式类名 · 76 条_
 | `.h-slot-grid button` | 1 | `components/h-redesign.test.tsx` |
 | `.h-slot-pick-item` | 1 | `components/h-redesign.test.tsx` |
 | `.h-unplan-btn` | 1 | `components/h-redesign.test.tsx` |
+| `.motion-clock-digits` | 1 | `components/PomodoroTimer.test.tsx` |
 | `.motion-container` | 1 | `app-views.a11y.test.tsx` |
 | `.motion-focus-primary` | 2 | `components/PomodoroTimer.test.tsx`<br>`m04-focus-reliability.test.tsx` |
 | `.motion-saved-actions` | 1 | `components/PomodoroTimer.test.tsx` |
@@ -109,11 +110,16 @@ _依赖样式类名 · 76 条_
 | `.ui-command-item` | 1 | `components/CommandPalette.test.tsx` |
 | `.ui-command-item-label` | 1 | `components/CommandPalette.test.tsx` |
 | `.ui-toast-action` | 1 | `ui/toast.test.tsx` |
+| `.w5c-cal-axis` | 1 | `components/w5c-desktop.test.tsx` |
 | `.w5c-cal-end` | 1 | `components/w5c-desktop.test.tsx` |
 | `.w5c-cal-hour` | 1 | `components/w5c-desktop.test.tsx` |
 | `.w5c-dur-pill` | 1 | `components/w5c-desktop.test.tsx` |
+| `.w5c-hero-progress` | 1 | `components/w5c-desktop.test.tsx` |
+| `.w5c-hero-timer` | 1 | `components/w5c-desktop.test.tsx` |
 | `.w5c-hero.is-day` | 1 | `components/w5c-desktop.test.tsx` |
 | `.w5c-hero.is-night` | 1 | `components/w5c-desktop.test.tsx` |
+| `.w5c-hpri` | 1 | `components/w5c-desktop.test.tsx` |
+| `.w5c-hsec` | 1 | `components/w5c-desktop.test.tsx` |
 | `.w5c-kpi-tile` | 1 | `components/w5c-desktop.test.tsx` |
 | `.w5c-mat-col` | 1 | `components/w5c-desktop.test.tsx` |
 | `.w5c-prof-top-right .w5c-seg-pill button` | 1 | `components/w5c-desktop.test.tsx` |
@@ -122,7 +128,9 @@ _依赖样式类名 · 76 条_
 | `.w5c-rail button` | 1 | `hooks/useAppShortcuts.test.tsx` |
 | `.w5c-rail-btn span` | 1 | `components/w5c-desktop.test.tsx` |
 | `.w5c-readout-bar` | 1 | `components/w5c-desktop.test.tsx` |
+| `.w5c-sched-btn` | 1 | `components/w5c-desktop.test.tsx` |
 | `.w5c-subbar` | 1 | `components/w5c-desktop.test.tsx` |
+| `.w5c-trow-title` | 1 | `components/w5c-desktop.test.tsx` |
 | `.w5c-undo-btn` | 1 | `components/w5c-desktop.test.tsx` |
 | `.w5c-year-bar-col` | 1 | `components/w5c-desktop.test.tsx` |
 | `details.h-exact-fold` | 1 | `components/h-redesign.test.tsx` |
@@ -146,7 +154,7 @@ _组合选择器 · 8 条_
 
 ## 语义契约（推荐长期依赖）
 
-_依赖 role / aria-* / data-* / title 等语义属性 · 51 条_
+_依赖 role / aria-* / data-* / title 等语义属性 · 55 条_
 
 | 选择器 | 使用处 | 使用者 |
 | --- | --- | --- |
@@ -157,6 +165,8 @@ _依赖 role / aria-* / data-* / title 等语义属性 · 51 条_
 | `[aria-live]` | 1 | `components/FocusCharts.test.tsx` |
 | `[aria-selected="true"]` | 1 | `components/h-redesign.test.tsx` |
 | `[data-category="unassigned"]` | 1 | `m05-statistics-accuracy.test.tsx` |
+| `[data-focus-display="modal"]` | 1 | `components/w5c-desktop.test.tsx` |
+| `[data-focus-display="panel"]` | 1 | `components/w5c-desktop.test.tsx` |
 | `[data-modal-cancel]` | 2 | `components/M03Restore.test.tsx`<br>`components/dialog-actions.test.tsx` |
 | `[data-motion-state="closed"]` | 1 | `components/M03Restore.test.tsx` |
 | `[data-overlay]` | 1 | `hooks/useMotionPresence.test.tsx` |
@@ -171,6 +181,8 @@ _依赖 role / aria-* / data-* / title 等语义属性 · 51 条_
 | `[data-slot="settings-trigger"]` | 1 | `app-views.a11y.test.tsx` |
 | `[data-slot="toast"]` | 2 | `components/dialog-actions.test.tsx`<br>`ui/toast.test.tsx` |
 | `[data-slot="toaster"]` | 1 | `ui/toast.test.tsx` |
+| `[data-task-id="ov-1"]` | 1 | `components/w5c-desktop.test.tsx` |
+| `[data-task-id="ov-2"]` | 1 | `components/w5c-desktop.test.tsx` |
 | `[data-task-id]` | 2 | `components/CompletedTaskCard.test.tsx`<br>`components/TaskCard.test.tsx` |
 | `[data-testid="first-input"]` | 1 | `hooks/useModalBehavior.test.tsx` |
 | `[data-testid="last-button"]` | 1 | `hooks/useModalBehavior.test.tsx` |
@@ -229,6 +241,8 @@ _只依赖标签名 · 15 条_
 | 文案 | 使用者 |
 | --- | --- |
 | 0/20 | `components/w5c-desktop.test.tsx` |
+| 00:57 | `components/w5c-desktop.test.tsx` |
+| 01:00 | `components/w5c-desktop.test.tsx` |
 | 09:00–09:30 | `components/FocusCharts.test.tsx` |
 | 09:07 | `components/TaskCard.test.tsx` |
 | 1 / 2 | `components/DesktopFocusStats.test.tsx` |
@@ -279,7 +293,7 @@ _只依赖标签名 · 15 条_
 | 搜索 | `components/w5c-desktop.test.tsx` |
 | 撤销 | `components/w5c-desktop.test.tsx`<br>`ui/toast.test.tsx` |
 | 数学真题精练 | `components/FocusCharts.test.tsx` |
-| 暂停 | `components/PomodoroTimer.test.tsx` |
+| 暂停 | `components/PomodoroTimer.test.tsx`<br>`components/w5c-desktop.test.tsx` |
 | 暂无已完成任务的实际计时 | `components/CompletedFocusDistribution.test.tsx` |
 | 最多 60 字 | `ui/field.test.tsx` |
 | 未能创建当前数据备份，已停止恢复。 | `components/HabitConfig.test.tsx`<br>`components/M03Restore.test.tsx` |

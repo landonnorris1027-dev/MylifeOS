@@ -11,6 +11,7 @@ interface DesktopFocusPanelProps {
   fallbackTask: Task | null;
   restoredState: TimerSessionSnapshot | null;
   onStartFocus: (task: Task) => void;
+  onTogglePause?: () => void;
   onOpenCurrentSession: () => void;
   onToggleComplete: (task: Task) => void;
 }
@@ -32,6 +33,7 @@ export const DesktopFocusPanel: React.FC<DesktopFocusPanelProps> = ({
   fallbackTask,
   restoredState,
   onStartFocus,
+  onTogglePause,
   onOpenCurrentSession,
   onToggleComplete,
 }) => {
@@ -63,16 +65,39 @@ export const DesktopFocusPanel: React.FC<DesktopFocusPanelProps> = ({
   const displayPriority: Task['priority'] = restoredState?.taskPriority || displayTask?.priority || 'none';
   const displayDuration = restoredState?.taskDurationMinutes || displayTask?.durationMinutes || 0;
   const displayStartTime = restoredState?.taskStartTime || displayTask?.startTime;
-  const displaySeconds = restoredState
-    ? restoredState.remainingSeconds
-    : displayDuration * 60;
 
   const isRunning = Boolean(restoredState?.isActive);
   const isBreak = restoredState?.mode === 'break';
+  const isSaved = Boolean(restoredState?.focusCompleted && !isBreak);
+
+  // Smoothly tick down second-by-second while running, re-syncing whenever the runtime pushes an update.
+  const [liveSeconds, setLiveSeconds] = useState<number>(() =>
+    restoredState ? restoredState.remainingSeconds : displayDuration * 60,
+  );
+  useEffect(() => {
+    const base = restoredState ? restoredState.remainingSeconds : displayDuration * 60;
+    setLiveSeconds(base);
+    if (!restoredState?.isActive || base <= 0) return undefined;
+    const startedAt = Date.now();
+    const id = window.setInterval(() => {
+      const elapsed = Math.floor((Date.now() - startedAt) / 1000);
+      setLiveSeconds(Math.max(0, base - elapsed));
+    }, 250);
+    return () => window.clearInterval(id);
+  }, [restoredState?.timerId, restoredState?.mode, restoredState?.remainingSeconds, restoredState?.isActive, displayDuration]);
+
+  const displaySeconds = hasSession ? liveSeconds : displayDuration * 60;
+  const totalSeconds = Math.max(1, (isBreak ? (restoredState?.remainingSeconds ? Math.max(restoredState.remainingSeconds, displaySeconds) : 300) : displayDuration * 60));
+  const progressPct = hasSession && !isSaved
+    ? Math.max(0, Math.min(100, ((totalSeconds - displaySeconds) / totalSeconds) * 100))
+    : isSaved ? 100 : 0;
+
   const statusText = hasSession
-    ? isBreak
-      ? (isRunning ? (zh ? '休息进行中' : 'Break running') : (zh ? '休息已暂停' : 'Break paused'))
-      : (isRunning ? (zh ? '专注进行中' : 'Focus running') : (zh ? '专注已暂停' : 'Focus paused'))
+    ? isSaved
+      ? (zh ? '专注已完成' : 'Focus saved')
+      : isBreak
+        ? (isRunning ? (zh ? '休息进行中' : 'Break running') : (zh ? '休息已暂停' : 'Break paused'))
+        : (isRunning ? (zh ? '专注进行中' : 'Focus running') : (zh ? '专注已暂停' : 'Focus paused'))
     : (zh ? '准备开始专注' : 'Ready to focus');
 
   const timeRangeText = displayStartTime && displayDuration > 0
@@ -124,23 +149,28 @@ export const DesktopFocusPanel: React.FC<DesktopFocusPanelProps> = ({
       </div>
       <div className="w5c-hero-controls">
         <div className="w5c-hero-timer-row">
-          <div className="w5c-hero-timer">{formatClock(displaySeconds)}</div>
+          <div className="w5c-hero-timer" aria-live="off">{formatClock(displaySeconds)}</div>
           {displayDuration > 0 && (
             <span className="w5c-hero-tag">{priorityTag(displayPriority, zh)}</span>
           )}
         </div>
+        {hasSession && (
+          <div className="w5c-hero-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progressPct)}>
+            <i style={{ width: `${progressPct.toFixed(1)}%` }} />
+          </div>
+        )}
         <div className="w5c-hero-acts">
           {hasSession ? (
             <>
               <button
                 type="button"
                 className="w5c-hpri"
-                onClick={onOpenCurrentSession}
+                onClick={isSaved ? onOpenCurrentSession : (onTogglePause || onOpenCurrentSession)}
               >
-                {isRunning ? <Pause size={13} aria-hidden="true" /> : <Play size={13} fill="currentColor" aria-hidden="true" />}
-                <span>{isRunning ? (zh ? '控制计时' : 'Controls') : (zh ? '继续专注' : 'Resume')}</span>
+                {isSaved ? <Coffee size={13} aria-hidden="true" /> : isRunning ? <Pause size={13} aria-hidden="true" /> : <Play size={13} fill="currentColor" aria-hidden="true" />}
+                <span>{isSaved ? (zh ? '开始休息' : 'Break') : isRunning ? (zh ? '暂停' : 'Pause') : (zh ? '继续' : 'Resume')}</span>
               </button>
-              {displayTask && !isBreak && (
+              {displayTask && !isBreak && !isSaved && (
                 <button
                   type="button"
                   className="w5c-hsec"
@@ -155,8 +185,8 @@ export const DesktopFocusPanel: React.FC<DesktopFocusPanelProps> = ({
                 className="w5c-hsec"
                 onClick={onOpenCurrentSession}
               >
-                <Coffee size={13} aria-hidden="true" />
-                <span>{zh ? '休息' : 'Break'}</span>
+                <Maximize2 size={12} aria-hidden="true" />
+                <span>{zh ? '展开' : 'Expand'}</span>
               </button>
             </>
           ) : (

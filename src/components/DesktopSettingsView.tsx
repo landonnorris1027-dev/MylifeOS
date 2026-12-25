@@ -65,6 +65,10 @@ export const DesktopSettingsView: React.FC<DesktopSettingsViewProps> = ({
     const next = saveFocusSettings({ ...focusSettings, soundEnabled: !focusSettings.soundEnabled });
     setFocusSettings(next);
   };
+  const setFocusDisplayMode = (mode: 'modal' | 'panel') => {
+    const next = saveFocusSettings({ ...focusSettings, focusDisplayMode: mode });
+    setFocusSettings(next);
+  };
   const weeklyTargetHours = Math.round((profileSettings.weeklyTargetMinutes / 60) * 10) / 10;
 
   const weekdayLabel = (habit: Habit) => {
@@ -172,6 +176,29 @@ export const DesktopSettingsView: React.FC<DesktopSettingsViewProps> = ({
                 onChange={toggleSound}
                 aria-label={zh ? '计时提示音' : 'Timer sound'}
               />
+            </div>
+
+            <div className="w5c-pref-row" id="w5c-focus-display-row">
+              <div>
+                <strong>{zh ? '专注默认模式' : 'Focus display mode'}</strong>
+                <small>{zh ? '开始专注时打开大弹窗，或仅在右侧小面板计时' : 'Open full focus modal or run in the right panel'}</small>
+              </div>
+              <div className="w5c-seg-pill" role="group" aria-label={zh ? '专注默认模式' : 'Focus display mode'}>
+                {([
+                  ['modal', zh ? '大弹窗' : 'Full modal'],
+                  ['panel', zh ? '仅右侧小面板' : 'Side panel'],
+                ] as const).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    data-focus-display={key}
+                    aria-pressed={(focusSettings.focusDisplayMode || 'modal') === key}
+                    onClick={() => setFocusDisplayMode(key)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div className="w5c-pref-row">

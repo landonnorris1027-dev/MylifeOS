@@ -165,6 +165,8 @@ export default function App() {
     setTimelineMode,
     setIntervalMinutes,
     handleDirectFocus,
+    toggleCurrentSession,
+    completeCurrentSession,
     openCurrentSession,
     handleUndoTaskOperation,
     handleBatchReschedule,
@@ -209,6 +211,21 @@ export default function App() {
   } = actions;
 
   useTaskLayout(motionRef, inboxTasks, scheduledTasks, `${view}:${selectedDate}:${mobilePane}`);
+  const [mobileLiveSeconds, setMobileLiveSeconds] = React.useState(0);
+  React.useEffect(() => {
+    const base = restoredTimerState ? restoredTimerState.remainingSeconds : 0;
+    setMobileLiveSeconds(base);
+    if (!restoredTimerState?.isActive || base <= 0) return undefined;
+    const startedAt = Date.now();
+    const id = window.setInterval(() => {
+      setMobileLiveSeconds(Math.max(0, base - Math.floor((Date.now() - startedAt) / 1000)));
+    }, 250);
+    return () => window.clearInterval(id);
+  }, [restoredTimerState?.timerId, restoredTimerState?.mode, restoredTimerState?.remainingSeconds, restoredTimerState?.isActive]);
+  const formatLiveMmSs = (secs: number) => {
+    const safe = Math.max(0, Math.floor(secs));
+    return `${String(Math.floor(safe / 60)).padStart(2, '0')}:${String(safe % 60).padStart(2, '0')}`;
+  };
   const formatHours = (minutes: number) => (minutes / 60).toFixed(1);
   const formatDurZh = (minutes: number) => {
     if (minutes < 60) return language === 'zh' ? `${minutes} 分钟` : `${minutes}m`;
@@ -296,6 +313,10 @@ export default function App() {
 
   const handleMobileQuickToggleDone = React.useCallback((task: Task) => {
     try {
+      if (task.status !== 'completed' && restoredTimerState && restoredTimerState.taskId === task.id && restoredTimerState.mode === 'focus' && !restoredTimerState.focusCompleted) {
+        void completeCurrentSession(task);
+        return;
+      }
       if (task.status === 'completed') {
         updateTask({
           ...task,
@@ -312,7 +333,7 @@ export default function App() {
     } catch (error) {
       reportStorageError(error);
     }
-  }, [loadData, reportStorageError, selectedDate]);
+  }, [completeCurrentSession, loadData, reportStorageError, restoredTimerState, selectedDate]);
 
   const toggleGapFold = React.useCallback((gapStart: number) => {
     setFoldedGaps((prev) => {
@@ -682,6 +703,22 @@ export default function App() {
             </div>
             <span>{inboxTasks.length + scheduledTasks.length} {language === 'zh' ? '项任务' : 'tasks'}</span>
           </div>
+          {restoredTimerState && !activeTask && (
+            <button
+              type="button"
+              className="h-live-session-pill"
+              onClick={() => void openCurrentSession()}
+              aria-label={language === 'zh' ? '回到当前计时' : 'Return to active timer'}
+            >
+              <span className={`h-live-dot${restoredTimerState.isActive ? ' is-running' : ''}`} aria-hidden="true" />
+              <span className="h-live-name">
+                {restoredTimerState.mode === 'break'
+                  ? (language === 'zh' ? '休息' : 'Break')
+                  : restoredTimerState.taskName}
+              </span>
+              <span className="h-live-clock">{formatLiveMmSs(mobileLiveSeconds)}</span>
+            </button>
+          )}
         </div>
         )}
         <section className="motion-overview" aria-label={t('today_load_title')}>
@@ -1055,6 +1092,7 @@ export default function App() {
             onQuickCreateTask={handleManualTaskCreate}
             onQuickToggleDone={handleMobileQuickToggleDone}
             onStartFocus={(task) => void handleDirectFocus(task)}
+            onTogglePauseSession={() => void toggleCurrentSession()}
             onOpenCurrentSession={() => void openCurrentSession()}
             onScheduleTask={(task) => setQuickScheduleTask(task)}
             onClickSlot={(timeLabel) => setSlotPickTime(timeLabel)}

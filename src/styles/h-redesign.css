@@ -1814,3 +1814,46 @@
   background: color-mix(in srgb, var(--border) 80%, transparent);
   color: var(--muted-foreground);
 }
+.dark .h-day-pop-state.is-todo {
+  background: color-mix(in srgb, var(--border) 80%, transparent);
+  color: var(--muted-foreground);
+}
+
+.h-live-session-pill {
+  margin-top: 8px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--primary) 35%, transparent);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 12.5px;
+  font-weight: 680;
+}
+.h-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted-foreground);
+  flex: none;
+}
+.h-live-dot.is-running {
+  background: #22c55e;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.22);
+}
+.h-live-name {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.h-live-clock {
+  font-variant-numeric: tabular-nums;
+  font-weight: 780;
+  flex: none;
+}

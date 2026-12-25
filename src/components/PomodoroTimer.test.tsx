@@ -46,13 +46,14 @@ describe('PomodoroTimer task completion', () => {
   });
 
   it.each([
-    ['zh', 'focus', 61, '2 分钟'],
-    ['zh', 'focus', 60, '1 分钟'],
-    ['zh', 'focus', 1, '1 分钟'],
-    ['en', 'break', 61, '2 min'],
-    ['en', 'break', 60, '1 min'],
-    ['en', 'break', 1, '1 min'],
-  ] as const)('shows whole remaining minutes in %s %s at %i seconds', async (language, mode, remainingSeconds, expected) => {
+    ['zh', 'focus', 61, '01:01'],
+    ['zh', 'focus', 60, '01:00'],
+    ['zh', 'focus', 59, '00:59'],
+    ['zh', 'focus', 1, '00:01'],
+    ['en', 'break', 599, '09:59'],
+    ['en', 'break', 60, '01:00'],
+    ['en', 'break', 1, '00:01'],
+  ] as const)('shows live MM:SS countdown in %s %s at %i seconds', async (language, mode, remainingSeconds, expected) => {
     setStorageItem(KEYS.LANGUAGE, language);
     const onSessionStateChange = vi.fn();
     const onComplete = vi.fn();
@@ -61,8 +62,7 @@ describe('PomodoroTimer task completion', () => {
       restoredState={{ timerId: 'minute-display', taskId: task.id, taskName: task.name,
         taskDate: task.date, taskPriority: task.priority, taskDurationMinutes: 25,
         mode, remainingSeconds, isActive: false }} /></LanguageProvider>));
-    expect(container.textContent).toContain(expected);
-    expect(container.textContent).not.toMatch(/\d+:\d{2}/);
+    expect(container.querySelector('.motion-clock-digits')?.textContent).toBe(expected);
     expect(onSessionStateChange).toHaveBeenCalledWith(expect.objectContaining({ remainingSeconds, mode }));
     expect(onComplete).not.toHaveBeenCalled();
   });

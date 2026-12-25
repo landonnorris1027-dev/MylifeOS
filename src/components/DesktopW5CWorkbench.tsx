@@ -30,6 +30,7 @@ interface DesktopW5CWorkbenchProps {
   onQuickCreateTask: (input: { name: string; durationMinutes: number; priority: 'none' }) => void;
   onQuickToggleDone: (task: Task) => void;
   onStartFocus: (task: Task) => void;
+  onTogglePauseSession?: () => void;
   onOpenCurrentSession: () => void;
   onScheduleTask: (task: Task) => void;
   onClickSlot: (timeLabel: string) => void;
@@ -41,6 +42,69 @@ interface DesktopW5CWorkbenchProps {
 }
 
 const DURATIONS = [15, 25, 45, 60] as const;
+
+export interface PackedTimelineEvent {
+  task: Task;
+  clippedStart: number;
+  clippedEnd: number;
+  lane: number;
+  cols: number;
+}
+
+/**
+ * Packs overlapping (or visually colliding short) timeline events into
+ * side-by-side lanes so no task block covers another.
+ */
+export function packTimelineLanes(
+  items: Array<{ task: Task; clippedStart: number; clippedEnd: number }>,
+  minVisualMinutes: number,
+): PackedTimelineEvent[] {
+  const sorted = items
+    .map((item) => ({
+      ...item,
+      visEnd: Math.max(item.clippedEnd, item.clippedStart + minVisualMinutes),
+    }))
+    .sort((a, b) => a.clippedStart - b.clippedStart || (b.clippedEnd - b.clippedStart) - (a.clippedEnd - a.clippedStart) || a.task.id.localeCompare(b.task.id));
+
+  const out: PackedTimelineEvent[] = [];
+  let cluster: Array<typeof sorted[number] & { lane?: number }> = [];
+  let clusterEnd = -1;
+
+  const flush = () => {
+    if (cluster.length === 0) return;
+    const laneEnds: number[] = [];
+    for (const item of cluster) {
+      let lane = laneEnds.findIndex((end) => end <= item.clippedStart);
+      if (lane === -1) {
+        lane = laneEnds.length;
+        laneEnds.push(item.visEnd);
+      } else {
+        laneEnds[lane] = item.visEnd;
+      }
+      item.lane = lane;
+    }
+    const cols = laneEnds.length;
+    for (const item of cluster) {
+      out.push({
+        task: item.task,
+        clippedStart: item.clippedStart,
+        clippedEnd: item.clippedEnd,
+        lane: item.lane ?? 0,
+        cols,
+      });
+    }
+    cluster = [];
+    clusterEnd = -1;
+  };
+
+  for (const item of sorted) {
+    if (cluster.length > 0 && item.clippedStart >= clusterEnd) flush();
+    cluster.push(item);
+    clusterEnd = Math.max(clusterEnd, item.visEnd);
+  }
+  flush();
+  return out;
+}
 
 const priorityClass = (p: Task['priority']) => {
   if (p === 'P1') return 'is-p1';
@@ -106,6 +170,7 @@ export const DesktopW5CWorkbench: React.FC<DesktopW5CWorkbenchProps> = ({
   onQuickCreateTask,
   onQuickToggleDone,
   onStartFocus,
+  onTogglePauseSession,
   onOpenCurrentSession,
   onScheduleTask,
   onClickSlot,
@@ -169,9 +234,40 @@ export const DesktopW5CWorkbench: React.FC<DesktopW5CWorkbenchProps> = ({
 
   const startHr = timelineMode === 'fullDay' ? 0 : 8;
   const endHr = timelineMode === 'fullDay' ? 24 : 22;
-  const pxPerHr = 42;
+  const pxPerHr = 60;
   const pxPerMin = pxPerHr / 60;
+  const minEventHeight = 24;
   const totalAxisHeight = (endHr - startHr) * pxPerHr;
+  const autoScrolledKeyRef = useRef<string>('');
+
+  // Auto-scroll timeline near the current time (once per date / mode) without overriding user scrolls
+  useEffect(() => {
+    const key = `${selectedDate}:${timelineMode}:${isToday ? 'today' : 'other'}`;
+    if (autoScrolledKeyRef.current === key) return;
+    autoScrolledKeyRef.current = key;
+    const el = calScrollRef.current;
+    if (!el) return;
+    const targetHr = isToday
+      ? Math.max(startHr, Math.min(endHr - 2, nowMinutes / 60 - 1.5))
+      : startHr;
+    el.scrollTop = Math.max(0, (targetHr - startHr) * pxPerHr);
+  }, [endHr, isToday, nowMinutes, pxPerHr, selectedDate, startHr, timelineMode]);
+
+  const packedEvents = useMemo(() => {
+    const visible = scheduledTasks
+      .map((task) => {
+        const range = getTaskTimeRange(task);
+        if (range.end <= startHr * 60 || range.start >= endHr * 60) return null;
+        return {
+          task,
+          clippedStart: Math.max(range.start, startHr * 60),
+          clippedEnd: Math.min(range.end, endHr * 60),
+        };
+      })
+      .filter((x): x is { task: Task; clippedStart: number; clippedEnd: number } => x !== null);
+    const minVisualMinutes = Math.ceil((minEventHeight + 2) / pxPerMin);
+    return packTimelineLanes(visible, minVisualMinutes);
+  }, [endHr, minEventHeight, pxPerMin, scheduledTasks, startHr]);
 
   // Priority completion progress bars
   const pStats = useMemo(
@@ -336,6 +432,7 @@ export const DesktopW5CWorkbench: React.FC<DesktopW5CWorkbenchProps> = ({
                     <button
                       type="button"
                       className="w5c-trow-title"
+                      title={task.name}
                       onClick={() => {
                         setSelectedTaskId(task.id);
                         onScheduleTask(task);
@@ -407,7 +504,7 @@ export const DesktopW5CWorkbench: React.FC<DesktopW5CWorkbenchProps> = ({
                   className={`w5c-trow is-done ${priorityClass(task.priority)}`}
                 >
                   <div className="w5c-trow-head">
-                    <span className="w5c-trow-title">{task.name}</span>
+                    <span className="w5c-trow-title" title={task.name}>{task.name}</span>
                     <button
                       type="button"
                       className="w5c-circ is-check on"
@@ -453,6 +550,7 @@ export const DesktopW5CWorkbench: React.FC<DesktopW5CWorkbenchProps> = ({
                     key={habit.id}
                     type="button"
                     className="w5c-hpill"
+                    title={habit.name}
                     onClick={() => {
                       if (todayInstance) {
                         setSelectedTaskId(todayInstance.id);
@@ -521,7 +619,7 @@ export const DesktopW5CWorkbench: React.FC<DesktopW5CWorkbenchProps> = ({
                   : h === 18
                     ? (zh ? '晚间' : 'Eve')
                     : '';
-              const nearNow = showNowLine && Math.abs(nowMinutes - h * 60) < 14;
+              const nearNow = showNowLine && Math.abs(nowMinutes - h * 60) < 15;
               return (
                 <div
                   key={h}
@@ -573,26 +671,33 @@ export const DesktopW5CWorkbench: React.FC<DesktopW5CWorkbenchProps> = ({
               </>
             )}
 
-            {scheduledTasks.map((task) => {
+            {packedEvents.map(({ task, clippedStart, clippedEnd, lane, cols }) => {
               const range = getTaskTimeRange(task);
-              if (range.end <= startHr * 60 || range.start >= endHr * 60) return null;
-              const clippedStart = Math.max(range.start, startHr * 60);
-              const clippedEnd = Math.min(range.end, endHr * 60);
               const top = (clippedStart - startHr * 60) * pxPerMin + 1;
-              const height = Math.max(22, (clippedEnd - clippedStart) * pxPerMin - 2);
+              const height = Math.max(minEventHeight, (clippedEnd - clippedStart) * pxPerMin - 2);
               const isDone = task.status === 'completed';
               const isActive = (activeTask?.id || restoredTimerState?.taskId || heroFallbackTask?.id) === task.id;
-              const compact = height < 31;
+              const compact = height < 36;
+              const laneGap = 3;
+              const width = cols > 1
+                ? `calc((100% - 49px - ${(cols - 1) * laneGap}px) / ${cols})`
+                : 'calc(100% - 49px)';
+              const left = cols > 1
+                ? `calc(46px + ${lane} * ((100% - 49px - ${(cols - 1) * laneGap}px) / ${cols} + ${laneGap}px))`
+                : '46px';
               return (
                 <div
                   key={task.id}
                   data-task-id={task.id}
+                  data-lane={lane}
+                  data-lanes={cols}
                   className={`w5c-cal-ev ${priorityClass(task.priority)}${isDone ? ' is-done' : ''}${isActive ? ' is-active' : ''}`}
-                  style={{ top, height }}
+                  style={{ top, height, left, width, right: 'auto' }}
                 >
                   <button
                     type="button"
                     className="w5c-cal-ev-main"
+                    title={task.name}
                     onClick={() => {
                       setSelectedTaskId(task.id);
                       if (!isDone) onScheduleTask(task);
@@ -602,7 +707,7 @@ export const DesktopW5CWorkbench: React.FC<DesktopW5CWorkbenchProps> = ({
                       {task.name}
                       {compact && (
                         <span style={{ fontWeight: 500, fontSize: 9.5, color: 'var(--w5c-dim)' }}>
-                          {' · '}{task.startTime}
+                          {' · '}{task.durationMinutes}m
                         </span>
                       )}
                     </b>
@@ -646,6 +751,7 @@ export const DesktopW5CWorkbench: React.FC<DesktopW5CWorkbenchProps> = ({
           fallbackTask={heroFallbackTask}
           restoredState={restoredTimerState}
           onStartFocus={onStartFocus}
+          onTogglePause={onTogglePauseSession}
           onOpenCurrentSession={onOpenCurrentSession}
           onToggleComplete={onQuickToggleDone}
         />
@@ -742,7 +848,7 @@ export const DesktopW5CWorkbench: React.FC<DesktopW5CWorkbenchProps> = ({
                   <div className="w5c-upitem-l">
                     <i style={{ background: priorityColorVar(task.priority) }} aria-hidden="true" />
                     <div style={{ minWidth: 0 }}>
-                      <b>{task.name}</b>
+                      <b title={task.name}>{task.name}</b>
                       <small>{task.startTime} · {task.durationMinutes}m</small>
                     </div>
                   </div>

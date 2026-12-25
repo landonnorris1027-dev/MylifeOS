@@ -386,7 +386,7 @@
     flex: 1;
     min-height: 0;
     display: grid;
-    grid-template-columns: 268px minmax(0, 1fr) 304px;
+    grid-template-columns: 292px minmax(0, 1fr) 304px;
     gap: 11px;
     align-items: stretch;
   }
@@ -420,6 +420,7 @@
   .w5c-panel-scroll {
     flex: 1;
     min-height: 0;
+    overflow-x: hidden;
     overflow-y: auto;
     scrollbar-width: thin;
     padding-right: 2px;
@@ -592,10 +593,14 @@
   /* Compact Inbox / Completed Task Row */
   .w5c-task-list {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 6px;
   }
 
   .w5c-trow {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
     gap: 5px;
@@ -626,6 +631,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 5px;
+    min-width: 0;
   }
 
   .w5c-trow-title {
@@ -655,6 +661,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 4px;
+    min-width: 0;
   }
 
   .w5c-tmeta {
@@ -662,6 +669,9 @@
     color: var(--w5c-dim);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .w5c-tops {
@@ -711,6 +721,8 @@
     color: var(--w5c-accent);
     font-size: 10.5px;
     font-weight: 680;
+    white-space: nowrap;
+    flex: none;
     cursor: pointer;
   }
 
@@ -767,11 +779,14 @@
 
   .w5c-habit-pills {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 4px;
   }
 
   .w5c-hpill {
     width: 100%;
+    min-width: 0;
+    overflow: hidden;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -985,7 +1000,7 @@
     line-height: 12px;
     font-variant-numeric: tabular-nums;
     position: relative;
-    z-index: 3;
+    z-index: 4;
   }
 
   .w5c-now-line span {
@@ -999,7 +1014,7 @@
   .w5c-now-dot {
     position: absolute;
     left: 39px;
-    z-index: 3;
+    z-index: 4;
     pointer-events: none;
     width: 7px;
     height: 7px;
@@ -1019,12 +1034,13 @@
     border-top: 1px solid color-mix(in srgb, var(--pnone-solid, #10b981) 24%, transparent);
     border-right: 1px solid color-mix(in srgb, var(--pnone-solid, #10b981) 24%, transparent);
     border-bottom: 1px solid color-mix(in srgb, var(--pnone-solid, #10b981) 24%, transparent);
-    background: color-mix(in srgb, var(--pnone-solid, #10b981) 12%, var(--w5c-card));
+    background: color-mix(in srgb, var(--pnone-solid, #10b981) 14%, var(--w5c-card));
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 5px;
     overflow: hidden;
+    transition: top 0.16s ease, height 0.16s ease, left 0.16s ease, width 0.16s ease;
   }
 
   .w5c-cal-ev.is-p1 {
@@ -1240,6 +1256,22 @@
     backdrop-filter: blur(6px);
   }
 
+  .w5c-hero-progress {
+    height: 4px;
+    margin-top: 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.24);
+    overflow: hidden;
+  }
+
+  .w5c-hero-progress i {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: #fff;
+    transition: width 0.25s linear;
+  }
+
   .w5c-hero-acts {
     display: flex;
     align-items: center;
@@ -1418,10 +1450,13 @@
 
   .w5c-uplist {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 5px;
   }
 
   .w5c-upitem {
+    min-width: 0;
+    overflow: hidden;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -1695,7 +1730,7 @@
       padding: 10px 10px 10px;
     }
     .w5c-grid {
-      grid-template-columns: 214px minmax(0, 1fr) 244px;
+      grid-template-columns: 238px minmax(0, 1fr) 252px;
       gap: 8px;
     }
     .w5c-date-title {

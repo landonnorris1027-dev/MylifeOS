@@ -420,6 +420,8 @@ export const useAppController = () => {
       setView,
       setIntervalMinutes,
       handleDirectFocus: timerRecovery.handleDirectFocus,
+      toggleCurrentSession: timerRecovery.toggleCurrentSession,
+      completeCurrentSession: timerRecovery.completeCurrentSession,
       openCurrentSession: timerRecovery.openCurrentSession,
       handleUndoTaskOperation: taskActions.handleUndoTaskOperation,
       handleBatchReschedule: taskActions.handleBatchReschedule,

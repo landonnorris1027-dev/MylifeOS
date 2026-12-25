@@ -126,7 +126,7 @@
 .motion-clock-track { stroke: var(--divider); }
 .motion-clock-progress { stroke: var(--motion-primary); stroke-linecap: round; transition: stroke-dashoffset 1000ms linear; }
 .motion-clock-content { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px; }
-.motion-clock-digits { font-size: 64px; line-height: 1; font-weight: 500; letter-spacing: -3px; font-variant-numeric: tabular-nums; }
+.motion-clock-digits { font-size: 54px; line-height: 1; font-weight: 600; letter-spacing: -2px; font-variant-numeric: tabular-nums; }
 .motion-clock-unit { margin-left: 8px; font-size: 16px; font-weight: 400; letter-spacing: normal; }
 .motion-clock-status { font-size: 13px; color: var(--motion-muted); }
 .motion-focus-controls { display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 48px; }
@@ -174,7 +174,7 @@
   .motion-inbox-column.is-hidden, .motion-timeline-column.is-hidden { display: none; }
   .motion-task-actions { opacity: 1; }.motion-task-footer { gap: 8px; }
   .motion-focus-panel { padding: 28px 22px 24px; }.motion-focus-title { font-size: 20px; }
-  .motion-clock { width: 224px; height: 224px; margin-block: 24px; }.motion-clock-digits { font-size: 64px; }
+  .motion-clock { width: 224px; height: 224px; margin-block: 24px; }.motion-clock-digits { font-size: 50px; letter-spacing: -1.5px; }
   .motion-focus-close { top: calc(12px + var(--safe-area-inset-top,0px)); right: 12px; }
   .motion-focus-controls .motion-button { padding-inline: 16px; }.motion-focus-primary { min-width: 144px; }
 }
