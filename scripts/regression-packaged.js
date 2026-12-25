@@ -460,14 +460,24 @@ async function main() {
     await clickText('Batch', '.w5c-link-btn');
     await current.evaluate(`Array.from(document.querySelectorAll('[role=dialog] label')).filter(l => ${JSON.stringify(efficiencyNames)}.some(n => l.textContent.includes(n))).forEach(l => l.querySelector('input[type=checkbox]').click())`);
     await fill('[role=dialog] input[type=date]', day); await clickText('Move selected tasks');
-    await until(async () => (await readLogs())[day].tasks.some(t => t.id === efficiencyTasks[0].id));
+    await until(async () => {
+      const moved = (await readLogs())[day].tasks;
+      return efficiencyTasks.every(task => moved.some(t => t.id === task.id));
+    });
+    // The shortcut handler ignores keys until the closing dialog leaves the active DOM.
+    await until(() => current.evaluate(`!!document.querySelector('.w5c-undo-btn:enabled') &&
+      !Array.from(document.querySelectorAll('[role=dialog],[role=alertdialog],[aria-modal=true]'))
+        .some(dialog => !dialog.closest('[inert]'))`));
     if (round === 1) {
       const beforeEditingUndo = JSON.stringify(await readLogs());
       await current.evaluate("document.querySelector('.w5c-quick-add input').dispatchEvent(new KeyboardEvent('keydown',{key:'z',ctrlKey:true,bubbles:true,cancelable:true}))");
       assert.equal(JSON.stringify(await readLogs()), beforeEditingUndo);
     }
-    await current.evaluate("document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'z',ctrlKey:true,bubbles:true,cancelable:true}))");
-    await until(async () => (await readLogs())[todayDate].tasks.some(t => t.id === efficiencyTasks[0].id));
+    assert.equal(await current.evaluate("document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'z',ctrlKey:true,bubbles:true,cancelable:true}))"), false, 'Undo shortcut must be handled');
+    await until(async () => {
+      const restored = (await readLogs())[todayDate].tasks;
+      return efficiencyTasks.every(task => restored.some(t => t.id === task.id));
+    });
   }
   log('PASS direct focus preserves non-grid schedule; existing paused session; batch move/undo; text shortcut isolation');
   await clickText('Profile');
