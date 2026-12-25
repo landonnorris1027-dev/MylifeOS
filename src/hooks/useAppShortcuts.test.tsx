@@ -596,6 +596,11 @@ describe('M07-2 · App-level shortcut routing', () => {
 
   it('blocks Ctrl+J/K/Z and N while the settings panel is open', async () => {
     await mountApp();
+    // W5C places settings-trigger inside the unified Settings view.
+    const settingsNav = Array.from(appContainer!.querySelectorAll('.w5c-rail button'))
+      .find(button => button.textContent?.trim() === translations.zh.settings_title);
+    expect(settingsNav).toBeDefined();
+    await act(async () => { (settingsNav as HTMLButtonElement).click(); });
     const settingsTrigger = Array.from(appContainer!.getElementsByTagName('button'))
       .find(button => button.dataset.slot === 'settings-trigger');
     expect(settingsTrigger).toBeDefined();

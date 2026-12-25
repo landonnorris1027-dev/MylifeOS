@@ -1,11 +1,12 @@
 import './ui-motion.css';
 import './profile.css';
 import './styles/h-redesign.css';
+import './styles/w5c-desktop.css';
 import SegmentedControl from './components/SegmentedControl';
 import MotionScene from './components/MotionScene';
 import BatchRescheduleModal from './components/BatchRescheduleModal';
 import React from 'react';
-import { Plus, Settings2, BarChart3, Inbox as InboxIcon, ChevronLeft, ChevronRight, Calendar, CalendarClock, User, Search, Timer, Undo2, MoreHorizontal, Clock, Contrast, RotateCcw, Play, Check } from 'lucide-react';
+import { Plus, Settings2, BarChart3, Inbox as InboxIcon, ChevronLeft, ChevronRight, Calendar, CalendarClock, User, Search, Timer, Undo2, MoreHorizontal, Clock, Contrast, RotateCcw, Play, Check, Sun, Moon } from 'lucide-react';
 import { Priority, PRIORITY_STYLES, Task } from './types';
 import type { TranslationKey } from './locales';
 import { useLanguage } from './contexts/LanguageContext';
@@ -19,6 +20,8 @@ import ContributionGraph from './components/ContributionGraph';
 import ProfileStats from './components/ProfileStats';
 import MobileProfileH from './components/MobileProfileH';
 import MobileSettingsView from './components/MobileSettingsView';
+import DesktopW5CWorkbench from './components/DesktopW5CWorkbench';
+import DesktopSettingsView from './components/DesktopSettingsView';
 import AppearanceSheet from './components/AppearanceSheet';
 import QuickNewSheet from './components/QuickNewSheet';
 import QuickScheduleSheet from './components/QuickScheduleSheet';
@@ -47,7 +50,7 @@ import {
 } from './services/scheduling';
 import { getHabits, updateTask } from './services/storage';
 import { isAndroid } from './services/platform';
-import { ThemePreference, applyTheme, readTheme, watchSystemTheme, writeTheme } from './services/theme';
+import { ThemePreference, applyTheme, readTheme, resolveTheme, watchSystemTheme, writeTheme } from './services/theme';
 import { App as NativeApp } from '@capacitor/app';
 
 const UNDO_TOAST_ID = 'undo-delete';
@@ -318,6 +321,30 @@ export default function App() {
       return next;
     });
   }, []);
+  const handleDesktopThemeSelect = React.useCallback((pref: ThemePreference) => {
+    writeTheme(pref);
+    applyTheme(pref);
+    setThemePreference(pref);
+  }, []);
+  const handleDesktopQuickToggleTheme = React.useCallback(() => {
+    const resolved = resolveTheme(themePreference);
+    const next: ThemePreference = resolved === 'dark' ? 'light' : 'dark';
+    handleDesktopThemeSelect(next);
+  }, [handleDesktopThemeSelect, themePreference]);
+  const desktopResolvedTheme = resolveTheme(themePreference);
+  const w5cTotalVisible = React.useMemo(
+    () => (state.dailyData?.tasks || []).filter((task) => task.status !== 'deleted').length,
+    [state.dailyData?.tasks],
+  );
+  const w5cDoneCount = React.useMemo(
+    () => (state.dailyData?.tasks || []).filter((task) => task.status === 'completed').length,
+    [state.dailyData?.tasks],
+  );
+  const w5cDonePct = w5cTotalVisible > 0 ? Math.round((w5cDoneCount * 100) / w5cTotalVisible) : 0;
+  const w5cPendingMin = React.useMemo(
+    () => inboxTasks.filter((task) => task.status !== 'completed' && task.status !== 'deleted').reduce((s, t) => s + t.durationMinutes, 0),
+    [inboxTasks],
+  );
   React.useEffect(() => {
     if (selectedSearchTask?.date !== selectedDate) return;
     if (searchResultRef.current) {
@@ -376,8 +403,60 @@ export default function App() {
   }, [undoTask, handleUndoDelete, t]);
 
   return (
-    <div ref={motionRef} className={`motion-ui min-h-screen pb-24 font-sans ${view === 'planner' && !mobileSettingsTab ? 'motion-shell' : 'bg-[var(--background)] text-[var(--foreground)]'} ${mobileSettingsTab || view === 'profile' ? 'is-no-fab' : ''}`}>
+    <div ref={motionRef} className={`motion-ui min-h-screen pb-24 font-sans ${!isMobile ? 'w5c-shell' : ''} ${view === 'planner' && !mobileSettingsTab ? 'motion-shell' : 'bg-[var(--background)] text-[var(--foreground)]'} ${mobileSettingsTab || view === 'profile' ? 'is-no-fab' : ''}`}>
       <div className="safe-area-status-bar" aria-hidden="true" />
+      {!isMobile && (
+        <nav className="w5c-rail" aria-label={t('ui_navigation')}>
+          <button
+            type="button"
+            className="w5c-rail-logo"
+            aria-label={t('app_title')}
+            onClick={() => { setMobileSettingsTab(false); setView('planner'); }}
+          >
+            <img src="./assets/icons/app-64.png" width={36} height={36} alt="" draggable={false} />
+          </button>
+          <button
+            type="button"
+            className={`w5c-rail-btn${!mobileSettingsTab && view === 'planner' ? ' is-active' : ''}`}
+            aria-current={!mobileSettingsTab && view === 'planner' ? 'page' : undefined}
+            onClick={() => { setMobileSettingsTab(false); setView('planner'); }}
+          >
+            <Calendar size={19} aria-hidden="true" />
+            <span>{t('view_planner')}</span>
+          </button>
+          <button
+            type="button"
+            className={`w5c-rail-btn${!mobileSettingsTab && view === 'profile' ? ' is-active' : ''}`}
+            aria-current={!mobileSettingsTab && view === 'profile' ? 'page' : undefined}
+            onClick={() => { setMobileSettingsTab(false); setView('profile'); }}
+          >
+            <BarChart3 size={19} aria-hidden="true" />
+            <span>{t('view_profile')}</span>
+          </button>
+          <button
+            type="button"
+            className={`w5c-rail-btn${mobileSettingsTab ? ' is-active' : ''}`}
+            aria-current={mobileSettingsTab ? 'page' : undefined}
+            onClick={() => setMobileSettingsTab(true)}
+          >
+            <Settings2 size={19} aria-hidden="true" />
+            <span>{t('settings_title')}</span>
+          </button>
+          <div className="w5c-rail-spacer" />
+          <button
+            type="button"
+            className="w5c-rail-btn"
+            aria-label={t('theme_setting')}
+            title={t('theme_setting')}
+            onClick={handleDesktopQuickToggleTheme}
+          >
+            {desktopResolvedTheme === 'dark' ? <Sun size={19} aria-hidden="true" /> : <Moon size={19} aria-hidden="true" />}
+            <span>{desktopResolvedTheme === 'dark' ? (language === 'zh' ? '浅色' : 'Light') : (language === 'zh' ? '深色' : 'Dark')}</span>
+          </button>
+        </nav>
+      )}
+      <div className={!isMobile ? `w5c-workspace${mobileSettingsTab || view === 'profile' ? ' is-scroll' : ''}` : undefined}>
+      {isMobile && (
       <header className="motion-topbar safe-area-sticky-top">
         <div className="motion-container motion-topbar-inner">
           <button type="button" className="motion-brand" onClick={() => setView('planner')} aria-label={t('app_title')}>
@@ -402,14 +481,90 @@ export default function App() {
             <button type="button" className="motion-button motion-quiet motion-desktop-only-tool" onClick={openHabitConfig} title={t('config_habits')} aria-label={t('config_habits')}>
               <Settings2 size={17} /><span className="motion-tool-label">{t('mobile_nav_habits')}</span>
             </button>
-            <button type="button" className="motion-button motion-quiet motion-desktop-only-tool" data-slot="settings-trigger" onClick={() => setSettingsOpen(true)} title={t('settings_title')} aria-label={t('settings_title')}>
+            <button type="button" className="motion-button motion-quiet motion-desktop-only-tool" onClick={() => setSettingsOpen(true)} title={t('settings_title')} aria-label={t('settings_title')}>
               <User size={17} /><span className="motion-tool-label">{t('settings_title')}</span>
             </button>
             {view === 'planner' && <button type="button" onClick={openManualTask} className="motion-button motion-primary motion-create-task" aria-label={t('ui_new_task')} title={t('ui_new_task')}><Plus size={17} aria-hidden="true"/><span className="motion-create-label">{t('ui_new_task')}</span></button>}
           </div>
         </div>
       </header>
-      {view === 'planner' && !mobileSettingsTab && <div className="motion-container">
+      )}
+      {!isMobile && view === 'planner' && !mobileSettingsTab && (
+        <>
+          {pendingRecovery && !isRecoveryModalOpen && (
+            <button type="button" className="motion-recovery-entry" onClick={openRecoveryPrompt}>
+              {t('recovery_reopen')}
+            </button>
+          )}
+          <div className="w5c-subbar">
+            <div className="w5c-sub-left">
+              <h1 className="w5c-date-title" key={selectedDate}>{formattedDate}</h1>
+              <div className="w5c-date-nav">
+                <button type="button" onClick={() => changeDate(-1)} aria-label={t('ui_previous_day')}>
+                  <ChevronLeft size={16} aria-hidden="true" />
+                </button>
+                <button type="button" className="w5c-today-pill" onClick={goToToday} aria-pressed={isToday}>
+                  {t('today_btn')}
+                </button>
+                <button type="button" onClick={() => changeDate(1)} aria-label={t('ui_next_day')}>
+                  <ChevronRight size={16} aria-hidden="true" />
+                </button>
+              </div>
+              <div className="w5c-kpi-inline">
+                <span>
+                  {language === 'zh' ? '已完成 ' : 'Done '}
+                  <b>{w5cDoneCount}/{w5cTotalVisible}</b>
+                </span>
+                <div className="w5c-mini-prog" aria-hidden="true">
+                  <i style={{ width: `${w5cDonePct}%` }} />
+                </div>
+                <span className="w5c-hide-1024">
+                  {language === 'zh' ? '待排 ' : 'Inbox '}
+                  <b>{w5cPendingMin}m</b>
+                </span>
+                <span className="w5c-hide-1024" aria-hidden="true" style={{ opacity: 0.4 }}>|</span>
+                <span className="w5c-hide-1024">
+                  {language === 'zh' ? '时段 ' : 'Range '}
+                  <b>{timelineMode === 'fullDay' ? '00:00–24:00' : '08:00–22:00'}</b>
+                </span>
+              </div>
+            </div>
+            <div className="w5c-sub-right">
+              <button
+                type="button"
+                className="w5c-search-pill"
+                onClick={openTaskSearch}
+                aria-label={t('task_search_title')}
+                title={t('task_search_title')}
+              >
+                <span className="w5c-search-pill-left">
+                  <Search size={14} aria-hidden="true" />
+                  <span>{language === 'zh' ? '搜索' : 'Search'}</span>
+                </span>
+                <kbd>Ctrl K</kbd>
+              </button>
+              <button
+                type="button"
+                className="w5c-undo-btn"
+                disabled={!undoCount}
+                onClick={() => void handleUndoTaskOperation()}
+                aria-label={t('ui_undo')}
+                title={t('ui_undo')}
+              >
+                <Undo2 size={14} aria-hidden="true" />
+                <span>{t('ui_undo')}</span>
+                <span className="w5c-undo-count">{undoCount}/20</span>
+              </button>
+            </div>
+          </div>
+          {dayLoadSummary.isOverloaded && (
+            <p role="status" className="w5c-overload-banner">
+              {t('today_load_overloaded', { inbox: formatHours(dayLoadSummary.inboxMinutes), free: formatHours(dayLoadSummary.freeTimelineMinutes) })}
+            </p>
+          )}
+        </>
+      )}
+      {isMobile && view === 'planner' && !mobileSettingsTab && <div className="motion-container">
         {pendingRecovery && !isRecoveryModalOpen && <button type="button" className="motion-recovery-entry" onClick={openRecoveryPrompt}>{t('recovery_reopen')}</button>}
         {isMobile ? (
           <div className="h-planner-head">
@@ -601,16 +756,30 @@ export default function App() {
           resetLabel={t('reload_section')}
           className="bg-transparent"
         >
-        {mobileSettingsTab && isMobile ? (
-          <MobileSettingsView
-            habitCount={habitCount}
-            dateEyebrow={formattedDate}
-            themePreference={themePreference}
-            onAddHabit={() => { setQuickNewTab('habit'); setQuickNewOpen(true); }}
-            onManageHabits={openHabitConfig}
-            onOpenAppearance={() => setAppearanceOpen(true)}
-            onOpenSettings={() => setSettingsOpen(true)}
-          />
+        {mobileSettingsTab ? (
+          isMobile ? (
+            <MobileSettingsView
+              habitCount={habitCount}
+              dateEyebrow={formattedDate}
+              themePreference={themePreference}
+              onAddHabit={() => { setQuickNewTab('habit'); setQuickNewOpen(true); }}
+              onManageHabits={openHabitConfig}
+              onOpenAppearance={() => setAppearanceOpen(true)}
+              onOpenSettings={() => setSettingsOpen(true)}
+            />
+          ) : (
+            <DesktopSettingsView
+              dateEyebrow={formattedDate}
+              themePreference={themePreference}
+              refreshToken={state.graphRefreshToken + (state.isHabitConfigOpen ? 1 : 0) + (isSettingsOpen ? 1 : 0)}
+              onChangeTheme={handleDesktopThemeSelect}
+              onOpenHabits={openHabitConfig}
+              onOpenSettingsDialog={() => setSettingsOpen(true)}
+              onChangeLanguage={() => {
+                try { setLanguage(language === 'en' ? 'zh' : 'en'); } catch (error) { reportStorageError(error); }
+              }}
+            />
+          )
         ) : view === 'profile' ? (
           isMobile ? (
             <MobileProfileH refreshToken={graphRefreshToken} />
@@ -886,127 +1055,33 @@ export default function App() {
             )}
           </div>
         ) : (
-          <div className="motion-planner-grid">
-            <div className="motion-mobile-panes">
-              <SegmentedControl label={t('ui_mobile_view')} kind="navigation" value={mobilePane} options={[{value:'inbox',label:t('inbox')},{value:'timeline',label:t('timeline')}]} onChange={value => setMobilePane(value as 'inbox' | 'timeline')} />
-              <button type="button" className="motion-icon-button" onClick={jumpToCurrentTime} aria-label={t('jump_current_time')} title={t('jump_current_time')}><Timer size={18}/></button>
-            </div>
-            <div className={`motion-inbox-column ${mobilePane !== 'inbox' ? 'is-hidden' : ''}`}>
-              <div className="motion-panel motion-inbox-panel">
-                <div className="motion-panel-heading"><h2><InboxIcon size={18}/>{t('inbox')}</h2><span key={inboxTasks.length} className="motion-panel-count">{inboxTasks.length}</span></div>
-                {inboxTasks.length > 0 && <p className="motion-panel-subtitle">{t('ui_task_schedule_hint')}</p>}
-                <div className="space-y-3">
-                  {inboxTasks.length === 0 ? (
-                    isToday ? (
-                      <Empty
-                        title={t('ui_inbox_empty')}
-                        description={t('ui_inbox_hint')}
-                        action={<button type="button" onClick={openManualTask} className="motion-button motion-primary"><Plus size={16} aria-hidden="true" />{t('ui_new_task')}</button>}
-                      />
-                    ) : (
-                      <p className="text-xs">{t('no_tasks_past_day')}</p>
-                    )
-                  ) : (
-                    inboxTasks.map((task) => (
-                      <TaskCard
-                        key={task.id}
-                        task={task}
-                        mode="pool"
-                        onClick={handleTaskCardClick}
-                        onFocus={isToday ? handleDirectFocus : undefined}
-                        draggable
-                        onDragStart={handleTaskDragStart}
-                        onDeleteToday={handleTaskDeleteToday}
-                        onDeletePermanent={handleTaskDeletePermanent}
-                        onEditReview={openTaskReview}
-                        onReschedule={openReschedule}
-                      />
-                    ))
-                  )}
-                </div>
-
-                <div className="motion-inbox-footer"><button type="button" onClick={openHabitConfig} className="motion-button motion-quiet"><Plus size={16}/>{t('add_routine')}</button></div>
-              </div>
-            </div>
-
-            <div className={`motion-timeline-column ${mobilePane !== 'timeline' ? 'is-hidden' : ''}`}>
-              <div className="motion-panel motion-timeline-panel">
-                <div className="motion-panel-heading">
-                  <h2><BarChart3 size={18}/>{t('timeline')}</h2>
-                  <div className="motion-timeline-heading-actions">
-                    {isToday && <button type="button" className="motion-button motion-quiet motion-desktop-time-jump" onClick={jumpToCurrentTime}>
-                      <Timer size={16} aria-hidden="true" />{t('jump_current_time')}
-                    </button>}
-                    <span key={scheduledTasks.length} className="motion-panel-count">{scheduledTasks.length}</span>
-                  </div>
-                </div>
-                <div className="relative pl-4 space-y-6">
-                  {timelineSlots.map((slot) => {
-                    const timeLabel = slot.time;
-                    const tasksInSlot = scheduledTasks.filter((task) => task.startTime === timeLabel);
-
-                    return (
-                      <div key={timeLabel} data-timeline-time={timeLabel} className="flex gap-4 group min-h-[64px]">
-                        <div className="w-14 text-right flex-shrink-0 pt-1">
-                          <span className="text-gray-400 group-hover:text-gray-900 transition-colors">{timeLabel}</span>
-                        </div>
-
-                        <div
-                          className="flex-1 relative border-t border-gray-100 pt-1"
-                          onDragOver={(event) => {
-                            if (slot.minutes % intervalMinutes !== 0) return;
-                            event.preventDefault();
-                            event.dataTransfer.dropEffect = 'move';
-                          }}
-                          onDrop={(event) => {
-                            event.preventDefault();
-                            if (slot.minutes % intervalMinutes !== 0) return;
-                            const taskId = event.dataTransfer.getData('text/plain');
-                            if (taskId) handleTaskDropToTime(taskId, timeLabel);
-                          }}
-                        >
-                          {tasksInSlot.length > 0 ? (
-                            <div className="motion-timeline-tasks">
-                              {tasksInSlot.map((task) => (
-                                <TaskCard
-                                  key={task.id}
-                                  task={task}
-                                  mode="schedule"
-                                  onClick={handleTaskCardClick}
-                                  onFocus={isToday ? handleDirectFocus : undefined}
-                                  onUnschedule={handleTaskUnschedule}
-                                  onEditReview={openTaskReview}
-                                  onReschedule={openReschedule}
-                                  onDeleteToday={handleTaskDeleteToday}
-                                />
-                              ))}
-                            </div>
-                          ) : (
-                            <>
-                              <div className="relative hidden h-full w-full rounded-lg transition-colors -mt-1 hover:bg-gray-50/50 md:block" />
-                              <button
-                                type="button"
-                                className="mobile-empty-slot"
-                                onClick={openManualTask}
-                                aria-label={language === 'zh' ? `点按排期到 ${timeLabel}` : `Schedule at ${timeLabel}`}
-                              >
-                                <Plus size={14} aria-hidden="true" />
-                                <span>{language === 'zh' ? `点按排期到 ${timeLabel}` : `Add at ${timeLabel}`}</span>
-                              </button>
-                            </>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          </div>
+          <DesktopW5CWorkbench
+            selectedDate={selectedDate}
+            isToday={isToday}
+            timelineMode={timelineMode}
+            dailyTasks={state.dailyData?.tasks || []}
+            inboxTasks={inboxTasks}
+            scheduledTasks={scheduledTasks}
+            activeTask={activeTask}
+            restoredTimerState={restoredTimerState}
+            refreshToken={state.graphRefreshToken + (state.isHabitConfigOpen ? 1 : 0)}
+            onQuickCreateTask={handleManualTaskCreate}
+            onQuickToggleDone={handleMobileQuickToggleDone}
+            onStartFocus={(task) => void handleDirectFocus(task)}
+            onOpenCurrentSession={() => void openCurrentSession()}
+            onScheduleTask={(task) => setQuickScheduleTask(task)}
+            onClickSlot={(timeLabel) => setSlotPickTime(timeLabel)}
+            onDropTaskToTime={(taskId, timeLabel) => void handleTaskDropToTime(taskId, timeLabel)}
+            onDragStart={handleTaskDragStart}
+            onOpenSettingsHabits={() => setMobileSettingsTab(true)}
+            onOpenBatchReschedule={() => setBatchOpen(true)}
+            onSaveTaskNote={(task, note) => handleTaskReviewSave(task, note, task.review || '')}
+          />
         )}
         </ErrorBoundary>
         </MotionScene>
       </main>
+      </div>
       <ErrorBoundary
         title={t('dialog_unavailable_title')}
         message={t('dialog_unavailable_message')}
@@ -1160,6 +1235,7 @@ export default function App() {
         </Popover>
         )
       )}
+      {isMobile && (
       <nav className="mobile-bottom-nav h-dock" aria-label={language === 'zh' ? '底部主导航' : 'Bottom navigation'}>
         <button
           type="button"
@@ -1192,6 +1268,7 @@ export default function App() {
           <span>{t('settings_title')}</span>
         </button>
       </nav>
+      )}
       <Toaster />
     </div>
   );

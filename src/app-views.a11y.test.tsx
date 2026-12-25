@@ -90,6 +90,16 @@ describe('top-level views are accessible', () => {
 
   it('settings panel has no violations', async () => {
     await mount();
+    // W5C unifies Habits, Appearance, Targets & Data into the Settings page first.
+    const settingsNav = Array.from(container.querySelectorAll('nav button'))
+      .find((node) => (node.textContent || '').trim() === '设置');
+    expect(settingsNav).toBeDefined();
+    await act(async () => { (settingsNav as HTMLButtonElement).click(); });
+    await act(async () => { await Promise.resolve(); });
+    expect(container.querySelector('[data-slot="desktop-settings-view"]')).not.toBeNull();
+    const viewResults = await runAxe(container);
+    expect(report(viewResults)).toEqual([]);
+
     const open = container.querySelector<HTMLButtonElement>('[data-slot="settings-trigger"]');
     expect(open).not.toBeNull();
 
@@ -109,7 +119,7 @@ describe('top-level views are accessible', () => {
   // assertions; allow headroom for slower CI workers beyond the 5s default.
   it('profile view has no violations', { timeout: 15000 }, async () => {
     await mount();
-    const nav = Array.from(container.querySelectorAll('[role="navigation"] button'))
+    const nav = Array.from(container.querySelectorAll('nav button'))
       .find((node) => (node.textContent || '').trim() === '画像');
     expect(nav).toBeDefined();
 
@@ -123,7 +133,7 @@ describe('top-level views are accessible', () => {
 
   it('detects an injected violation in the profile view', { timeout: 15000 }, async () => {
     await mount();
-    const nav = Array.from(container.querySelectorAll('[role="navigation"] button'))
+    const nav = Array.from(container.querySelectorAll('nav button'))
       .find((node) => (node.textContent || '').trim() === '画像');
     expect(nav).toBeDefined();
 
@@ -151,7 +161,7 @@ describe('top-level views are accessible', () => {
     Object.defineProperty(window, 'scrollY', { value: 420, configurable: true });
 
     try {
-      const nav = Array.from(container.querySelectorAll('[role="navigation"] button'))
+      const nav = Array.from(container.querySelectorAll('nav button'))
         .find((node) => (node.textContent || '').trim() === '画像');
       expect(nav).toBeDefined();
 
