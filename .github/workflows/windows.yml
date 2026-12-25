@@ -54,7 +54,7 @@ jobs:
       - run: node node_modules/electron/install.js
       # Same gates as the pinned baseline's electron:build, with extra time for axe on hosted CPUs.
       - run: npm run typecheck && npm run lint:a11y && npm run contract:dom:check && npm run contrast:check
-      - run: npm test -- --testTimeout=20000
+      - run: node node_modules/vitest/vitest.mjs run --testTimeout=20000
       - run: npm run build && npm run build:main && npm run check:electron && npm run clean:build
       - run: node scripts/package-windows.js
       - shell: pwsh
