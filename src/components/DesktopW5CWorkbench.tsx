@@ -707,7 +707,7 @@ export const DesktopW5CWorkbench: React.FC<DesktopW5CWorkbenchProps> = ({
                       {task.name}
                       {compact && (
                         <span style={{ fontWeight: 500, fontSize: 9.5, color: 'var(--w5c-dim)' }}>
-                          {' · '}{task.durationMinutes}m
+                          {' · '}{task.startTime} · {task.durationMinutes}m
                         </span>
                       )}
                     </b>
