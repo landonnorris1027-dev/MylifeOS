@@ -11,11 +11,11 @@
 
 | 项目 | 数量 | 说明 |
 | --- | --- | --- |
-| 选择器契约 | 149 | 测试直接查询的 DOM 选择器 |
+| 选择器契约 | 154 | 测试直接查询的 DOM 选择器 |
 | 依赖它们的测试文件 | 28 | 改契约的影响面 |
 | 直接断言的可见文案 | 74 | 文案改动会断的断言 |
 | 结构 | 4 | 依赖 DOM 层级或兄弟顺序 |
-| 类名 | 71 | 依赖样式类名 |
+| 类名 | 76 | 依赖样式类名 |
 | 组合 | 8 | 组合选择器 |
 | 语义 | 51 | 依赖 role / aria-* / data-* / title 等语义属性 |
 | 标签 | 15 | 只依赖标签名 |
@@ -29,7 +29,7 @@
 | 选择器 | 使用者 |
 | --- | --- |
 | `[aria-label="仅删除今天"]` | `components/TaskCard.test.tsx` |
-| `[aria-label="关闭"]` | `components/h-redesign.test.tsx` |
+| `[aria-label="关闭"]` | `components/h-redesign.test.tsx`<br>`components/w5c-desktop.test.tsx` |
 | `[aria-label="确认仅删除今天"]` | `components/TaskCard.test.tsx` |
 | `[title="提前完成"]` | `components/PomodoroTimer.test.tsx`<br>`m04-focus-reliability.test.tsx` |
 | `button[aria-label="排入 19:30"]` | `components/w5c-desktop.test.tsx` |
@@ -48,7 +48,7 @@ _依赖 DOM 层级或兄弟顺序 · 4 条_
 
 ## 类名契约（改样式类就断）
 
-_依赖样式类名 · 71 条_
+_依赖样式类名 · 76 条_
 
 | 选择器 | 使用处 | 使用者 |
 | --- | --- | --- |
@@ -114,12 +114,17 @@ _依赖样式类名 · 71 条_
 | `.w5c-dur-pill` | 1 | `components/w5c-desktop.test.tsx` |
 | `.w5c-hero.is-day` | 1 | `components/w5c-desktop.test.tsx` |
 | `.w5c-hero.is-night` | 1 | `components/w5c-desktop.test.tsx` |
+| `.w5c-kpi-tile` | 1 | `components/w5c-desktop.test.tsx` |
+| `.w5c-mat-col` | 1 | `components/w5c-desktop.test.tsx` |
+| `.w5c-prof-top-right .w5c-seg-pill button` | 1 | `components/w5c-desktop.test.tsx` |
 | `.w5c-quick-add-row input` | 1 | `components/w5c-desktop.test.tsx` |
 | `.w5c-rail` | 1 | `components/w5c-desktop.test.tsx` |
 | `.w5c-rail button` | 1 | `hooks/useAppShortcuts.test.tsx` |
 | `.w5c-rail-btn span` | 1 | `components/w5c-desktop.test.tsx` |
+| `.w5c-readout-bar` | 1 | `components/w5c-desktop.test.tsx` |
 | `.w5c-subbar` | 1 | `components/w5c-desktop.test.tsx` |
 | `.w5c-undo-btn` | 1 | `components/w5c-desktop.test.tsx` |
+| `.w5c-year-bar-col` | 1 | `components/w5c-desktop.test.tsx` |
 | `details.h-exact-fold` | 1 | `components/h-redesign.test.tsx` |
 | `form.w5c-quick-add` | 1 | `components/w5c-desktop.test.tsx` |
 | `path.profile-donut-segment` | 1 | `components/CompletedFocusDistribution.test.tsx` |
@@ -147,7 +152,7 @@ _依赖 role / aria-* / data-* / title 等语义属性 · 51 条_
 | --- | --- | --- |
 | `[aria-haspopup="menu"]` | 2 | `components/CompletedTaskCard.test.tsx`<br>`components/TaskCard.test.tsx` |
 | `[aria-label="仅删除今天"]` | 1 | `components/TaskCard.test.tsx` |
-| `[aria-label="关闭"]` | 1 | `components/h-redesign.test.tsx` |
+| `[aria-label="关闭"]` | 2 | `components/h-redesign.test.tsx`<br>`components/w5c-desktop.test.tsx` |
 | `[aria-label="确认仅删除今天"]` | 1 | `components/TaskCard.test.tsx` |
 | `[aria-live]` | 1 | `components/FocusCharts.test.tsx` |
 | `[aria-selected="true"]` | 1 | `components/h-redesign.test.tsx` |
@@ -162,7 +167,7 @@ _依赖 role / aria-* / data-* / title 等语义属性 · 51 条_
 | `[data-slot="empty"]` | 1 | `components/CommandPalette.test.tsx` |
 | `[data-slot="field-error"]` | 1 | `components/ManualTaskModal.test.tsx` |
 | `[data-slot="icon-button"]` | 2 | `components/dialog-actions.test.tsx`<br>`ui/dialog.test.tsx` |
-| `[data-slot="profile-view"]` | 1 | `app-views.a11y.test.tsx` |
+| `[data-slot="profile-view"]` | 2 | `app-views.a11y.test.tsx`<br>`components/w5c-desktop.test.tsx` |
 | `[data-slot="settings-trigger"]` | 1 | `app-views.a11y.test.tsx` |
 | `[data-slot="toast"]` | 2 | `components/dialog-actions.test.tsx`<br>`ui/toast.test.tsx` |
 | `[data-slot="toaster"]` | 1 | `ui/toast.test.tsx` |
@@ -177,7 +182,7 @@ _依赖 role / aria-* / data-* / title 等语义属性 · 51 条_
 | `[role="alert"]` | 3 | `components/DeleteButton.test.tsx`<br>`components/PomodoroTimer.test.tsx`<br>`m04-focus-reliability.test.tsx` |
 | `[role="alertdialog"]` | 2 | `components/M03Restore.test.tsx`<br>`components/dialog-actions.test.tsx` |
 | `[role="alertdialog"], [role="dialog"]` | 1 | `ui/dialog.test.tsx` |
-| `[role="dialog"]` | 3 | `app-views.a11y.test.tsx`<br>`hooks/useModalBehavior.test.tsx`<br>`ui/dialog.test.tsx` |
+| `[role="dialog"]` | 4 | `app-views.a11y.test.tsx`<br>`components/w5c-desktop.test.tsx`<br>`hooks/useModalBehavior.test.tsx`<br>…另 1 个 |
 | `[role="dialog"] button` | 1 | `packaged-ui.test.ts` |
 | `[role="img"]` | 1 | `components/ManualTaskModal.test.tsx` |
 | `[role="menuitem"]` | 2 | `components/CompletedTaskCard.test.tsx`<br>`components/TaskCard.test.tsx` |
@@ -204,7 +209,7 @@ _只依赖标签名 · 15 条_
 | 选择器 | 使用处 | 使用者 |
 | --- | --- | --- |
 | `a` | 1 | `ui/button.test.tsx` |
-| `button` | 14 | `app-views.a11y.test.tsx`<br>`components/DesktopFocusStats.test.tsx`<br>`components/FocusCharts.test.tsx`<br>…另 11 个 |
+| `button` | 15 | `app-views.a11y.test.tsx`<br>`components/DesktopFocusStats.test.tsx`<br>`components/FocusCharts.test.tsx`<br>…另 12 个 |
 | `circle` | 1 | `components/DeleteButton.test.tsx` |
 | `dt` | 1 | `components/DesktopFocusStats.test.tsx` |
 | `fieldset` | 2 | `components/StorageBoundary.android.test.tsx`<br>`components/StorageBoundary.test.tsx` |
@@ -262,7 +267,7 @@ _只依赖标签名 · 15 条_
 | 取消 | `components/M03Restore.test.tsx` |
 | 名称重复 | `ui/field.test.tsx` |
 | 外观 | `components/h-redesign.test.tsx` |
-| 完成明细 | `components/h-redesign.test.tsx` |
+| 完成明细 | `components/h-redesign.test.tsx`<br>`components/w5c-desktop.test.tsx` |
 | 完整 v8 备份包含会话、排期精度、撤销保留的历史时长与手动任务无优先级 | `components/M03Restore.test.tsx` |
 | 小时 | `ui/field.test.tsx` |
 | 已保存 | `components/dialog-actions.test.tsx` |

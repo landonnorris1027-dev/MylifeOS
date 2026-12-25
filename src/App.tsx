@@ -22,6 +22,7 @@ import MobileProfileH from './components/MobileProfileH';
 import MobileSettingsView from './components/MobileSettingsView';
 import DesktopW5CWorkbench from './components/DesktopW5CWorkbench';
 import DesktopSettingsView from './components/DesktopSettingsView';
+import DesktopProfileW5C from './components/DesktopProfileW5C';
 import AppearanceSheet from './components/AppearanceSheet';
 import QuickNewSheet from './components/QuickNewSheet';
 import QuickScheduleSheet from './components/QuickScheduleSheet';
@@ -784,27 +785,13 @@ export default function App() {
           isMobile ? (
             <MobileProfileH refreshToken={graphRefreshToken} />
           ) : (
-          <div className="profile-view" data-slot="profile-view">
-            <div className="profile-page-heading">
-              <div className="profile-avatar">
-                <User size={28} aria-hidden="true" />
-              </div>
-              <div>
-                <h1>{t('profile_title')}</h1>
-              </div>
-            </div>
-
             <ErrorBoundary
               title={t('stats_unavailable_title')}
               message={t('stats_unavailable_message')}
               resetLabel={t('reload_stats')}
             >
-              <div className="space-y-6">
-                <ProfileStats refreshToken={graphRefreshToken} />
-                <ContributionGraph refreshToken={graphRefreshToken} />
-              </div>
+              <DesktopProfileW5C refreshToken={graphRefreshToken} />
             </ErrorBoundary>
-          </div>
           )
         ) : isMobile ? (
           <div>

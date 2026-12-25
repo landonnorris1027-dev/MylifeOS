@@ -7,6 +7,7 @@ import App from '../App';
 import DesktopFocusPanel from './DesktopFocusPanel';
 import DesktopSettingsView from './DesktopSettingsView';
 import DesktopW5CWorkbench from './DesktopW5CWorkbench';
+import DesktopProfileW5C from './DesktopProfileW5C';
 import type { Task } from '../types';
 
 const makeTask = (overrides: Partial<Task> = {}): Task => ({
@@ -197,5 +198,72 @@ describe('W5C unified desktop & tablet layout', () => {
     expect(darkBtn).not.toBeNull();
     await act(async () => { darkBtn!.click(); });
     expect(onChangeTheme).toHaveBeenCalledWith('dark');
+  });
+
+  it('renders compact W5C Bento profile with KPI strip, 30/60d matrix toggle, capsule mix bar, and annual heatmap/bars switch', async () => {
+    const today = new Date();
+    const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    setStorageItem(KEYS.DAILY_LOGS, JSON.stringify({
+      [todayStr]: {
+        date: todayStr,
+        tasks: [
+          makeTask({ id: 'p-1', date: todayStr, priority: 'P1', durationMinutes: 60, status: 'completed', actualFocusMinutes: 60 }),
+          makeTask({ id: 'p-2', date: todayStr, priority: 'P2', durationMinutes: 30, status: 'scheduled', startTime: '15:00' }),
+        ],
+      },
+    }));
+    const baseTs = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 9, 0, 0).getTime();
+    setStorageItem(KEYS.FOCUS_SESSIONS, JSON.stringify([
+      {
+        id: 's-1',
+        timerId: 'timer-1',
+        taskId: 'p-1',
+        taskDate: todayStr,
+        taskName: '高等数学核心真题',
+        priority: 'P1',
+        plannedSeconds: 3600,
+        actualFocusSeconds: 3600,
+        startedAt: baseTs,
+        endedAt: baseTs + 3600 * 1000,
+        result: 'completed',
+        measurement: 'measured',
+      },
+    ]));
+
+    await act(async () => {
+      root.render(
+        <LanguageProvider>
+          <DesktopProfileW5C refreshToken={1} />
+        </LanguageProvider>,
+      );
+    });
+    await act(async () => { await Promise.resolve(); });
+
+    expect(container.querySelector('[data-slot="profile-view"]')).not.toBeNull();
+    // 4 compact KPI tiles
+    expect(container.querySelectorAll('.w5c-kpi-tile').length).toBe(4);
+    expect(container.querySelectorAll('.w5c-mat-col').length).toBe(30);
+
+    // Toggle matrix to 60d
+    const btn60 = Array.from(container.querySelectorAll<HTMLButtonElement>('.w5c-prof-top-right .w5c-seg-pill button'))
+      .find((b) => b.textContent?.includes('60'));
+    expect(btn60).toBeDefined();
+    await act(async () => { btn60!.click(); });
+    expect(container.querySelectorAll('.w5c-mat-col').length).toBe(60);
+
+    // Open day detail modal from readout bar
+    const readout = container.querySelector<HTMLButtonElement>('.w5c-readout-bar');
+    expect(readout).not.toBeNull();
+    await act(async () => { readout!.click(); });
+    expect(container.querySelector('[role="dialog"]')?.textContent).toContain('完成明细');
+    const closeBtn = container.querySelector<HTMLButtonElement>('[aria-label="关闭"]');
+    await act(async () => { closeBtn!.click(); });
+
+    // Toggle annual heatmap to monthly bars
+    const barsBtn = Array.from(container.querySelectorAll<HTMLButtonElement>('button'))
+      .find((b) => b.textContent?.trim() === '月柱');
+    expect(barsBtn).toBeDefined();
+    await act(async () => { barsBtn!.click(); });
+    expect(container.querySelectorAll('.w5c-year-bar-col').length).toBe(12);
   });
 });
