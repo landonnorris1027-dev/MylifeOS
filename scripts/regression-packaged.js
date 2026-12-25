@@ -126,8 +126,25 @@ async function clickControl(selector) {
   await delay(180);
 }
 async function quickAdd(name) {
+  const inputState = `(() => {
+    const input = document.querySelector('.w5c-quick-add input');
+    const button = document.querySelector('.w5c-quick-add button[type=submit]');
+    return { input, button, editable: !!input && !!button && !input.disabled && !input.closest('fieldset[disabled], [inert]') };
+  })()`;
+  await until(() => current.evaluate(`${inputState}.editable`));
   await fill('.w5c-quick-add input', name);
-  await clickControl('.w5c-quick-add button[type=submit]:enabled');
+  // A late recovery remount can replace the input. Refill only an empty
+  // replacement, and never retry a submission.
+  if (await current.evaluate(`${inputState}.input?.value === ''`)) {
+    await fill('.w5c-quick-add input', name);
+  }
+  await until(() => current.evaluate(`(() => {
+    const { input, button, editable } = ${inputState};
+    if (!editable || input.value !== ${JSON.stringify(name)} || button.disabled) return false;
+    button.click();
+    return true;
+  })()`));
+  await delay(180);
 }
 async function openSettingsRow(label) {
   await current.evaluate(`Array.from(document.querySelectorAll('.w5c-navrow')).find(b => b.innerText.includes(${JSON.stringify(label)})).click()`);
@@ -430,6 +447,13 @@ async function main() {
   await until(() => current.evaluate("document.body.textContent.includes('确认恢复') || document.body.textContent.includes('Confirm recovery')"));
   await current.evaluate("Array.from(document.querySelectorAll('button')).find(b => ['确认恢复','Confirm recovery'].includes(b.textContent.trim())).click()");
   await until(async () => (await invoke('storage-status')).state === 'saved');
+  // The IPC acknowledgement precedes the React remount. Check the actual
+  // workspace, since an unrelated reminder banner can stay visible.
+  await until(() => current.evaluate(`(() => {
+    const input = document.querySelector('.w5c-quick-add input');
+    const workspace = input?.closest('fieldset');
+    return !!workspace && !workspace.disabled && !input.disabled && !input.closest('[inert]');
+  })()`), 20000);
   assert.ok(fs.readdirSync(profile).some(name => name.startsWith('app-data.json.corrupt-')));
   assert.ok(fs.readdirSync(profile).some(name => name.startsWith('app-data.json.bak.corrupt-')));
   assert.deepEqual(JSON.parse(JSON.parse(fs.readFileSync(path.join(profile, 'app-data.json'), 'utf8')).mylifeos_focus_settings), { ...JSON.parse(atomicEntries.mylifeos_focus_settings), vibrationEnabled: true });
@@ -440,6 +464,7 @@ async function main() {
   const today = new Date();
   const todayDate = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
   await clickControl('.w5c-today-pill');
+  await until(() => current.evaluate("document.querySelector('.w5c-today-pill')?.getAttribute('aria-pressed') === 'true'"));
   const efficiencyNames = ['A', 'B'].map(letter => `Efficiency ${letter} ${Date.now()}`);
   for (const name of efficiencyNames) {
     await quickAdd(name);
