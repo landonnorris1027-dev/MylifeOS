@@ -1,7 +1,7 @@
 # Run only in the dedicated disposable hosted Windows job.
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
-if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or $env:RUNNER_OS -ne 'Windows') {
+if ($env:GITHUB_ACTIONS -ne 'true' -or $env:MYLIFEOS_RUNNER -ne 'github-hosted' -or $env:RUNNER_OS -ne 'Windows') {
     throw 'Requires a GitHub-hosted Windows runner'
 }
 $root = (Resolve-Path 'out/nsis-vm').Path
@@ -68,7 +68,7 @@ Uninstall-MyLifeBuild $exe
 $exe = Install-MyLifeBuild $old $base
 $env:MYLIFEOS_SMOKE_EXE = $exe
 $env:MYLIFEOS_REGRESSION_FIXTURE_OUT = $profile
-node "$old/regression-packaged.js"
+node "$old/scripts/regression-packaged.js"
 Remove-Item Env:MYLIFEOS_REGRESSION_FIXTURE_OUT
 node .github/windows-profile.cjs $exe $profile old
 Copy-Item $profile "$root/rollback" -Recurse

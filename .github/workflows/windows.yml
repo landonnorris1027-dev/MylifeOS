@@ -24,7 +24,7 @@ jobs:
       - name: Record candidate payload digest
         shell: pwsh
         run: |
-          $dir = 'out/windows/0.1.10'
+          $dir = "out/windows/$((Get-Content package.json -Raw | ConvertFrom-Json).version)"
           (Get-FileHash "$dir/win-unpacked/resources/app.asar").Hash | Set-Content "$dir/asar.sha256"
       - uses: actions/upload-artifact@v7
         if: always()
@@ -57,7 +57,9 @@ jobs:
         run: |
           $dir = 'out/windows/0.1.10'
           (Get-FileHash "$dir/win-unpacked/resources/app.asar").Hash | Set-Content "$dir/asar.sha256"
-          Copy-Item scripts/regression-packaged.js,scripts/smoke-packaged.js,scripts/packaged-ui.js $dir
+          New-Item -ItemType Directory "$dir/scripts"
+          Copy-Item scripts/regression-packaged.js,scripts/smoke-packaged.js,scripts/packaged-ui.js "$dir/scripts"
+          Copy-Item package.json $dir
       - uses: actions/upload-artifact@v7
         with:
           name: windows-baseline
@@ -65,7 +67,8 @@ jobs:
             out/windows/*/*.exe
             out/windows/*/verification.json
             out/windows/*/asar.sha256
-            out/windows/*/*.js
+            out/windows/*/package.json
+            out/windows/*/scripts/*.js
           if-no-files-found: error
           retention-days: 3
 
@@ -86,4 +89,6 @@ jobs:
           path: out/nsis-vm
       - name: Clean install, in-place upgrade, restart, rollback and uninstall
         shell: pwsh
+        env:
+          MYLIFEOS_RUNNER: ${{ runner.environment }}
         run: ./.github/windows-install.ps1

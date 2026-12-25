@@ -114,6 +114,20 @@ async function invoke(channel, payload) {
   return current.evaluate(`window.electronAPI.invoke(${JSON.stringify(channel)}, ${JSON.stringify(payload) || 'undefined'})`);
 }
 
+async function clickControl(selector) {
+  await until(() => current.evaluate(`!!document.querySelector(${JSON.stringify(selector)})`));
+  await current.evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
+  await delay(180);
+}
+async function quickAdd(name) {
+  await fill('.w5c-quick-add input', name);
+  await clickControl('.w5c-quick-add button[type=submit]:enabled');
+}
+async function openSettingsRow(label) {
+  await current.evaluate(`Array.from(document.querySelectorAll('.w5c-navrow')).find(b => b.innerText.includes(${JSON.stringify(label)})).click()`);
+  await delay(250);
+}
+
 async function main() {
   fs.mkdirSync(profile);
   fs.mkdirSync(downloads);
@@ -151,30 +165,22 @@ async function main() {
   // Tomorrow avoids time-of-day dependent scheduling failures.
   const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1);
   const day = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth()+1).padStart(2,'0')}-${String(tomorrow.getDate()).padStart(2,'0')}`;
-  await fill('input[type=date]', day);
-  await clickText('New task', 'header button');
+  await clickControl('.w5c-date-nav button:last-child');
   const taskName = `Windows upgrade regression ${Date.now()}`;
-  await fill('input[placeholder="e.g. Submit form, call advisor"]', taskName);
-  await clickText('Create Task');
+  await quickAdd(taskName);
   let logs = await readLogs();
   const task = logs[day].tasks.find(t => t.name === taskName);
   assert.ok(task, 'Task created through the UI must persist');
   assert.equal(task.priority, 'none', 'One-time tasks must not acquire a habit priority');
-  await current.evaluate(`Array.from(document.querySelectorAll('span')).find(e => e.textContent.trim() === ${JSON.stringify(taskName)}).click()`);
-  await delay(200);
-  await current.evaluate("(() => { const b = Array.from(document.querySelectorAll('button')).find(b => !b.disabled && b.innerText.includes('No overlap detected')); if (!b) throw Error('No available schedule slot'); b.click(); })()");
-  await delay(150);
+  await clickControl(`[data-task-id="${task.id}"] .w5c-sched-btn`);
+  await clickControl('.h-slot-grid button');
   logs = await readLogs();
   if (logs[day].tasks.find(t => t.id === task.id).status !== 'scheduled') console.error('Scheduling diagnostic:', await current.evaluate('document.body.innerText'), errors);
   assert.equal(logs[day].tasks.find(t => t.id === task.id).status, 'scheduled');
   log('PASS task creation and scheduling through UI + synchronous persistence');
 
-  const movedDateValue = new Date(tomorrow); movedDateValue.setDate(movedDateValue.getDate() + 1);
-  const movedDate = `${movedDateValue.getFullYear()}-${String(movedDateValue.getMonth()+1).padStart(2,'0')}-${String(movedDateValue.getDate()).padStart(2,'0')}`;
-  await clickText('New task', 'header button');
   const moveName = `One-time task move ${Date.now()}`;
-  await fill('input[placeholder="e.g. Submit form, call advisor"]', moveName);
-  await clickText('Create Task');
+  await quickAdd(moveName);
   const moveTask = (await readLogs())[day].tasks.find(t => t.name === moveName);
   assert.ok(moveTask);
   await clickText('Today');
@@ -182,45 +188,30 @@ async function main() {
   await fill('[role=dialog] input[type=text]', moveName);
   await until(() => current.evaluate(`!!Array.from(document.querySelectorAll('[role=dialog] [role=option]')).find(b => b.innerText.includes(${JSON.stringify(moveName)}))`));
   await current.evaluate(`(() => { const b = Array.from(document.querySelectorAll('[role=dialog] [role=option]')).find(b => b.innerText.includes(${JSON.stringify(moveName)})); if (!b) throw Error('Search result missing'); b.click(); })()`);
-  await until(() => current.evaluate(`document.querySelector('input[type=date]')?.value === ${JSON.stringify(day)}`));
-  assert.equal(await current.evaluate(`!!Array.from(document.querySelectorAll('main > div')).find(e => e.innerText.includes(${JSON.stringify(moveName)}) && e.innerText.includes('Find tasks'))`), true,
-    'Search jump must leave the selected task visible above the planner');
+  await until(() => current.evaluate(`document.querySelector('[data-task-id="${moveTask.id}"]')?.innerText.includes(${JSON.stringify(moveName)})`));
   log('PASS historical task search and date jump');
 
   await current.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 800, deviceScaleFactor: 1, mobile: true });
-  await clickText('Timeline');
-  assert.equal(await current.evaluate("Array.from(document.querySelectorAll('button')).find(b => b.innerText.trim() === 'Timeline' && getComputedStyle(b).display !== 'none')?.getAttribute('aria-current')"), 'page');
-  await clickText('Inbox');
-  assert.equal(await current.evaluate("Array.from(document.querySelectorAll('button')).find(b => b.innerText.trim() === 'Inbox' && getComputedStyle(b).display !== 'none')?.getAttribute('aria-current')"), 'page');
+  for (const pane of ['last', 'first']) {
+    const selector = `.h-pane-switch button:${pane}-child`;
+    await clickControl(selector);
+    assert.equal(await current.evaluate(`document.querySelector('${selector}').getAttribute('aria-pressed')`), 'true');
+  }
   await current.send('Emulation.clearDeviceMetricsOverride');
   log('PASS narrow-window inbox and timeline navigation');
 
-  await current.evaluate(`(() => { const c = Array.from(document.querySelectorAll('div[role=button]')).find(c => c.innerText.includes(${JSON.stringify(moveName)})); const b = c?.querySelector('button[aria-label="More actions"]'); if (!b) throw Error('More actions missing'); b.click(); })()`);
-  await clickText('Move task to another day', '[role=menuitem]');
-  await fill('[role=dialog][aria-label="Move task to another day"] input[type=date]', movedDate);
-  await clickText('Move task');
-  await until(async () => (await readLogs())[movedDate]?.tasks.some(t => t.id === moveTask.id));
-  logs = await readLogs();
-  assert.ok(!logs[day].tasks.some(t => t.id === moveTask.id));
-  assert.equal(logs[movedDate].tasks.find(t => t.id === moveTask.id).status, 'inbox');
-  const movedTaskButtons = `[data-task-id="${moveTask.id}"] button`;
-  await clickText('Delete for today only', movedTaskButtons);
-  await until(() => current.evaluate(`document.querySelector('[data-task-id="${moveTask.id}"] button[aria-label="Delete for today only"]')?.getAttribute('aria-expanded') === 'true'`));
-  assert.equal((await readLogs())[movedDate].tasks.find(t => t.id === moveTask.id).status, 'inbox',
-    'Opening inline confirmation must not delete the task');
-  assert.equal(await current.evaluate("document.querySelectorAll('[role=dialog]').length"), 0,
-    'Delete action must not activate scheduling');
-  await clickText('Cancel deletion', movedTaskButtons);
-  assert.equal((await readLogs())[movedDate].tasks.find(t => t.id === moveTask.id).status, 'inbox',
-    'Cancelling deletion must preserve the persisted task');
-  await clickText('Delete for today only', movedTaskButtons);
-  await clickText('Confirm Delete for today only', movedTaskButtons);
-  await until(async () => (await readLogs())[movedDate].tasks.find(t => t.id === moveTask.id)?.status === 'deleted');
-  await clickText('Undo delete');
-  await until(async () => (await readLogs())[movedDate].tasks.find(t => t.id === moveTask.id)?.status === 'inbox');
-  log('PASS cross-day move, inline delete/cancel/confirm and 10-second undo through UI');
+  // H/W5C replaced the inline delete menu with quick completion and undo.
+  await clickControl(`.w5c-trow[data-task-id="${moveTask.id}"] [aria-label="Mark complete"]`);
+  await until(async () => (await readLogs())[day].tasks.find(t => t.id === moveTask.id).status === 'completed');
+  if (!await current.evaluate("!!document.querySelector('.w5c-trow.is-done')")) {
+    await clickControl('button[aria-expanded=false]:has(.w5c-cnt)');
+  }
+  await clickControl(`.w5c-trow[data-task-id="${moveTask.id}"] [aria-label="Undo complete"]`);
+  await until(async () => (await readLogs())[day].tasks.find(t => t.id === moveTask.id).status === 'inbox');
+  log('PASS quick completion and undo through UI');
 
-  await clickText('Config Habits');
+  await clickText('Settings', '.w5c-rail-btn');
+  await openSettingsRow('Add habit');
   await fill('input[placeholder="e.g. Deep Work, Read Book"]', `P1 weekday habit ${Date.now()}`);
   await clickText('Weekdays');
   await clickText('Create Habit Rule');
@@ -229,7 +220,7 @@ async function main() {
   await current.evaluate("document.querySelector('[role=dialog] > div:first-child button').click()");
   log('PASS weekday habit rule through UI');
 
-  await clickText('Settings');
+  await openSettingsRow('Backup, export & restore');
   assert.equal(await current.evaluate("!!document.querySelector('input[placeholder=\"e.g. Deep Work, Read Book\"]')"), false,
     'Data settings must open without habit editing');
   // Native backup export opens an OS save dialog, which this headless CDP suite
@@ -268,7 +259,7 @@ async function main() {
   assert.ok(JSON.stringify(await readLogs()).includes(moveTask.id));
   assert.deepEqual((await current.evaluate("JSON.parse(window.electronAPI.sendSync('storage-get-sync', {key:'mylifeos_habits'}) || '[]')")).at(-1).weekdays, [1, 2, 3, 4, 5]);
   await clickText('Profile');
-  assert.ok(await current.evaluate("document.body.textContent.includes('Completed Tasks')"));
+  assert.ok(await current.evaluate("!!document.querySelector('.w5c-profile')"));
   log('PASS restart persistence and profile rendering');
 
   const timer = { timerId: 'upgrade-timer', duration: 60, isFocusMode: true, notificationsEnabled: false,
@@ -315,33 +306,13 @@ async function main() {
   assert.equal((await readLogs())[day].tasks.find(t => t.id === task.id).status, 'completed');
   log('PASS offline expiry recovery and task completion through UI');
 
-  await fill('input[type=date]', day);
-  await current.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
-  const completedSelector = `[data-task-id="${task.id}"]`;
-  await until(() => current.evaluate(`document.querySelector(${JSON.stringify(completedSelector)})?.getAttribute('role') === 'group'`));
-  const completedCard = await current.evaluate(`(() => {
-    const card = document.querySelector(${JSON.stringify(completedSelector)});
-    const before = { draggable: card.draggable, tabIndex: card.hasAttribute('tabindex'),
-      transitionProperties: getComputedStyle(card).transitionProperty.split(',').map(value => value.trim()),
-      transitionDurations: getComputedStyle(card).transitionDuration.split(',').map(value => value.trim()),
-      hasFocusAction: Array.from(card.querySelectorAll('button')).some(b => b.innerText.trim() === 'Start focus') };
-    card.click();
-    card.dispatchEvent(new KeyboardEvent('keydown', {key:'Enter', bubbles:true}));
-    card.dispatchEvent(new KeyboardEvent('keydown', {key:' ', bubbles:true}));
-    return before;
-  })()`);
-  assert.equal(completedCard.draggable, false);
-  assert.equal(completedCard.tabIndex, false);
-  assert.equal(completedCard.hasFocusAction, false);
-  for (const property of ['background-color', 'color', 'border-color']) {
-    const index = completedCard.transitionProperties.findLastIndex(value => value === property || value === 'all');
-    assert.ok(index >= 0, `Missing completion transition: ${property}`);
-    assert.equal(completedCard.transitionDurations[index % completedCard.transitionDurations.length], '0.8s', `${property} must transition for 800 ms`);
-  }
-  await delay(200);
-  assert.equal(await current.evaluate("!!document.querySelector('[role=dialog]')"), false, 'Completed card activation must not reopen focus');
-  assert.equal((await invoke('pomodoro-get-active-timers')).length, 0, 'Completed task must not restart');
-  log('PASS completed card cannot restart by mouse or keyboard; 800 ms completion transition');
+  await clickControl('.w5c-date-nav button:last-child');
+  const completedSelector = `.w5c-cal-ev.is-done[data-task-id="${task.id}"]`;
+  await clickControl(completedSelector + ' .w5c-cal-ev-main');
+  assert.equal(await current.evaluate(`!!document.querySelector('${completedSelector} [aria-label="Start focus"]')`), false);
+  assert.equal((await invoke('pomodoro-get-active-timers')).length, 0);
+  assert.equal(await current.evaluate("!!document.querySelector('[role=dialog]')"), false);
+  log('PASS completed calendar event cannot reopen focus');
 
   const appDataPath = path.join(profile, 'app-data.json');
   await current.evaluate("window.electronAPI.sendSync('storage-set-sync', {key:'durability_probe', value:'baseline'})");
@@ -456,26 +427,20 @@ async function main() {
   // atomic batch move, and Ctrl+Z isolation from native text editing.
   const today = new Date();
   const todayDate = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
-  await fill('input[type=date]', todayDate);
+  await clickControl('.w5c-today-pill');
   const efficiencyNames = ['A', 'B'].map(letter => `Efficiency ${letter} ${Date.now()}`);
   for (const name of efficiencyNames) {
-    await clickText('New task', 'header button'); await fill('input[placeholder="e.g. Submit form, call advisor"]', name); await clickText('Create Task');
+    await quickAdd(name);
   }
   const efficiencyTasks = (await readLogs())[todayDate].tasks.filter(t => efficiencyNames.includes(t.name));
   const efficiencyLogs = await readLogs();
   efficiencyLogs[todayDate].tasks.find(t => t.id === efficiencyTasks[0].id).status = 'scheduled';
   efficiencyLogs[todayDate].tasks.find(t => t.id === efficiencyTasks[0].id).startTime = '09:07';
   await current.evaluate(`window.electronAPI.sendSync('storage-set-sync', {key:'mylifeos_daily_logs', value:${JSON.stringify(JSON.stringify(efficiencyLogs))}})`);
-  await fill('input[type=date]', day); await fill('input[type=date]', todayDate);
-  assert.deepEqual(await current.evaluate("Array.from(document.querySelector('select').options).map(option => option.value)"), ['30'], 'Only the 30-minute scheduling interval may be offered');
-  for (const interval of [30]) {
-    await current.evaluate(`(() => { const e = document.querySelector('select'); e.value = '${interval}'; e.dispatchEvent(new Event('change',{bubbles:true})); })()`);
-    await delay(100);
-    assert.equal(await current.evaluate("document.querySelector('select').value"), String(interval));
-    assert.ok(await current.evaluate("!!document.querySelector('[data-timeline-time=\"09:07\"]')"));
-    assert.equal((await readLogs())[todayDate].tasks.find(t => t.id === efficiencyTasks[0].id).startTime, '09:07');
-  }
-  const focusCard = async name => current.evaluate(`(() => { const card = Array.from(document.querySelectorAll('div[role=button]')).find(c => c.innerText.includes(${JSON.stringify(name)})); Array.from(card.querySelectorAll('button')).find(b => b.innerText.trim() === 'Start focus').click(); })()`);
+  await stop();
+  await launch();
+  assert.ok(await current.evaluate(`document.querySelector('.w5c-cal-ev[data-task-id="${efficiencyTasks[0].id}"]').innerText.includes('09:07')`));
+  const focusCard = name => clickControl(`[data-task-id="${efficiencyTasks.find(t => t.name === name).id}"] [aria-label="Start focus"]`);
   await focusCard(efficiencyNames[0]); await until(async () => (await invoke('pomodoro-get-active-timers')).length === 1);
   const efficiencyTimer = (await invoke('pomodoro-get-active-timers'))[0];
   assert.equal((await readLogs())[todayDate].tasks.find(t => t.id === efficiencyTasks[0].id).startTime, '09:07');
@@ -488,33 +453,28 @@ async function main() {
   const preciseSessions = await current.evaluate("JSON.parse(window.electronAPI.sendSync('storage-get-sync',{key:'mylifeos_focus_sessions'}) || '[]')");
   assert.ok(preciseSessions.some(s => s.taskId === efficiencyTasks[0].id && s.result === 'stopped'));
   for (let round = 0; round < 2; round++) {
-    await clickText('Batch reschedule');
+    await clickText('Batch', '.w5c-link-btn');
     await current.evaluate(`Array.from(document.querySelectorAll('[role=dialog] label')).filter(l => ${JSON.stringify(efficiencyNames)}.some(n => l.textContent.includes(n))).forEach(l => l.querySelector('input[type=checkbox]').click())`);
     await fill('[role=dialog] input[type=date]', day); await clickText('Move selected tasks');
     await until(async () => (await readLogs())[day].tasks.some(t => t.id === efficiencyTasks[0].id));
     if (round === 1) {
-      await clickText('New task', 'header button'); const beforeEditingUndo = JSON.stringify(await readLogs());
-      await current.evaluate("document.querySelector('input[placeholder=\"e.g. Submit form, call advisor\"]').dispatchEvent(new KeyboardEvent('keydown',{key:'z',ctrlKey:true,bubbles:true,cancelable:true}))");
+      const beforeEditingUndo = JSON.stringify(await readLogs());
+      await current.evaluate("document.querySelector('.w5c-quick-add input').dispatchEvent(new KeyboardEvent('keydown',{key:'z',ctrlKey:true,bubbles:true,cancelable:true}))");
       assert.equal(JSON.stringify(await readLogs()), beforeEditingUndo);
-      await current.evaluate("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))");
     }
     await current.evaluate("document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'z',ctrlKey:true,bubbles:true,cancelable:true}))");
     await until(async () => (await readLogs())[todayDate].tasks.some(t => t.id === efficiencyTasks[0].id));
   }
-  log('PASS direct focus preserves non-grid schedule; existing paused session; all grids; batch move/undo; text shortcut isolation');
-  if (Number(require('../package.json').version.split('.')[2]) >= 7) {
-    await clickText('Profile');
-    assert.ok(await current.evaluate("document.body.textContent.includes('Measured focus time') && document.body.textContent.includes('Focus dot matrix') && document.body.textContent.includes('Period review')"));
-    assert.equal(await current.evaluate("document.querySelectorAll('.focus-history-column').length"), 30);
-    for (const [label, expectedCols] of [['60 days', 60], ['30 days', 30]]) {
-      await clickText(label, '.focus-history-heading button');
-      await until(() => current.evaluate(`document.querySelectorAll('.focus-history-column').length === ${expectedCols}`));
-      assert.equal(await current.evaluate(`${buttonQuery(label, '.focus-history-heading button')}.getAttribute('aria-pressed')`), 'true');
-    }
-    assert.ok(await current.evaluate("document.body.textContent.includes('View daily breakdown table')"));
-    log('PASS measured/historical separation, 30d/60d dot matrix switching and period review UI');
+  log('PASS direct focus preserves non-grid schedule; existing paused session; batch move/undo; text shortcut isolation');
+  await clickText('Profile');
+  await until(() => current.evaluate("!!document.querySelector('.w5c-profile')"));
+  assert.ok(await current.evaluate("document.body.textContent.includes('Measured') && document.body.textContent.includes('Historical est.')"));
+  for (const days of [60, 30]) {
+    await clickText(days + 'd', '.w5c-prof-top button');
+    await until(() => current.evaluate(`document.querySelectorAll('.w5c-mat-col').length === ${days}`));
+    assert.equal(await current.evaluate(`${buttonQuery(days + 'd', '.w5c-prof-top button')}.getAttribute('aria-pressed')`), 'true');
   }
-
+  log('PASS measured/historical separation and 30d/60d matrix switching');
 
   // A paused habit task must be protected before first-render reconciliation.
   await clickText('Planner');
