@@ -38,7 +38,7 @@ jobs:
           retention-days: 14
 
   baseline:
-    if: github.ref == 'refs/heads/codex/windows-m09' || github.event_name == 'workflow_dispatch'
+    if: github.ref == 'refs/heads/codex/windows-m09' || github.ref == 'refs/heads/codex/windows-m12' || github.event_name == 'workflow_dispatch'
     runs-on: windows-latest
     timeout-minutes: 30
     steps:

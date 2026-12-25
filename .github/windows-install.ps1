@@ -6,8 +6,9 @@ if ($env:GITHUB_ACTIONS -ne 'true' -or $env:MYLIFEOS_RUNNER -ne 'github-hosted' 
 }
 $root = (Resolve-Path 'out/nsis-vm').Path
 $testProfile = Join-Path $root 'profile'
+$newVersion = (Get-Content 'package.json' -Raw | ConvertFrom-Json).version
 $old = Join-Path $root 'windows-baseline/0.1.10'
-$new = Join-Path $root 'windows-candidate/0.1.10'
+$new = Join-Path $root "windows-candidate/$newVersion"
 $links = @('DesktopDirectory','Programs') | ForEach-Object {
     Join-Path ([Environment]::GetFolderPath($_)) 'MyLifeOS.lnk'
 }
@@ -31,7 +32,7 @@ function Invoke-MyLifeSetup($file) {
 }
 function Install-MyLifeBuild($dir, $commit) {
     $meta = Get-Content "$dir/verification.json" -Raw | ConvertFrom-Json
-    $setup = Join-Path $dir 'MyLifeOS Setup 0.1.10.exe'
+    $setup = Join-Path $dir "MyLifeOS Setup $($meta.version).exe"
     if ($meta.sourceCommit -ne $commit -or $meta.packagedChecks -ne 'passed' -or
         (Get-FileHash $setup).Hash -ne $meta.installerSha256) { throw 'Unexpected build identity' }
     Invoke-MyLifeSetup $setup
