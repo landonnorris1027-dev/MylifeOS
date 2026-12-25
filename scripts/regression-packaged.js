@@ -437,9 +437,13 @@ async function main() {
   efficiencyLogs[todayDate].tasks.find(t => t.id === efficiencyTasks[0].id).status = 'scheduled';
   efficiencyLogs[todayDate].tasks.find(t => t.id === efficiencyTasks[0].id).startTime = '09:07';
   await current.evaluate(`window.electronAPI.sendSync('storage-set-sync', {key:'mylifeos_daily_logs', value:${JSON.stringify(JSON.stringify(efficiencyLogs))}})`);
+  // stop() terminates the process. A synchronous IPC acknowledgement only queues the write.
+  await invoke('storage-flush');
+  const persistedLogs = JSON.parse(JSON.parse(fs.readFileSync(appDataPath, 'utf8')).mylifeos_daily_logs);
+  assert.equal(persistedLogs[todayDate].tasks.find(t => t.id === efficiencyTasks[0].id).startTime, '09:07');
   await stop();
   await launch();
-  assert.ok(await current.evaluate(`document.querySelector('.w5c-cal-ev[data-task-id="${efficiencyTasks[0].id}"]').innerText.includes('09:07')`));
+  await until(() => current.evaluate(`document.querySelector('.w5c-cal-ev[data-task-id="${efficiencyTasks[0].id}"]')?.innerText.includes('09:07')`));
   const focusCard = name => clickControl(`[data-task-id="${efficiencyTasks.find(t => t.name === name).id}"] [aria-label="Start focus"]`);
   await focusCard(efficiencyNames[0]); await until(async () => (await invoke('pomodoro-get-active-timers')).length === 1);
   const efficiencyTimer = (await invoke('pomodoro-get-active-timers'))[0];
