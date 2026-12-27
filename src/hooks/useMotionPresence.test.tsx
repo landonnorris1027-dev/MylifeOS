@@ -1,5 +1,4 @@
-import React from 'react';
-import { act } from 'react-dom/test-utils';
+import React, { act } from 'react';
 import { createRoot, Root } from 'react-dom/client';
 import { useModalBehavior } from './useModalBehavior';
 import { MOTION_EXIT_MS, useMotionPresence } from './useMotionPresence';

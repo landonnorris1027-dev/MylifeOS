@@ -7,6 +7,7 @@ import { DEFAULT_FOCUS_SETTINGS, FocusSettings, getFocusSettings } from '../serv
 import { useModalBehavior } from '../hooks/useModalBehavior';
 import { isAndroid } from '../services/platform';
 import { playCompletionAlert } from '../services/nativeReminder';
+import { DayHeroArtwork, NightHeroArtwork } from './focusHeroArtwork';
 
 export interface TimerSessionSnapshot {
   timerId: string;
@@ -50,9 +51,28 @@ const PomodoroTimer: React.FC<PomodoroTimerProps> = ({ task, autoStart = false, 
   const [timerError, setTimerError] = useState<string | null>(null);
   const [focusSaved, setFocusSaved] = useState(false);
   const [focusSettings, setFocusSettings] = useState<FocusSettings>(DEFAULT_FOCUS_SETTINGS);
+  const [isDarkTheme, setIsDarkTheme] = useState(() =>
+    typeof document !== 'undefined'
+      ? document.documentElement.classList.contains('dark') || document.documentElement.dataset.theme === 'dark'
+      : false,
+  );
+
+  useEffect(() => {
+    if (typeof document === 'undefined' || typeof MutationObserver !== 'function') return undefined;
+    const sync = () => {
+      setIsDarkTheme(
+        document.documentElement.classList.contains('dark') || document.documentElement.dataset.theme === 'dark',
+      );
+    };
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
+    return () => observer.disconnect();
+  }, []);
 
   const localIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const localTickRef = useRef<(() => void) | null>(null);
+  const breakFinishTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const endTimeRef = useRef(0);
   const currentTimerIdRef = useRef('');
   const finishHandledRef = useRef<string | null>(null);
@@ -158,6 +178,10 @@ const PomodoroTimer: React.FC<PomodoroTimerProps> = ({ task, autoStart = false, 
       clearInterval(localIntervalRef.current);
       localIntervalRef.current = null;
     }
+    if (breakFinishTimeoutRef.current) {
+      clearTimeout(breakFinishTimeoutRef.current);
+      breakFinishTimeoutRef.current = null;
+    }
     localTickRef.current = null;
 
     if (restoredState?.taskId === task.id && restoredState.focusCompleted) {
@@ -189,9 +213,32 @@ const PomodoroTimer: React.FC<PomodoroTimerProps> = ({ task, autoStart = false, 
         clearInterval(localIntervalRef.current);
         localIntervalRef.current = null;
       }
+      if (breakFinishTimeoutRef.current) {
+        clearTimeout(breakFinishTimeoutRef.current);
+        breakFinishTimeoutRef.current = null;
+      }
       localTickRef.current = null;
     };
   }, [task?.id]);
+
+  // Always release local timers and browser session registrations on unmount (including StrictMode remounts).
+  useEffect(() => {
+    return () => {
+      if (localIntervalRef.current) {
+        clearInterval(localIntervalRef.current);
+        localIntervalRef.current = null;
+      }
+      if (breakFinishTimeoutRef.current) {
+        clearTimeout(breakFinishTimeoutRef.current);
+        breakFinishTimeoutRef.current = null;
+      }
+      localTickRef.current = null;
+      if (!managed && currentTimerIdRef.current) {
+        electronIPC.syncBrowserSession(null, currentTimerIdRef.current);
+        electronIPC.syncBrowserSession(null, `${currentTimerIdRef.current}_break`);
+      }
+    };
+  }, [managed, task?.id]);
 
   useEffect(() => {
     const syncLocalTimer = () => {
@@ -290,14 +337,47 @@ const PomodoroTimer: React.FC<PomodoroTimerProps> = ({ task, autoStart = false, 
     if (localIntervalRef.current) clearInterval(localIntervalRef.current);
 
     endTimeRef.current = Date.now() + durationSeconds * 1000;
+    const timerId = nextMode === 'focus' ? currentTimerIdRef.current : `${currentTimerIdRef.current}_break`;
     setMode(nextMode);
     setTimeLeft(durationSeconds);
     setIsActive(true);
     setHasStarted(true);
+    if (task && timerId) {
+      electronIPC.syncBrowserSession({
+        timerId,
+        duration: nextMode === 'focus' ? task.durationMinutes * 60 : breakDurationSeconds,
+        remaining: durationSeconds * 1000,
+        endTime: endTimeRef.current,
+        isActive: true,
+        isFocusMode: nextMode === 'focus',
+        taskId: task.id,
+        taskHabitId: task.habitId,
+        taskName: task.name,
+        taskDate: task.date,
+        taskPriority: task.priority,
+        taskDurationMinutes: task.durationMinutes,
+      }, nextMode === 'break' ? currentTimerIdRef.current : `${currentTimerIdRef.current}_break`);
+    }
 
     const tick = () => {
       const remaining = Math.max(0, Math.ceil((endTimeRef.current - Date.now()) / 1000));
       setTimeLeft(remaining);
+      if (task && timerId && remaining > 0) {
+        electronIPC.syncBrowserSession({
+          timerId,
+          duration: nextMode === 'focus' ? task.durationMinutes * 60 : breakDurationSeconds,
+          remaining: remaining * 1000,
+          endTime: endTimeRef.current,
+          isActive: true,
+          isFocusMode: nextMode === 'focus',
+          taskId: task.id,
+          taskHabitId: task.habitId,
+          taskName: task.name,
+          taskDate: task.date,
+          taskPriority: task.priority,
+          taskDurationMinutes: task.durationMinutes,
+        });
+      }
 
       if (remaining <= 0) {
         if (localIntervalRef.current) {
@@ -306,7 +386,7 @@ const PomodoroTimer: React.FC<PomodoroTimerProps> = ({ task, autoStart = false, 
         }
         localTickRef.current = null;
         if (nextMode === 'focus') {
-          completedFocusSecondsRef.current = durationSeconds;
+          completedFocusSecondsRef.current = task ? task.durationMinutes * 60 : durationSeconds;
         }
         void finishTimerRef.current(nextMode);
       }
@@ -361,12 +441,18 @@ const PomodoroTimer: React.FC<PomodoroTimerProps> = ({ task, autoStart = false, 
       if (task && completedFocusSecondsRef.current === null) {
         completedFocusSecondsRef.current = task.durationMinutes * 60;
       }
-      if (managed && task) {
+      if (task && (managed || saveFailed)) {
         const minutes = Math.max(1, Math.round((completedFocusSecondsRef.current ?? task.durationMinutes * 60) / 60));
         setIsSaving(true); setSaveFailed(false);
         try {
           const saved = await onComplete(task, minutes);
           if (saved === false) { setSaveFailed(true); setTimerError(t('storage_write_failed')); return; }
+          if (!managed && currentTimerIdRef.current) {
+            electronIPC.syncBrowserSession(null, currentTimerIdRef.current);
+            electronIPC.syncBrowserSession(null, `${currentTimerIdRef.current}_break`);
+            await focusRuntime.stop(currentTimerIdRef.current);
+            await focusRuntime.stop(`${currentTimerIdRef.current}_break`);
+          }
           setFocusSaved(true); setHasStarted(false); onSessionStateChange(null);
         } catch { setSaveFailed(true); setTimerError(t('storage_write_failed')); }
         finally { setIsSaving(false); }
@@ -374,8 +460,10 @@ const PomodoroTimer: React.FC<PomodoroTimerProps> = ({ task, autoStart = false, 
       return;
     }
 
-    setTimeout(() => {
-      finishBreak();
+    if (breakFinishTimeoutRef.current) clearTimeout(breakFinishTimeoutRef.current);
+    breakFinishTimeoutRef.current = setTimeout(() => {
+      breakFinishTimeoutRef.current = null;
+      void finishBreak();
     }, 500);
   };
   finishTimerRef.current = handleTimerFinish;
@@ -392,22 +480,53 @@ const PomodoroTimer: React.FC<PomodoroTimerProps> = ({ task, autoStart = false, 
       clearInterval(localIntervalRef.current);
       localIntervalRef.current = null;
     }
+    if (breakFinishTimeoutRef.current) {
+      clearTimeout(breakFinishTimeoutRef.current);
+      breakFinishTimeoutRef.current = null;
+    }
+    localTickRef.current = null;
+
+    if (managed) {
+      if (currentTimerIdRef.current) {
+        try {
+          await focusRuntime.stop(currentTimerIdRef.current);
+          await focusRuntime.stop(`${currentTimerIdRef.current}_break`);
+        } catch (error) { setTimerError(t('storage_write_failed')); return; }
+      }
+      onSessionStateChange(null);
+      onClose();
+      return;
+    }
+
+    if (task) {
+      const actualFocusSeconds = completedFocusSecondsRef.current ?? task.durationMinutes * 60;
+      const actualFocusMinutes = Math.max(1, Math.round(actualFocusSeconds / 60));
+      setIsSaving(true); setSaveFailed(false);
+      try {
+        const saved = await onComplete(task, actualFocusMinutes);
+        if (saved === false) {
+          setSaveFailed(true);
+          setTimerError(t('storage_write_failed'));
+          return;
+        }
+      } catch {
+        setSaveFailed(true);
+        setTimerError(t('storage_write_failed'));
+        return;
+      } finally {
+        setIsSaving(false);
+      }
+    }
 
     if (currentTimerIdRef.current) {
+      electronIPC.syncBrowserSession(null, currentTimerIdRef.current);
+      electronIPC.syncBrowserSession(null, `${currentTimerIdRef.current}_break`);
       try {
         await focusRuntime.stop(currentTimerIdRef.current);
         await focusRuntime.stop(`${currentTimerIdRef.current}_break`);
       } catch (error) { setTimerError(t('storage_write_failed')); return; }
     }
-
     onSessionStateChange(null);
-
-    if (managed) { onClose(); return; }
-    if (task) {
-      const actualFocusSeconds = completedFocusSecondsRef.current ?? task.durationMinutes * 60;
-      const actualFocusMinutes = Math.max(1, Math.round(actualFocusSeconds / 60));
-      await onComplete(task, actualFocusMinutes);
-    }
   };
 
   const toggleTimer = async () => {
@@ -429,7 +548,45 @@ const PomodoroTimer: React.FC<PomodoroTimerProps> = ({ task, autoStart = false, 
         clearInterval(localIntervalRef.current);
         localIntervalRef.current = null;
       }
+      localTickRef.current = null;
+      const pausedRemaining = Math.max(0, Math.ceil((endTimeRef.current - Date.now()) / 1000));
+      if (pausedRemaining <= 0) {
+        setTimeLeft(0);
+        setIsActive(false);
+        if (mode === 'focus') completedFocusSecondsRef.current = task.durationMinutes * 60;
+        if (finishHandledRef.current !== activeTimerId) {
+          finishHandledRef.current = activeTimerId;
+          void finishTimerRef.current(mode);
+        }
+        return;
+      }
+      setTimeLeft(pausedRemaining);
       setIsActive(false);
+      const timerId = mode === 'focus' ? currentTimerIdRef.current : `${currentTimerIdRef.current}_break`;
+      if (task && timerId) {
+        electronIPC.syncBrowserSession({
+          timerId,
+          duration: mode === 'focus' ? task.durationMinutes * 60 : breakDurationSeconds,
+          remaining: pausedRemaining * 1000,
+          endTime: Date.now() + pausedRemaining * 1000,
+          isActive: false,
+          isFocusMode: mode === 'focus',
+          taskId: task.id,
+          taskHabitId: task.habitId,
+          taskName: task.name,
+          taskDate: task.date,
+          taskPriority: task.priority,
+          taskDurationMinutes: task.durationMinutes,
+        });
+      }
+      return;
+    }
+
+    if (hasStarted && timeLeft <= 0) {
+      if (mode === 'focus' && completedFocusSecondsRef.current === null) {
+        completedFocusSecondsRef.current = task.durationMinutes * 60;
+      }
+      void finishTimerRef.current(mode);
       return;
     }
 
@@ -446,11 +603,19 @@ const PomodoroTimer: React.FC<PomodoroTimerProps> = ({ task, autoStart = false, 
       return;
     }
 
-    if (isElectron) {
-      await focusRuntime.stop(currentTimerIdRef.current);
-    } else if (localIntervalRef.current) {
+    if (localIntervalRef.current) {
       clearInterval(localIntervalRef.current);
       localIntervalRef.current = null;
+    }
+    if (breakFinishTimeoutRef.current) {
+      clearTimeout(breakFinishTimeoutRef.current);
+      breakFinishTimeoutRef.current = null;
+    }
+    localTickRef.current = null;
+    if (finishHandledRef.current === currentTimerIdRef.current) return;
+    finishHandledRef.current = currentTimerIdRef.current;
+    if (isElectron) {
+      await focusRuntime.stop(currentTimerIdRef.current);
     }
 
     if (task) {
@@ -465,7 +630,12 @@ const PomodoroTimer: React.FC<PomodoroTimerProps> = ({ task, autoStart = false, 
 
   const totalTime = mode === 'focus' ? task.durationMinutes * 60 : breakDurationSeconds;
   const visibleTimeLeft = hasStarted || focusSaved ? timeLeft : totalTime;
-  const minutes = Math.max(0, Math.ceil(visibleTimeLeft / 60));
+  const formattedClock = (() => {
+    const safe = Math.max(0, Math.floor(visibleTimeLeft));
+    const mins = Math.floor(safe / 60);
+    const secs = safe % 60;
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  })();
   const progress = totalTime > 0 ? 100 - (visibleTimeLeft / totalTime) * 100 : 0;
   const isBreak = mode === 'break';
   const busy = isStarting || isCommandPending || isSaving;
@@ -475,7 +645,9 @@ const PomodoroTimer: React.FC<PomodoroTimerProps> = ({ task, autoStart = false, 
   return (
     <div {...dialogProps} ref={containerRef} aria-label={t(isBreak ? 'break_mode' : 'focus_mode')} className="motion-ui motion-focus-overlay safe-area-padding">
       <button type="button" onClick={() => void closePanel()} disabled={busy} aria-label={t('cancel')} className="motion-focus-close motion-icon-button"><X size={22}/></button>
-      <section className={`motion-focus-panel ${isActive ? 'is-active' : ''} ${focusSaved && !isBreak ? 'is-saved' : ''}`} aria-busy={busy}>
+      <section className={`motion-focus-panel h-hero-panel ${isDarkTheme ? 'is-night' : 'is-day'} ${isActive ? 'is-active' : ''} ${focusSaved && !isBreak ? 'is-saved' : ''}`} aria-busy={busy}>
+        {isDarkTheme ? <NightHeroArtwork /> : <DayHeroArtwork />}
+        <div className="h-hero-content">
         <div className="motion-focus-eyebrow">{isBreak ? <Coffee size={16}/> : <span className={`motion-focus-dot priority-${task.priority}`}/>}<span>{t(isBreak ? 'break_mode' : 'focus_mode')}</span></div>
         <h2 className="motion-focus-title">{isBreak ? t('break_task_name') : task.name}</h2>
         <div className="motion-clock">
@@ -483,7 +655,7 @@ const PomodoroTimer: React.FC<PomodoroTimerProps> = ({ task, autoStart = false, 
             <circle cx="120" cy="120" r="112" className="motion-clock-track"/>
             <circle cx="120" cy="120" r="112" className="motion-clock-progress" strokeDasharray={2*Math.PI*112} strokeDashoffset={2*Math.PI*112*(1-Math.min(100,Math.max(0,progress))/100)}/>
           </svg>
-          <div className="motion-clock-content"><span className="motion-clock-digits">{focusSaved && !isBreak ? <CheckCircle size={64} className="motion-completion-mark" aria-hidden="true"/> : <>{minutes}<span className="motion-clock-unit"> {t('minute_unit_short')}</span></>}</span><span className="motion-clock-status" role="status" aria-live="polite">{statusLabel}</span></div>
+          <div className="motion-clock-content"><span className="motion-clock-digits">{focusSaved && !isBreak ? <CheckCircle size={64} className="motion-completion-mark" aria-hidden="true"/> : formattedClock}</span><span className="motion-clock-status" role="status" aria-live="polite">{statusLabel}</span></div>
         </div>
         <div className="motion-focus-controls" data-state={focusSaved && !isBreak ? 'saved' : 'timer'}>
           {managed && focusSaved && !isBreak ? <div className="motion-saved-actions">
@@ -502,6 +674,7 @@ const PomodoroTimer: React.FC<PomodoroTimerProps> = ({ task, autoStart = false, 
         {timerError && <p role="alert" className="motion-timer-error">{timerError}</p>}
         {managed && hasStarted && !focusSaved && !isBreak && !saveFailed && <button type="button" className="motion-stop-focus" disabled={busy} onClick={() => void executeCommand(async () => {await focusRuntime.stop(currentTimerIdRef.current); onSessionStateChange(null); onClose();})}>{t('stop_focus')}</button>}
         {(!focusSaved || isBreak) && <p className="motion-focus-caption">{t(isBreak ? 'enjoy_break' : 'stay_focused')}</p>}
+        </div>
       </section>
     </div>
   );

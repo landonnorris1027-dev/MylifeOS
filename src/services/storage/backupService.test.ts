@@ -3,6 +3,42 @@ import { KEYS, getStorageItem, setStorageItem } from './localStorageStore';
 import { saveFocusSettings, getFocusSettings } from '../focusSettings';
 
 describe('complete snapshot backups', () => {
+  const record = { id: 'F3-a', timerId: 't', taskId: 'A', taskName: 'Study', taskDate: '2026-12-23',
+    startedAt: 1000, endedAt: 1211500, plannedSeconds: 1500, actualFocusSeconds: 1200.5, measurement: 'measured', result: 'completed' };
+  const pending = [
+    { unsavedTimerState: { pendingCompletions: [record] } },
+    { unsavedTimerOperation: { action: 'complete', timerId: 't', completion: record } },
+  ];
+  it.each(pending)('recovers pending-only F3-a exactly once from %j', async fields => {
+    const date = record.taskDate;
+    const task = { id: 'A', name: 'Study', date, status: 'scheduled', priority: 'none', origin: 'manual',
+      durationMinutes: 60, startTime: '09:07', note: '笔记' } as const;
+    const base = JSON.parse(exportBackupJSON([], { [date]: { date, tasks: [task] } }));
+    for (const saved of [[], [], [record]]) {
+      const json = JSON.stringify({ ...base, focusSessions: saved, ...fields });
+      expect(previewImportBackupJSON(json).ok).toBe(true);
+      expect((await importBackupJSON(json)).ok).toBe(true);
+      expect(JSON.parse(getStorageItem(KEYS.FOCUS_SESSIONS)!)).toEqual([record]);
+      expect(JSON.parse(getStorageItem(KEYS.DAILY_LOGS)!)[date].tasks[0]).toMatchObject({
+        status: 'completed', actualFocusMinutes: 20, note: '笔记', startTime: '09:07' });
+    }
+  });
+  it('rejects ambiguous or incomplete pending data before any replacement', async () => {
+    const base = JSON.parse(exportBackupJSON([], {}));
+    setStorageItem(KEYS.GOALS, '[]');
+    for (const fields of [
+      { unsavedTimerOperation: { action: 'complete', timerId: 't' } },
+      { unsavedTimerState: { pendingCompletions: [{}] } },
+      { unsavedTimerState: { activeTimers: [{}], pendingCompletions: [] } },
+      { ...pending[0], focusSessions: [{ ...record, endedAt: 1400000 }] },
+      { unsavedTimerOperation: { action: 'stop', timerId: 't', completion: record } },
+    ]) {
+      const json = JSON.stringify({ ...base, ...fields });
+      expect(previewImportBackupJSON(json).ok).toBe(false);
+      expect((await importBackupJSON(json, true)).ok).toBe(false);
+      expect(getStorageItem(KEYS.DAILY_LOGS)).toBeNull();
+    }
+  });
   beforeEach(() => { localStorage.clear(); });
   afterEach(() => { vi.restoreAllMocks(); delete window.electronAPI; });
 

@@ -3,10 +3,10 @@ import { revisionCache } from './storage/revisionCache';
 import { KEYS, safeParse } from './storage/localStorageStore';
 import { assertTaskInactive } from './taskActivity';
 import { DailyData, Goal, Habit, Priority, Task, TaskPriority } from '../types';
-import { exportBackupJSON, exportAndroidCompatibleBackupJSON, exportDesktopCompatibleBackupJSON, ImportDataResult, importBackupJSON, previewImportBackupJSON } from './storage/backupService';
+import { assertNoUnresolvedFocusSessions, exportBackupJSON, exportAndroidCompatibleBackupJSON, exportDesktopCompatibleBackupJSON, ImportDataResult, importBackupJSON, previewImportBackupJSON } from './storage/backupService';
 import { flushStorageWrites } from './storage/localStorageStore';
 import { formatDateLocal, generateId, getTodayStr, parseDateLocal } from './storage/dateUtils';
-import { getAllDailyLogs, getCompletedMinutesByDate, getDailyLogByDate, saveAllDailyLogs, saveDailyLog } from './storage/dailyLogRepository';
+import { getAllDailyLogs, getCompletedMinutesByDate, getDailyLogByDate, getDailyLogsSnapshot, saveAllDailyLogs, saveDailyLog } from './storage/dailyLogRepository';
 import { getGoalsRecord, saveGoalsRecord } from './storage/goalRepository';
 import { getHabitsRecord, saveHabitsRecord } from './storage/habitRepository';
 import {
@@ -66,22 +66,45 @@ const searchIndex = revisionCache([KEYS.DAILY_LOGS], ([raw]) => Object.values(sa
   .flatMap(day => day.tasks.map(normalizeTaskPriority)).filter(task => task.status !== 'deleted')
   .sort((left, right) => right.date.localeCompare(left.date) || left.name.localeCompare(right.name))
   .map(task => ({ task, text: [task.name, task.note, task.review].map(value => value?.toLocaleLowerCase() || '').join('\0') })));
-export const searchTasks = (filters: TaskSearchFilters): Task[] => {
+export const searchTasks = (filters: TaskSearchFilters, limit?: number): Task[] => {
   const query = filters.query?.trim().toLocaleLowerCase() || '';
-  return searchIndex().filter(({ task, text }) => (!filters.from || task.date >= filters.from)
-    && (!filters.to || task.date <= filters.to) && (!filters.goalId || task.goalId === filters.goalId)
-    && (!filters.priority || task.priority === filters.priority) && (!filters.status || task.status === filters.status)
-    && (!query || text.includes(query))).map(({ task }) => ({ ...task }));
+  const max = limit !== undefined && limit >= 0 ? limit : Infinity;
+  if (max === 0) return [];
+  const index = searchIndex();
+  const results: Task[] = [];
+  for (let i = 0; i < index.length; i += 1) {
+    const { task, text } = index[i];
+    if ((!filters.from || task.date >= filters.from)
+      && (!filters.to || task.date <= filters.to)
+      && (!filters.goalId || task.goalId === filters.goalId)
+      && (!filters.priority || task.priority === filters.priority)
+      && (!filters.status || task.status === filters.status)
+      && (!query || text.includes(query))) {
+      results.push({ ...task });
+      if (results.length >= max) break;
+    }
+  }
+  return results;
 };
 
 export const getAllDataJSON = (desktopCompatible: boolean | 'android' = false) => {
   return (desktopCompatible === 'android' ? exportAndroidCompatibleBackupJSON : desktopCompatible ? exportDesktopCompatibleBackupJSON : exportBackupJSON)(getHabitsRecord(), getAllDailyLogs(), getGoalsRecord());
 };
 
+export const checkRestoreAllowed = () => assertNoUnresolvedFocusSessions();
+
 export const importDataJSON = async (jsonStr: string): Promise<ImportDataResult> => {
   const preview = previewImportBackupJSON(jsonStr);
   if (!preview.ok) return preview;
-  try { createRecoveryPoint('pre-import', { force: true }); await flushStorageWrites(); }
+  try { await assertNoUnresolvedFocusSessions(); }
+  catch (error) { return { ...preview, ok: false, message: error instanceof Error ? error.message : 'Unresolved focus session' }; }
+  try {
+    const saved = createRecoveryPoint('pre-import', { force: true });
+    await flushStorageWrites();
+    if (!saved || !getRecoveryPoints().some((item) => item.id === saved.id)) {
+      throw new Error('Pre-import recovery point was not retained');
+    }
+  }
   catch (error) { return { ...preview, ok: false, message: error instanceof Error ? error.message : 'Pre-import recovery point failed' }; }
   return importBackupJSON(jsonStr);
 };
@@ -217,12 +240,12 @@ const profileStatsCache = revisionCache([KEYS.DAILY_LOGS], () => buildProfileSta
 export const getProfileStats = (): ProfileStats => profileStatsCache(getTodayStr());
 
 const buildProfileStats = (): ProfileStats => {
-  const allLogs = getAllDailyLogs();
+  const allLogs = getDailyLogsSnapshot();
   const today = getTodayStr();
   const relevantDates = Object.keys(allLogs)
     .filter((date) => date <= today)
     .sort();
-  const completedMinutesByDate = getCompletedMinutesByDate();
+  const completedMinutesByDate: Record<string, number> = {};
 
   const priorityMinutes: Record<TaskPriority, number> = {
     P1: 0,
@@ -259,6 +282,7 @@ const buildProfileStats = (): ProfileStats => {
     });
 
     if (dayMinutes > 0) {
+      completedMinutesByDate[date] = dayMinutes;
       activeDays += 1;
       if (dayMinutes > bestDay.minutes) {
         bestDay = { date, minutes: dayMinutes };
@@ -411,6 +435,7 @@ export const rescheduleManualTask = (taskId: string, sourceDate: string, targetD
 };
 
 export const restoreDeletedTask = (original: Task): 'restored' | 'inbox' => {
+  assertTaskInactive(original.id);
   const day = getDailyLogByDate(original.date);
   const current = day?.tasks.find((task) => task.id === original.id);
   if (!day || current?.status !== 'deleted') throw new Error('Deleted task is no longer available');

@@ -50,8 +50,10 @@ export class NativePomodoroManager {
   }
   async start(data: PomodoroTimerData): Promise<PomodoroUpdateData> {
     if (data.notificationsEnabled !== false && this.active) {
-      const permission = await LocalNotifications.checkPermissions();
-      if (permission.display === 'prompt' || permission.display === 'prompt-with-rationale') await LocalNotifications.requestPermissions();
+      try {
+        const permission = await LocalNotifications.checkPermissions();
+        if (permission.display === 'prompt' || permission.display === 'prompt-with-rationale') await LocalNotifications.requestPermissions();
+      } catch { /* Notification permission denial or unavailability must not block starting a focus session. */ }
     }
     const sessions = await nativeTimerOperation('start', data.timerId, data);
     const session = sessions.find(value => value.timerId === data.timerId);

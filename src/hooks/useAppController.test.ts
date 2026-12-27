@@ -416,4 +416,54 @@ describe('useAppController stale timer session handling', () => {
     expect(controller?.state.activeTask?.id).toBe(taskA.id);
     expect(controller?.state.restoredTimerState).not.toBeNull();
   });
+
+  it('clears restoredTimerState when a background break finishes with completionPersisted=false', async () => {
+    const [taskA] = scheduleTwoTasks();
+    let emitUpdate: ((update: Record<string, unknown>) => void) | undefined;
+    (electronIPC.onPomodoroUpdate as Mock).mockImplementation((cb: (update: Record<string, unknown>) => void) => {
+      emitUpdate = cb;
+      return () => undefined;
+    });
+
+    await act(async () => {
+      root.render(React.createElement(LanguageProvider, null, React.createElement(Harness)));
+      await drainMicrotasks();
+    });
+
+    await act(async () => {
+      controller?.actions.setRestoredTimerState(buildBreakSnapshot(taskA));
+    });
+    expect(controller?.state.restoredTimerState?.mode).toBe('break');
+
+    await act(async () => {
+      emitUpdate?.({
+        timerId: 'timer_stale_break',
+        duration: 300,
+        remaining: 120000,
+        endTime: Date.now() + 120000,
+        elapsed: 180000,
+        isFocusMode: false,
+        isFinished: false,
+        isActive: true,
+        completionPersisted: false,
+      });
+    });
+    expect(controller?.state.restoredTimerState).toMatchObject({ mode: 'break', isActive: true });
+
+    await act(async () => {
+      emitUpdate?.({
+        timerId: 'timer_stale_break',
+        duration: 300,
+        remaining: 0,
+        endTime: Date.now(),
+        elapsed: 300000,
+        isFocusMode: false,
+        isFinished: true,
+        isActive: false,
+        completionPersisted: false,
+      });
+    });
+
+    expect(controller?.state.restoredTimerState).toBeNull();
+  });
 });

@@ -96,6 +96,19 @@ const createStore = (fakeFs: FakeFs, scheduler: FakeScheduler) =>
   });
 
 describe('AppDataStore', () => {
+  it.each(['readback', 'rename'])('keeps the prior confirmed bytes when %s fails', stage => {
+    const disk = createFakeFs({ [FILE_PATH]: '{"a":"confirmed"}' });
+    const store = createStore(disk, createFakeScheduler());
+    store.set('a', 'pending');
+    if (stage === 'readback') disk.readFileSync.mockImplementationOnce(() => 'truncated');
+    else disk.renameSync.mockImplementationOnce(() => { throw Error('denied'); });
+    expect(store.flush().ok).toBe(false);
+    expect(store.snapshot(true)).toEqual({ a: 'pending' });
+    expect(() => store.set('a', 'blocked')).toThrow();
+    expect(createStore(disk, createFakeScheduler()).get('a')).toBe('confirmed');
+    expect(store.flush().ok).toBe(true);
+    expect(createStore(disk, createFakeScheduler()).get('a')).toBe('pending');
+  });
   it('retains the whole failed snapshot for retry and blocks conflicting edits', () => {
     const fakeFs = createFakeFs({ [FILE_PATH]: JSON.stringify({ a: 'old', b: 'old' }) });
     const store = createStore(fakeFs, createFakeScheduler());

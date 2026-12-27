@@ -400,6 +400,21 @@
   padding: 14px 16px;
   border-bottom: 1px solid var(--ui-line);
 }
+.ui-dialog-header.ui-dialog-header-borderless {
+  border-bottom: 0;
+}
+@media (max-width: 639px) {
+  .ui-dialog[data-sheet="true"]::before {
+    content: "";
+    display: block;
+    width: 36px;
+    height: 4px;
+    border-radius: var(--radius-pill);
+    background: var(--line);
+    margin: 10px auto 0;
+    flex-shrink: 0;
+  }
+}
 .ui-dialog-title {
   display: flex;
   align-items: center;
@@ -454,6 +469,17 @@
   gap: 8px;
   width: min(26rem, calc(100% - 32px));
   pointer-events: none;
+}
+@media (max-width: 767px) {
+  .ui-toast-viewport {
+    left: 16px;
+    right: 80px;
+    bottom: calc(86px + var(--safe-area-inset-bottom, 0px));
+    translate: 0 0;
+    width: auto;
+    max-width: calc(100vw - 96px);
+    align-items: flex-start;
+  }
 }
 .ui-toast {
   display: flex;

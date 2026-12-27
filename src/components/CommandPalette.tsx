@@ -54,9 +54,7 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({
   const trimmed = query.trim();
 
   const tasks = useMemo(() => {
-    const found = searchTasks({ ...filters, query: trimmed || undefined });
-    found.sort((a, b) => (a.date === b.date ? 0 : a.date < b.date ? 1 : -1));
-    return found.slice(0, MAX_TASKS);
+    return searchTasks({ ...filters, query: trimmed || undefined }, MAX_TASKS);
   }, [trimmed, filters]);
 
   const actions = useMemo<CommandItem[]>(() => {

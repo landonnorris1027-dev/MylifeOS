@@ -172,4 +172,90 @@ describe('30-minute colored focus dot matrix', () => {
     expect(tooltip.textContent).toContain('09:00–09:30');
     expect(tooltip.textContent).toContain('数学真题精练');
   });
+
+  it.each([true, false])(
+    'announces non-zero priority stack totals in the column label and live region (zh=%s)',
+    async (zh) => {
+      const base = new Date(2026, 9, 5, 9, 0, 0).getTime();
+      const stackedReport: FocusReport = {
+        ...report,
+        measuredSeconds: 5400,
+        sessions: [
+          {
+            id: 's-p1',
+            timerId: 'timer-p1',
+            taskId: 'task-p1',
+            taskDate: '2026-10-05',
+            taskName: 'P1 task',
+            priority: 'P1',
+            plannedSeconds: 1800,
+            actualFocusSeconds: 1800,
+            startedAt: base,
+            endedAt: base + 1800_000,
+            result: 'completed',
+            measurement: 'measured',
+          },
+          {
+            id: 's-p2',
+            timerId: 'timer-p2',
+            taskId: 'task-p2',
+            taskDate: '2026-10-05',
+            taskName: 'P2 task',
+            priority: 'P2',
+            plannedSeconds: 1800,
+            actualFocusSeconds: 1800,
+            startedAt: base + 1800_000,
+            endedAt: base + 3600_000,
+            result: 'completed',
+            measurement: 'measured',
+          },
+          {
+            id: 's-unassigned',
+            timerId: 'timer-unassigned',
+            taskId: null,
+            taskDate: '2026-10-05',
+            taskName: null,
+            plannedSeconds: 1800,
+            actualFocusSeconds: 1800,
+            startedAt: base + 3600_000,
+            endedAt: base + 5400_000,
+            result: 'stopped',
+            measurement: 'measured',
+          },
+        ],
+        days: [
+          {
+            date: '2026-10-05',
+            plannedSeconds: 5400,
+            measuredSeconds: 5400,
+            historicalSeconds: 0,
+            deviationSeconds: 0,
+          },
+        ],
+      };
+      await act(async () =>
+        root.render(
+          <FocusCharts
+            report={stackedReport}
+            anchor="2026-10-07"
+            period="30d"
+            onPeriodChange={vi.fn()}
+            zh={zh}
+          />,
+        ),
+      );
+
+      const labels = zh
+        ? ['P1 重点 30 分钟', 'P2 重要 30 分钟', '未分类 30 分钟']
+        : ['P1 Focus 30 min', 'P2 Important 30 min', 'Unassigned 30 min'];
+      const column = Array.from(container.querySelectorAll<HTMLButtonElement>('.focus-history-column'))
+        .find((button) => button.getAttribute('aria-label')!.startsWith('2026-10-05'))!;
+      const ariaLabel = column.getAttribute('aria-label')!;
+      labels.forEach((label) => expect(ariaLabel).toContain(label));
+
+      await act(async () => column.focus());
+      const live = container.querySelector('[aria-live]')?.textContent ?? '';
+      labels.forEach((label) => expect(live).toContain(label));
+    },
+  );
 });

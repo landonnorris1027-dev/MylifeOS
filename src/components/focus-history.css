@@ -416,19 +416,109 @@
   }
 }
 
-@media (max-width: 639px) {
+.focus-matrix-progress,
+.focus-matrix-readout {
+  display: none;
+}
+
+@media (max-width: 767px) {
   .focus-history-card {
-    padding: 18px 20px;
+    padding: 16px;
+    border-radius: 20px;
+    box-shadow: var(--shadow-1);
+  }
+  .focus-history-heading {
+    gap: 8px;
+    align-items: flex-start;
+    flex-wrap: nowrap;
+  }
+  .focus-history-card .motion-segment-button {
+    min-width: 58px;
+    min-height: 30px;
+    padding: 4px 9px;
+    font-size: 12px;
+  }
+  .focus-matrix-badge,
+  .focus-matrix-range {
+    font-size: 11px;
   }
   .focus-history-total strong {
     font-size: 26px;
   }
+  .focus-matrix-progress {
+    display: block;
+    height: 6px;
+    margin-top: 6px;
+    border-radius: var(--radius-pill);
+    background: var(--muted);
+    overflow: hidden;
+  }
+  .focus-matrix-progress > span {
+    display: block;
+    height: 100%;
+    border-radius: var(--radius-pill);
+    background: var(--primary);
+    transition: width 280ms var(--motion-ease);
+  }
+  .focus-history-inline-legend {
+    margin-top: 10px;
+    gap: 6px 12px;
+    font-size: 11px;
+  }
+  .focus-matrix-plot {
+    margin-top: 10px;
+    overflow-x: visible;
+  }
   .focus-matrix-plot.is-30d .focus-matrix-inner {
-    min-width: 480px;
+    min-width: 0;
+    gap: 6px;
+  }
+  .focus-matrix-yaxis {
+    min-width: 22px;
+    font-size: 10px;
+    padding-bottom: 18px;
   }
   .focus-matrix-columns,
   .focus-matrix-xlabels {
-    gap: 3px;
+    gap: 2px;
+  }
+  .focus-matrix-column {
+    gap: 2px;
+  }
+  .focus-matrix-xlabels > span {
+    font-size: 10px;
+  }
+  .focus-history-tooltip {
+    display: none;
+  }
+  .focus-matrix-readout {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 10px;
+    padding: 9px 11px;
+    border-radius: 12px;
+    background: var(--muted);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .focus-matrix-readout > strong {
+    font-weight: 650;
+    color: var(--foreground);
+  }
+  .focus-matrix-readout > span {
+    color: var(--muted-foreground);
+  }
+}
+
+@media (max-width: 639px) {
+  .focus-history-total strong {
+    font-size: 26px;
+  }
+  .focus-matrix-columns,
+  .focus-matrix-xlabels {
+    gap: 2px;
   }
 }
 

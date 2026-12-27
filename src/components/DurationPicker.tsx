@@ -101,7 +101,37 @@ export default function DurationPicker({ value, onChange, label, min = 1, max = 
     setHours(h); setMinutes(m); emit(beforeEdit.current); setEditing(false);
     setCorrected(false); toggleRef.current?.focus({ preventScroll: true });
   };
+  const QUICK_PRESETS = [15, 25, 45, 60].filter((m) => m >= min && m <= max);
+  const applyPreset = (total: number) => {
+    if (disabled) return;
+    const [h, m] = fields(total);
+    setHours(h); setMinutes(m); setCorrected(false); setEditing(false);
+    emit(total);
+  };
   return <div className="rare-duration" data-motion-feedback="self">
+    {QUICK_PRESETS.length > 0 && (
+      <div className="mb-2.5 grid grid-cols-4 gap-2" role="group" aria-label={zh ? '快捷时长' : 'Quick duration'}>
+        {QUICK_PRESETS.map((preset) => {
+          const active = value === preset;
+          return (
+            <button
+              key={preset}
+              type="button"
+              disabled={disabled}
+              aria-pressed={active}
+              onClick={() => applyPreset(preset)}
+              className={`min-h-[42px] rounded-xl border text-[13px] font-semibold transition-colors ${
+                active
+                  ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]'
+                  : 'border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:bg-[var(--muted)]'
+              }`}
+            >
+              {zh ? `${preset}m` : `${preset}m`}
+            </button>
+          );
+        })}
+      </div>
+    )}
     <div role="group" aria-label={label} aria-describedby={hintId} className="rare-duration-surface"
       data-editing={editing || undefined} data-inline-escape={editing || undefined}
       onKeyDownCapture={event => {

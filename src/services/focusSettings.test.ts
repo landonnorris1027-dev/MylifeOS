@@ -27,6 +27,25 @@ describe('focus settings', () => {
     expect(getFocusSettings()).toEqual(saved);
   });
 
+  it('saves panel focus display mode and omits invalid values for backup compatibility', () => {
+    const saved = saveFocusSettings({
+      soundEnabled: true,
+      notificationsEnabled: true,
+      breakDurationMinutes: 5,
+      focusDisplayMode: 'panel',
+    });
+    expect(saved.focusDisplayMode).toBe('panel');
+    expect(getFocusSettings().focusDisplayMode).toBe('panel');
+
+    localStorage.setItem(FOCUS_SETTINGS_KEY, JSON.stringify({
+      soundEnabled: true,
+      notificationsEnabled: true,
+      breakDurationMinutes: 5,
+      focusDisplayMode: 'unknown',
+    }));
+    expect(getFocusSettings().focusDisplayMode).toBeUndefined();
+  });
+
   it('normalizes unsupported break durations', () => {
     localStorage.setItem(FOCUS_SETTINGS_KEY, JSON.stringify({
       soundEnabled: false,

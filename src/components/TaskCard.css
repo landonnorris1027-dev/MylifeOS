@@ -59,3 +59,52 @@
 @media (prefers-reduced-motion: reduce) {
   .task-card, .task-card * { transition: none !important; }
 }
+
+@media (max-width: 767px) {
+  .task-card {
+    border-left: 4px solid var(--task-completion-color);
+    border-radius: 18px;
+    padding: 14px;
+    box-shadow: var(--shadow-1);
+  }
+  .task-card.is-completed {
+    border-left-color: var(--task-completion-color);
+  }
+  .task-card .motion-task-footer {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .task-card .motion-task-actions {
+    width: auto;
+    margin-left: auto;
+    flex-wrap: nowrap;
+  }
+  .task-card .motion-task-focus {
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: var(--radius-pill);
+    border: 0;
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-size: 13px;
+    font-weight: 650;
+  }
+  .task-card.is-completed .motion-task-focus {
+    background: color-mix(in srgb, var(--task-completion-ink) 14%, transparent);
+    color: var(--task-completion-ink);
+  }
+  .task-card .motion-task-actions .motion-icon-button {
+    min-width: 44px;
+    min-height: 44px;
+    width: 44px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+  }
+  .task-card.is-completed .motion-task-actions .motion-icon-button {
+    border-color: color-mix(in srgb, var(--task-completion-ink) 22%, transparent);
+  }
+}

@@ -5,6 +5,7 @@ import StorageBoundary from './StorageBoundary';
 import { LanguageProvider } from '../contexts/LanguageContext';
 import type { StorageStatus } from '../main/storage-contract';
 import * as platformFiles from '../services/platformFiles';
+import { previewImportBackupJSON } from '../services/storage/backupService';
 
 describe('desktop save state UI', () => {
   let root: Root;
@@ -69,6 +70,55 @@ describe('desktop save state UI', () => {
     const json = JSON.parse((platformFiles.saveJSONFile as Mock).mock.calls[0][0]);
     expect(json.goals[0].id).toBe('pending');
     expect(json.schemaVersion).toBe(8);
+    expect(json.exportKind).toBe('fault-pending');
+    expect(json.unsavedTimerState).toBeNull();
+    expect(previewImportBackupJSON(JSON.stringify(json)).faultExport).toBe(true);
+    expect(container.textContent).toContain('fault recovery export, not a regular full backup');
+  });
+
+  it('marks unresolved fault exports as diagnostic copies rather than complete backups', async () => {
+    vi.spyOn(platformFiles, 'saveJSONFile').mockResolvedValue('D:/test/diagnostic-only.json');
+    await render();
+    await act(async () => statusListener({ state: 'error', hasPending: true }));
+    const base = invoke.getMockImplementation()!;
+    invoke.mockImplementation(async (channel: string, payload?: unknown) => {
+      if (channel === 'pomodoro-pending-state') {
+        return { activeTimers: [{ timerId: 'unfinished' }], pendingRecoveries: [], pendingCompletions: [] };
+      }
+      return base(channel, payload);
+    });
+    await act(async () => {
+      Array.from(container.querySelectorAll('button')).find(b => b.textContent === 'Export pending data')!.click();
+      await new Promise(resolve => setTimeout(resolve, 0));
+    });
+    const json = JSON.parse((platformFiles.saveJSONFile as Mock).mock.calls[0][0]);
+    expect(json.exportKind).toBe('fault-pending');
+    expect(json.unsavedTimerState.activeTimers).toHaveLength(1);
+    expect(previewImportBackupJSON(JSON.stringify(json)).ok).toBe(false);
+    expect(container.textContent).toContain('Diagnostic copy only');
+    expect(container.textContent).not.toContain('Pending data exported');
+  });
+
+  it('round trips a Windows pending-only completion through the export control', async () => {
+    const record = { id: 'F3-win', timerId: 't', taskId: null, taskDate: '2026-12-23', taskName: 'Study',
+      plannedSeconds: 120, actualFocusSeconds: 1.5, startedAt: 1000, endedAt: 2500, result: 'completed', measurement: 'measured' };
+    const save = vi.spyOn(platformFiles, 'saveJSONFile').mockResolvedValue('D:/test/backup.json');
+    await render();
+    await act(async () => statusListener({ state: 'error', hasPending: true }));
+    invoke.mockResolvedValueOnce({ mylifeos_daily_logs: '{}', mylifeos_lang: 'en' })
+      .mockResolvedValueOnce({ activeTimers: [], pendingRecoveries: [], pendingCompletions: [record] });
+    await act(async () => Array.from(container.querySelectorAll('button')).find(b => b.textContent === 'Export pending data')!.click());
+    const json = save.mock.calls[0][0];
+    expect(JSON.parse(json).focusSessions).toEqual([]);
+    delete window.electronAPI;
+    localStorage.clear();
+    const { importBackupJSON } = await import('../services/storage/backupService');
+    const { getStorageItem, KEYS } = await import('../services/storage/localStorageStore');
+    for (const recover of [true, false]) {
+      expect((await importBackupJSON(json, recover)).pendingFocusIds).toEqual(['F3-win']);
+      expect(JSON.parse(getStorageItem(KEYS.FOCUS_SESSIONS)!)).toEqual([record]);
+    }
+    localStorage.clear();
   });
 
   it('never mounts business UI over unreadable data', async () => {

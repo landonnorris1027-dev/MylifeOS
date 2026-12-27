@@ -67,6 +67,7 @@ export const isAppDataRecord = (value: unknown): value is Record<string, string>
       if (settings.intervalMinutes !== undefined && ![5, 15, 30].includes(settings.intervalMinutes as number)) return false;
       if (settings.timelineMode !== undefined && !['daytime', 'fullDay'].includes(settings.timelineMode as string)) return false;
       if (settings.breakDurationMinutes !== undefined && ![3, 5, 10, 15].includes(settings.breakDurationMinutes as number)) return false;
+      if (settings.focusDisplayMode !== undefined && !['modal', 'panel'].includes(settings.focusDisplayMode as string)) return false;
       if (settings.weeklyTargetMinutes !== undefined && (!positive(settings.weeklyTargetMinutes) || settings.weeklyTargetMinutes < 60 || settings.weeklyTargetMinutes > 4800)) return false;
     }
     return true;

@@ -10,7 +10,10 @@ import static org.junit.Assert.*;
 public class VerifyUpgradeTest {
     @Test public void verify() throws Exception {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
-        assertEquals("0.1.10", context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionName);
+        android.content.pm.PackageInfo installed =
+                context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
+        assertEquals("0.2.0", installed.versionName);
+        assertEquals(12, androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(installed));
         JSONObject data = new NativeSnapshotStore(context).load(new JSONObject(), new JSONArray());
         assertTrue(data.getJSONObject("entries").getString("mylifeos_goals").contains("upgrade-goal"));
         JSONObject logs = new JSONObject(data.getJSONObject("entries").getString(SnapshotRules.LOGS));

@@ -1,5 +1,15 @@
 import type { PomodoroTimerData } from './electronIPC';
 
+// Module reset reloads these registrars, but @capacitor/core keeps its plugin
+// registry across imports. They are not under test here; stub them so only
+// electronIPC is re-imported without duplicate-registration warnings.
+vi.mock('./nativeRuntime', () => ({
+  nativeTimerOperation: vi.fn(),
+  refreshNativeTimers: vi.fn(),
+  isNativeStorageReady: () => false,
+}));
+vi.mock('./nativeReminder', () => ({ setNativeTimerVisible: vi.fn() }));
+
 const timerData: PomodoroTimerData = {
   timerId: 'timer-test',
   duration: 60,

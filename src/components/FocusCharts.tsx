@@ -44,6 +44,7 @@ export default function FocusCharts({
   );
   const [selected, setSelected] = useState<number | null>(null);
   const active = selected === null ? null : buckets[selected];
+  const mobileReadoutBucket = active ?? [...buckets].reverse().find((b) => b.measuredSeconds > 0 || b.plannedSeconds > 0) ?? buckets[buckets.length - 1];
 
   const stackLabel = (key: FocusStack) => {
     if (key === 'P1') return zh ? 'P1 重点' : 'P1 Focus';
@@ -61,6 +62,8 @@ export default function FocusCharts({
 
   const totalMeasured = buckets.reduce((sum, b) => sum + b.measuredSeconds, 0);
   const totalPlanned = buckets.reduce((sum, b) => sum + b.plannedSeconds, 0);
+  const totalHistorical = buckets.reduce((sum, b) => sum + b.historicalSeconds, 0);
+  const totalShortfall = Math.max(0, totalPlanned - totalMeasured);
   const attainment = totalPlanned > 0 ? Math.round((totalMeasured / totalPlanned) * 100) : 0;
 
   const hasUnassigned = buckets.some((b) => b.stacks.unassigned > 0);
@@ -112,8 +115,16 @@ export default function FocusCharts({
     return ` · ${items.join('; ')}`;
   };
 
+  const bucketStackSummary = (bucket: (typeof buckets)[number]) => {
+    const summary = FOCUS_STACKS
+      .filter((key) => bucket.stacks[key] > 0)
+      .map((key) => `${stackLabel(key)} ${reportMinutes(bucket.stacks[key])} ${unit}`)
+      .join(', ');
+    return summary ? ` · ${summary}` : '';
+  };
+
   const bucketLabel = (bucket: (typeof buckets)[number]) =>
-    `${bucket.from} · ${plannedLabel} ${reportMinutes(bucket.plannedSeconds)} ${unit} · ${measuredLabel} ${reportMinutes(bucket.measuredSeconds)} ${unit} · ${uncompletedLabel} ${reportMinutes(bucket.shortfallSeconds)} ${unit} · ${zh ? '历史' : 'Historical'} ${reportMinutes(bucket.historicalSeconds)} ${unit}${sessionSummaryText(bucket)}`;
+    `${bucket.from} · ${plannedLabel} ${reportMinutes(bucket.plannedSeconds)} ${unit} · ${measuredLabel} ${reportMinutes(bucket.measuredSeconds)} ${unit} · ${uncompletedLabel} ${reportMinutes(bucket.shortfallSeconds)} ${unit} · ${zh ? '历史' : 'Historical'} ${reportMinutes(bucket.historicalSeconds)} ${unit}${sessionSummaryText(bucket)}${bucketStackSummary(bucket)}`;
 
   const onArrow = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
     const last = buckets.length - 1;
@@ -168,6 +179,9 @@ export default function FocusCharts({
                   ? `计划投入 ${formatDurationLabel(totalPlanned, true)} · 达成 ${attainment}%`
                   : `Planned ${formatDurationLabel(totalPlanned, false)} · ${attainment}% done`}
               </span>
+            </div>
+            <div className="focus-matrix-progress" aria-hidden="true">
+              <span style={{ width: `${Math.min(100, Math.max(0, attainment))}%` }} />
             </div>
           </div>
 
@@ -296,13 +310,13 @@ export default function FocusCharts({
                         <i className={`focus-history-key stack-${entry.priority}`} />
                         <time>{entry.timeRange}</time>
                         <span className="focus-history-tooltip-name">{entry.taskName || untitledLabel}</span>
-                        <b>{reportMinutes(entry.seconds)}m</b>
+                        <b>{reportMinutes(entry.seconds)} {unit}</b>
                       </div>
                     ))}
                     {extraSessions.length > 0 && (
                       <div className="focus-history-tooltip-more">
                         <span>{zh ? `其余 ${extraSessions.length} 条会话` : `+${extraSessions.length} more sessions`}</span>
-                        <b>{reportMinutes(extraSeconds)}m</b>
+                        <b>{reportMinutes(extraSeconds)} {unit}</b>
                       </div>
                     )}
                   </div>
@@ -322,6 +336,14 @@ export default function FocusCharts({
                   </div>
                 )}
 
+                {active.historicalSeconds > 0 && (
+                  <span className="focus-history-tooltip-shortfall focus-history-tooltip-historical">
+                    <i className="focus-history-key stack-unassigned" />
+                    {zh ? '历史/估算（不计入点阵）' : 'Historical/est. (excluded)'}
+                    <b>{reportMinutes(active.historicalSeconds)} {unit}</b>
+                  </span>
+                )}
+
                 {active.shortfallSeconds > 0 && (
                   <span className="focus-history-tooltip-shortfall">
                     <i className="focus-history-key planned" />
@@ -337,14 +359,23 @@ export default function FocusCharts({
         <p className="sr-only" aria-live="polite" aria-atomic="true">
           {active ? bucketLabel(active) : ''}
         </p>
+        {mobileReadoutBucket && (
+          <div className="focus-matrix-readout">
+            <strong>{shortDayLabel(mobileReadoutBucket.from)}</strong>
+            <span>
+              {measuredLabel} {reportMinutes(mobileReadoutBucket.measuredSeconds)}m · {plannedLabel} {reportMinutes(mobileReadoutBucket.plannedSeconds)}m
+              {mobileReadoutBucket.historicalSeconds > 0 ? ` · ${zh ? '历史' : 'Hist.'} ${reportMinutes(mobileReadoutBucket.historicalSeconds)}m` : ''}
+            </span>
+          </div>
+        )}
       </section>
 
       <details className="focus-history-details">
         <summary>{zh ? '查看时段每日明细表' : 'View daily breakdown table'}</summary>
         <p className="profile-caption">
           {zh
-            ? '彩色方块代表实际专注（每块约 30 分钟），灰色方块代表未完成的当日计划，历史估算单独统计不堆入点阵。'
-            : 'Coloured blocks show measured focus (~30 min each); neutral grey shows uncompleted plan; historical estimates are counted separately.'}
+            ? '彩色方块代表实际专注（每块约 30 分钟），灰色方块代表未完成的当日计划，历史估算单独统计不堆入点阵。时长先按秒求和，再截断为整分钟展示，因此单行数值或“计划 − 实际”可能与合计行或时段汇总略有差异。'
+            : 'Coloured blocks show measured focus (~30 min each); neutral grey shows uncompleted plan; historical estimates are counted separately. Durations are summed in seconds first and truncated to whole minutes, so individual rows or Planned − Measured may differ from the total row or period total.'}
         </p>
         <div className="profile-table-scroll">
           <table>
@@ -367,6 +398,15 @@ export default function FocusCharts({
                 </tr>
               ))}
             </tbody>
+            <tfoot>
+              <tr>
+                <th scope="row">{zh ? '合计（按秒求和）' : 'Total (summed)'}</th>
+                <td>{reportMinutes(totalPlanned)}</td>
+                <td>{reportMinutes(totalMeasured)}</td>
+                <td>{reportMinutes(totalHistorical)}</td>
+                <td>{reportMinutes(totalShortfall)}</td>
+              </tr>
+            </tfoot>
           </table>
         </div>
       </details>

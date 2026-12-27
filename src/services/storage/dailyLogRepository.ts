@@ -19,22 +19,20 @@ export const getDailyLogByDate = (date: string): DailyData | null => {
 };
 
 export const saveDailyLog = (data: DailyData) => {
-  const allLogs = getAllDailyLogs();
-  allLogs[data.date] = data;
-  saveAllDailyLogs(allLogs);
+  saveAllDailyLogs({ ...getDailyLogsSnapshot(), [data.date]: data });
 };
 
 export const getCompletedMinutesByDate = (): Record<string, number> => {
-  const allLogs = getAllDailyLogs();
+  const allLogs = getDailyLogsSnapshot();
   const stats: Record<string, number> = {};
 
-  Object.keys(allLogs).forEach((date) => {
-    const dayData = allLogs[date];
-    const minutes = dayData.tasks
-      .filter((task) => task.status === 'completed')
-      .reduce((acc, task) => acc + (task.actualFocusMinutes ?? task.durationMinutes), 0);
+  for (const date of Object.keys(allLogs)) {
+    let minutes = 0;
+    for (const task of allLogs[date].tasks) {
+      if (task.status === 'completed') minutes += task.actualFocusMinutes ?? task.durationMinutes;
+    }
     if (minutes > 0) stats[date] = minutes;
-  });
+  }
 
   return stats;
 };

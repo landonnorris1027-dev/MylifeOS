@@ -11,7 +11,9 @@ public class SnapshotRulesTest {
         JSONObject timer = data.getJSONObject("sessions").getJSONObject("s");
         timer.put("startedAt", 0).put("sessionId", "paused-test").put("isActive", false).put("state", "paused").put("remaining", 1000000);
         SnapshotRules.recordFocus(data, timer, 9999999, "stopped");
-        SnapshotRules.recordFocus(data, timer, 10000000, "stopped");
+        SnapshotRules.recordFocus(data, timer, 9999999, "stopped");
+        try { SnapshotRules.recordFocus(data, timer, 10000000, "stopped"); fail("Conflicting end time"); }
+        catch (JSONException expected) { assertEquals("Conflicting focus session", expected.getMessage()); }
         org.json.JSONArray records = new org.json.JSONArray(data.getJSONObject("entries").getString("mylifeos_focus_sessions"));
         assertEquals(1, records.length());
         assertEquals(500, records.getJSONObject(0).getDouble("actualFocusSeconds"), 0.001);
@@ -192,5 +194,29 @@ public class SnapshotRulesTest {
         logs.getJSONObject("2026-10-02").getJSONArray("tasks").getJSONObject(0).put("priority", "none");
         data.getJSONObject("entries").put(SnapshotRules.LOGS, logs.toString());
         SnapshotRules.validate(data);
+    }
+
+    @Test public void acceptsOptionalFocusDisplayModeAndRejectsInvalidValues() throws Exception {
+        JSONObject data = SnapshotRules.empty();
+        data.getJSONObject("entries").put("mylifeos_focus_settings",
+            "{\"soundEnabled\":true,\"notificationsEnabled\":true,\"breakDurationMinutes\":5,\"vibrationEnabled\":true,\"focusDisplayMode\":\"panel\"}");
+        SnapshotRules.validate(data);
+
+        data.getJSONObject("entries").put("mylifeos_focus_settings",
+            "{\"soundEnabled\":true,\"notificationsEnabled\":true,\"breakDurationMinutes\":5,\"focusDisplayMode\":\"modal\"}");
+        SnapshotRules.validate(data);
+
+        data.getJSONObject("entries").put("mylifeos_focus_settings",
+            "{\"soundEnabled\":true,\"notificationsEnabled\":true,\"breakDurationMinutes\":5}");
+        SnapshotRules.validate(data);
+
+        data.getJSONObject("entries").put("mylifeos_focus_settings",
+            "{\"soundEnabled\":true,\"notificationsEnabled\":true,\"breakDurationMinutes\":5,\"focusDisplayMode\":\"bogus\"}");
+        try {
+            SnapshotRules.validate(data);
+            fail("Expected invalid focusDisplayMode to be rejected");
+        } catch (JSONException expected) {
+            assertEquals("Invalid focus display mode", expected.getMessage());
+        }
     }
 }

@@ -46,11 +46,11 @@ const TaskReviewModal: React.FC<TaskReviewModalProps> = ({ task: currentTask, on
         <div className="space-y-4 p-5">
           <div>
             <div className="mb-1 text-sm font-semibold text-gray-900">{task.name}</div>
-            <div className="text-xs text-gray-400">{task.date}</div>
+            <div className="text-xs text-gray-500">{task.date}</div>
           </div>
 
           <label className="block">
-            <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-gray-400">
+            <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-gray-500">
               {t('task_note_label')}
             </span>
             <textarea
@@ -64,7 +64,7 @@ const TaskReviewModal: React.FC<TaskReviewModalProps> = ({ task: currentTask, on
           </label>
 
           <label className="block">
-            <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-gray-400">
+            <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-gray-500">
               {t('task_review_label')}
             </span>
             <textarea

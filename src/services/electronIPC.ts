@@ -240,12 +240,46 @@ class ElectronIPCHandler {
     });
   }
 
+  syncBrowserSession(session: {
+    timerId: string;
+    duration: number;
+    remaining: number;
+    endTime: number;
+    isActive: boolean;
+    isFocusMode: boolean;
+    taskId?: string | null;
+    taskHabitId?: string | null;
+    taskName?: string | null;
+    taskDate?: string | null;
+    taskPriority?: TaskPriority | null;
+    taskDurationMinutes?: number | null;
+  } | null, removeTimerId?: string): void {
+    if (this.isElectron || this.nativeTimers) return;
+    if (removeTimerId) {
+      this.browserTimers.delete(removeTimerId);
+      this.activity.delete(removeTimerId);
+    }
+    if (!session) {
+      setActiveTaskIds(Array.from(this.activity.values()));
+      return;
+    }
+    this.browserTimers.set(session.timerId, {
+      ...session,
+      intervalId: null,
+      notificationsEnabled: false,
+    });
+    if (session.taskId) this.activity.set(session.timerId, session.taskId);
+    setActiveTaskIds(Array.from(this.activity.values()));
+  }
+
   private stopBrowserTimer(timerId: string) {
     const timer = this.browserTimers.get(timerId);
     if (timer?.intervalId) {
       clearInterval(timer.intervalId);
-      this.browserTimers.delete(timerId);
     }
+    this.browserTimers.delete(timerId);
+    this.activity.delete(timerId);
+    setActiveTaskIds(Array.from(this.activity.values()));
   }
 
   private notifySubscribers(data: PomodoroUpdateData) {

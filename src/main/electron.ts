@@ -1,6 +1,7 @@
 import { Diagnostics } from './diagnostics';
 import type { BuildInfo } from './build-info';
 import { createDesktopShell } from './desktop-shell';
+import { createTimerNotificationController } from './timer-notification';
 import { isTrustedRendererUrl, validateIpcRequest } from './ipc-security';
 console.log('--- ELECTRON PROCESS STARTING ---');
 
@@ -57,6 +58,13 @@ const diagnostics = new Diagnostics(path.join(app.getPath('userData'), 'diagnost
 function buildInfo(): BuildInfo { return JSON.parse(fs.readFileSync(path.join(__dirname, 'build-info.json'), 'utf8')); }
 process.on('uncaughtExceptionMonitor', error => diagnostics.record('uncaught-error', { code: error.name }));
 const shell = createDesktopShell({ getStore: getAppDataStore, isQuitting: () => isQuitting });
+const timerNotifications = createTimerNotificationController({
+  isSupported: () => Notification.isSupported(),
+  createNotification: (content) => new Notification(content),
+  showMainWindow: () => shell.showMainWindow(),
+  isMainWindowFocused: () => shell.window?.isFocused() === true,
+  isQuitting: () => isQuitting,
+});
 
 function ensureDirectoryForFile(filePath: string): void {
   const dir = path.dirname(filePath);
@@ -240,14 +248,14 @@ function getFocusRuntime(): DurableFocusRuntime {
   return focusRuntime;
 }
 function showTimerNotification(timer: FocusTimer): void {
-  if (timer.notificationsEnabled === false) return;
+  try { timerNotifications.show(timer); }
+  catch (error) { console.warn('[MyLifeOS] Notification failed:', error); }
+}
+function registerNotificationActivation(): void {
+  if (process.platform !== 'win32' || typeof Notification.handleActivation !== 'function') return;
   try {
-    const messages = timer.notificationMessages;
-    if (Notification.isSupported()) new Notification({
-      title: timer.isFocusMode ? messages?.focusCompleteTitle || 'Focus session completed' : messages?.breakFinishedTitle || 'Break finished',
-      body: timer.isFocusMode ? messages?.focusCompleteBody || 'Your focus was saved.' : messages?.breakFinishedBody || 'Time to get back to work.',
-    }).show();
-  } catch (error) { console.warn('[MyLifeOS] Notification failed:', error); }
+    Notification.handleActivation((details) => timerNotifications.handleActivation(details));
+  } catch (error) { console.warn('[MyLifeOS] Notification activation failed:', error); }
 }
 function registerPomodoroIpc(): void {
   safeHandle('pomodoro-start', (_event, data: PomodoroTimerData) => getFocusRuntime().start(data));
@@ -386,6 +394,7 @@ if (!gotSingleInstanceLock) {
     registerDialogIpc();
     shell.createTray();
     shell.createWindow();
+    registerNotificationActivation();
   });
 
   app.on('before-quit', (event) => {

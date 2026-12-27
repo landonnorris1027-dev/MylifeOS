@@ -199,7 +199,8 @@ public class CompletionReminderReceiver extends BroadcastReceiver {
             SharedPreferences.Editor claim = claims(context).edit().remove(String.valueOf(id)).remove(id + ":payload");
             if (timerId != null) claim.putBoolean("delivered:" + timerId, true);
             if (!claim.commit()) return;
-            cancel(context, id);
+            try { cancel(context, id); }
+            catch (RuntimeException error) { Log.w("MyLifeOS", "Completion reminder cleanup failed", error); }
             if (alreadyDelivered) return;
             try {
                 if (NativeReminderPlugin.appActive && NativeReminderPlugin.timerVisible) {

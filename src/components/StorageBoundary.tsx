@@ -2,7 +2,8 @@ import { getDesktopStorage } from '../services/storage/desktopStorageAdapter';
 import React, { useEffect, useRef, useState } from 'react';
 import type { StorageStatus } from '../main/storage-contract';
 import { useLanguage } from '../contexts/LanguageContext';
-import { exportBackupJSON, importBackupJSON, previewImportBackupJSON } from '../services/storage/backupService';
+import { FAULT_EXPORT_KIND, exportBackupJSON, importBackupJSON, previewImportBackupJSON } from '../services/storage/backupService';
+import { formatImportFilterReasons } from '../services/importReport';
 import { readBackupSettings, SETTING_KEYS } from '../services/storage/backupSettings';
 import { KEYS, setStorageReadOnly } from '../services/storage/localStorageStore';
 import { saveJSONFile } from '../services/platformFiles';
@@ -71,9 +72,16 @@ export default function StorageBoundary({ children }: { children: React.ReactNod
     backup.focusSessions = JSON.parse(snapshot[KEYS.FOCUS_SESSIONS] || '[]');
     if (window.electronAPI) backup.unsavedTimerState = await window.electronAPI.invoke('pomodoro-pending-state');
     if (isAndroid()) backup.unsavedTimerOperation = getNativeTimerPending();
+    backup.exportKind = FAULT_EXPORT_KIND;
     const json = JSON.stringify(backup, null, 2);
     const path = await saveJSONFile(json, `mylifeos_unsaved_${Date.now()}.json`);
-    if (path) setMessage(zh ? `待保存数据已导出：${path}` : `Pending data exported: ${path}`);
+    if (path && !previewImportBackupJSON(json).ok) {
+      setMessage(zh ? `已保存故障原件，尚不能完整恢复。请在本机重试保存并处理计时器后重新导出。文件：${path}`
+        : `Diagnostic copy only. Retry saving and resolve timers here before exporting again. File: ${path}`);
+      return;
+    }
+    if (path) setMessage(zh ? `待保存数据已导出（故障恢复导出，非普通完整备份）：${path}`
+      : `Pending data exported (fault recovery export, not a regular full backup): ${path}`);
   };
   const recovery = status.state === 'recovery';
   const failed = status.state === 'error';
@@ -115,19 +123,28 @@ export default function StorageBoundary({ children }: { children: React.ReactNod
           <input aria-label={zh ? '选择恢复备份' : 'Choose recovery backup'} type="file" accept=".json" disabled={busy} onChange={event => {
             const file = event.target.files?.[0]; event.target.value = '';
             if (!file) return;
+            setCandidate(null);
             void run(async () => {
               const json = await file.text(); const preview = previewImportBackupJSON(json);
               if (!preview.ok) throw new Error(preview.message);
-              setCandidate({ json, summary: zh
-                ? `目标 ${preview.importedGoalCount}，习惯 ${preview.importedHabitCount}，日期 ${preview.importedDayCount}，任务 ${preview.importedTaskCount}，设置 ${preview.importedSettingCount}。过滤：目标 ${preview.filteredGoalCount}，习惯 ${preview.filteredHabitCount}，任务 ${preview.filteredTaskCount}。`
-                : `${preview.importedGoalCount} goals, ${preview.importedHabitCount} habits, ${preview.importedDayCount} days, ${preview.importedTaskCount} tasks, ${preview.importedSettingCount} settings. Filtered: ${preview.filteredGoalCount} goals, ${preview.filteredHabitCount} habits, ${preview.filteredTaskCount} tasks.` });
+              const ids = preview.pendingFocusIds?.join(', ');
+              const reasons = preview.filteredReasons?.length
+                ? (zh ? `过滤明细：${formatImportFilterReasons(preview.filteredReasons, 'zh')}。`
+                  : `Filter details: ${formatImportFilterReasons(preview.filteredReasons, 'en')}. `)
+                : '';
+              const fault = preview.faultExport
+                ? (zh ? '故障恢复导出（非普通完整备份）。' : 'Fault recovery export (not a regular full backup). ')
+                : '';
+              setCandidate({ json, summary: fault + (ids ? (zh ? '待提交专注（按 ID 去重）' : 'Pending focus (deduplicated by ID) ') + ids + ' · ' : '') + (zh
+                ? `目标 ${preview.importedGoalCount}，习惯 ${preview.importedHabitCount}，日期 ${preview.importedDayCount}，任务 ${preview.importedTaskCount}，设置 ${preview.importedSettingCount}。过滤：目标 ${preview.filteredGoalCount}，习惯 ${preview.filteredHabitCount}，任务 ${preview.filteredTaskCount}。${reasons}`
+                : `${preview.importedGoalCount} goals, ${preview.importedHabitCount} habits, ${preview.importedDayCount} days, ${preview.importedTaskCount} tasks, ${preview.importedSettingCount} settings. Filtered: ${preview.filteredGoalCount} goals, ${preview.filteredHabitCount} habits, ${preview.filteredTaskCount} tasks. ${reasons}`) });
             });
           }} />
         </label>}
       </div>}
       {candidate && recovery && <div className="mt-2">
         <p>{candidate.summary}</p>
-        <p>{zh ? '请先停止当前计时器。确认后先保存损坏原文件副本，再整体恢复；无法读取的会话不会继续或导入。' : 'Stop current timers first. Damaged originals are archived before restoring; unreadable sessions will not continue or transfer.'}</p>
+        <p>{zh ? '请先停止当前计时器。确认后先保存损坏原文件副本，再整体恢复。' : 'Stop current timers first. Damaged originals are archived before restoring.'}</p>
         <button className={buttonClass} disabled={busy} onClick={() => void run(async () => {
           const result = await importBackupJSON(candidate.json, true);
           if (!result.ok) throw new Error(result.message);

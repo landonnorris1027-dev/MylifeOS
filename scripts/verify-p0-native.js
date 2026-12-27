@@ -27,23 +27,27 @@ async function childMain() {
   const trustedEvent = { sender, senderFrame: sender.mainFrame };
   const call = (channel, payload) => handlers.get(channel)(trustedEvent, payload);
   for (let attempt = 0; attempt < 80; attempt++) {
-    if (await sender.executeJavaScript("!!Array.from(document.querySelectorAll('button')).find(b => b.innerText.trim() === '中文')")) break;
+    if (await sender.executeJavaScript("!!document.querySelector('.w5c-quick-add input')")) break;
     await delay(100);
     if (attempt === 79) throw Error('Native verification renderer did not initialize');
+  }
+  if (mode === 'queued-close' || mode === 'renderer-conflict') {
+    await sender.executeJavaScript("Array.from(document.querySelectorAll('.w5c-rail-btn')).find(b => b.innerText.trim() === 'Settings').click()");
+    await sender.executeJavaScript("new Promise(resolve => requestAnimationFrame(() => resolve(true)))");
   }
   if (mode === 'queued-close') {
     app.on('will-quit', () => {
       const saved = JSON.parse(fs.readFileSync(path.join(profile, 'app-data.json'), 'utf8'));
       assert.equal(saved.mylifeos_lang, 'zh');
-      assert.equal(JSON.parse(saved.mylifeos_planner_settings).timelineMode, 'fullDay');
+      assert.equal(JSON.parse(saved.mylifeos_focus_settings).soundEnabled, false);
       fs.writeFileSync(path.join(profile, 'verified.json'), JSON.stringify({ mode, rendererQueuedEdits: 'saved before close' }));
     });
-    await sender.executeJavaScript("(() => { const buttons = Array.from(document.querySelectorAll('button')); const full = buttons.find(b => b.innerText.trim() === '24h'); const language = buttons.find(b => b.innerText.trim() === '中文'); if (!full || !language) throw Error('Rapid edit controls missing'); full.click(); language.click(); })()");
+    await sender.executeJavaScript("(() => { const buttons = Array.from(document.querySelectorAll('button')); const sound = document.querySelector('input[role=switch]'); const language = buttons.find(b => b.innerText.trim() === '切换为中文'); if (!sound || !language) throw Error('Rapid edit controls missing'); sound.click(); language.click(); })()");
     BrowserWindow.getAllWindows()[0].close();
     return;
   }
   if (mode === 'renderer-conflict') {
-    await sender.executeJavaScript("(() => { const language = Array.from(document.querySelectorAll('button')).find(b => b.innerText.trim() === '中文'); window.electronAPI.sendSync('storage-set-sync', {key:'mylifeos_lang', value:'external'}); language.click(); })()");
+    await sender.executeJavaScript("(() => { const language = Array.from(document.querySelectorAll('button')).find(b => b.innerText.trim() === '切换为中文'); window.electronAPI.sendSync('storage-set-sync', {key:'mylifeos_lang', value:'external'}); language.click(); })()");
     await delay(600);
     assert.equal((await call('storage-status')).state, 'saved');
     app.quit(); await delay(600);

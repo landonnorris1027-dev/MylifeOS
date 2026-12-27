@@ -74,6 +74,20 @@ describe('durable focus operations', () => {
     expect(JSON.parse(store.get(FOCUS_SESSIONS_KEY)!)).toHaveLength(1);
   });
 
+  it('retains the outbox when the same ID has conflicting durable measurements', () => {
+    const { runtime, store, filePath, advance, reload } = setup();
+    runtime.start(timer); advance(5000); runtime.complete(timer.timerId);
+    const [session] = JSON.parse(store.get(FOCUS_SESSIONS_KEY)!);
+    const state = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+    state.pendingCompletions = [{ ...session, actualFocusSeconds: 1 }];
+    fs.writeFileSync(filePath, JSON.stringify(state));
+    const restored = reload();
+    expect(() => restored.initialize()).toThrow('Conflicting');
+    expect(restored.status()).toMatchObject({ state: 'error', hasPending: true });
+    expect(restored.pending()?.pendingCompletions).toEqual(state.pendingCompletions);
+    expect(JSON.parse(store.get(FOCUS_SESSIONS_KEY)!)).toEqual([session]);
+  });
+
   it('keeps the outbox if cleanup fails after the business transaction committed', () => {
     const { runtime, store, filePath, advance, reload } = setup(); runtime.start(timer); advance(1000);
     const write = fs.writeFileSync;

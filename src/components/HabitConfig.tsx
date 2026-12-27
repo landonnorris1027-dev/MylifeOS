@@ -15,6 +15,7 @@ import {
   getAllDataJSON,
   importDataJSON,
   previewImportDataJSON,
+  checkRestoreAllowed,
   updateHabit,
   formatDateLocal,
   ImportDataResult,
@@ -31,6 +32,7 @@ import { PlannerSettings, getPlannerSettings, savePlannerSettings } from '../ser
 import { saveJSONFile, shareJSONFile } from '../services/platformFiles';
 import { isAndroid } from '../services/platform';
 import { flushStorageWrites } from '../services/storage/localStorageStore';
+import { formatImportFilterReasons } from '../services/importReport';
 import AlertModal from './AlertModal';
 import ConfirmModal from './ConfirmModal';
 import PrioritySelector from './PrioritySelector';
@@ -93,10 +95,11 @@ interface HabitConfigProps {
   onClose: () => void;
   onAdded: () => void;
   section?: 'habits' | 'settings';
+  hideAppearance?: boolean;
 }
 
-const HabitConfig: React.FC<HabitConfigProps> = ({ isOpen, onClose, onAdded, section = 'habits' }) => {
-  const { t } = useLanguage();
+const HabitConfig: React.FC<HabitConfigProps> = ({ isOpen, onClose, onAdded, section = 'habits', hideAppearance = false }) => {
+  const { t, language } = useLanguage();
   const [name, setName] = useState('');
   const [priority, setPriority] = useState<Priority>('P1');
   const [quota, setQuota] = useState(1);
@@ -296,8 +299,15 @@ const HabitConfig: React.FC<HabitConfigProps> = ({ isOpen, onClose, onAdded, sec
     return true;
   };
 
+  const buildBackupFilename = (desktopCompatible: boolean | 'android' = false) => {
+    const date = formatDateLocal(new Date());
+    if (desktopCompatible === true) return `mylifeos_backup_${date}_v6_desktop.json`;
+    if (desktopCompatible === 'android') return `mylifeos_backup_${date}_v7_android.json`;
+    return `mylifeos_backup_${date}_v8.json`;
+  };
+
   const handleBackup = async (desktopCompatible: boolean | 'android' = false, share = false) => {
-    const filename = `mylifeos_backup_${formatDateLocal(new Date())}.json`;
+    const filename = buildBackupFilename(desktopCompatible);
 
     try {
       await flushStorageWrites();
@@ -313,6 +323,37 @@ const HabitConfig: React.FC<HabitConfigProps> = ({ isOpen, onClose, onAdded, sec
         message: `${t('import_error')} ${error instanceof Error ? error.message : ''}`.trim(),
       });
     }
+  };
+
+  const handleCompatibleBackup = async (target: true | 'android') => {
+    let fullSavedPath: string | null = null;
+    try {
+      await flushStorageWrites();
+      const fullJson = getAllDataJSON(false);
+      fullSavedPath = await saveJSONFile(fullJson, buildBackupFilename(false));
+    } catch (error) {
+      setAlertConfig({
+        isOpen: true,
+        message: `${t('import_error')} ${error instanceof Error ? error.message : ''}`.trim(),
+      });
+      return;
+    }
+    if (!fullSavedPath) {
+      setAlertConfig({ isOpen: true, message: t('backup_full_required_before_compatible') });
+      return;
+    }
+    const warningKey = target === true ? 'backup_desktop_warning' : 'backup_android_warning';
+    setConfirmConfig({
+      isOpen: true,
+      message: [
+        t('backup_full_saved_before_compatible', { path: fullSavedPath }),
+        t(warningKey),
+      ].join('\n'),
+      onConfirm: () => {
+        setConfirmConfig(c => ({ ...c, isOpen: false }));
+        void handleBackup(target);
+      },
+    });
   };
 
   const formatRecoveryPointTime = (point: RecoveryPoint) => {
@@ -340,6 +381,15 @@ const HabitConfig: React.FC<HabitConfigProps> = ({ isOpen, onClose, onAdded, sec
       }),
       onConfirm: async () => {
         setConfirmConfig(prev => ({ ...prev, isOpen: false }));
+        try {
+          await checkRestoreAllowed();
+        } catch (error) {
+          setAlertConfig({
+            isOpen: true,
+            message: `${t('import_error')} ${error instanceof Error ? error.message : ''}`.trim(),
+          });
+          return;
+        }
         try {
           if (!await downloadPreRestoreBackup()) {
             setAlertConfig({ isOpen: true, message: t('pre_restore_backup_failed') });
@@ -379,10 +429,25 @@ const HabitConfig: React.FC<HabitConfigProps> = ({ isOpen, onClose, onAdded, sec
       detailParts.push(t('import_summary_migrated', { from: result.migratedFromVersion, to: result.schemaVersion }));
     }
 
+    if ((result.filteredDayCount || 0) > 0) {
+      detailParts.push(t('import_summary_filtered_days', { days: result.filteredDayCount || 0 }));
+    }
+
     if (result.filteredHabitCount > 0 || result.filteredTaskCount > 0) {
       detailParts.push(t('import_summary_filtered', { habits: result.filteredHabitCount, tasks: result.filteredTaskCount }));
     }
 
+    if (result.filteredReasons?.length) {
+      detailParts.push(`${t('import_summary_filter_reasons')} ${formatImportFilterReasons(result.filteredReasons, language)}`);
+    }
+
+    if (result.faultExport) {
+      detailParts.push(t('import_summary_fault_export'));
+    }
+
+    if (result.pendingFocusIds?.length) {
+      detailParts.push((language === 'zh' ? '待提交专注（按 ID 去重）' : 'Pending focus (deduplicated by ID) ') + result.pendingFocusIds.join(', '));
+    }
     return detailParts;
   };
 
@@ -416,41 +481,63 @@ const HabitConfig: React.FC<HabitConfigProps> = ({ isOpen, onClose, onAdded, sec
         return;
       }
 
-      setConfirmConfig({
-        isOpen: true,
-        message: buildRestorePreviewMessage(preview),
-        onConfirm: async () => {
-          setConfirmConfig(prev => ({ ...prev, isOpen: false }));
-
-          let backupPath: string | null = null;
-          try {
-            backupPath = await downloadPreRestoreBackup();
-          } catch (error) {
-            console.error('Failed to create pre-restore backup', error);
-            setAlertConfig({ isOpen: true, message: t('pre_restore_backup_failed') });
-            return;
-          }
-
-          if (!backupPath) {
-            setAlertConfig({ isOpen: true, message: t('pre_restore_backup_failed') });
-            return;
-          }
-
-          const result = await importDataJSON(content);
-          if (result.ok) {
-            const detailParts = buildImportDetailParts(result);
-            setAlertConfig({
-              isOpen: true,
-              message: `${t('import_success')} ${t('pre_restore_backup_created', { filename: backupPath })} ${detailParts.join(' ')}`.trim(),
-            });
-            refreshList();
-            refreshSettings();
-            onAdded();
-          } else {
-            setAlertConfig({ isOpen: true, message: `${t('import_error')} ${result.message}`.trim() });
-          }
+      void (async () => {
+        try {
+          await checkRestoreAllowed();
+        } catch (error) {
+          setAlertConfig({
+            isOpen: true,
+            message: `${t('import_error')} ${error instanceof Error ? error.message : ''}`.trim(),
+          });
+          return;
         }
-      });
+
+        setConfirmConfig({
+          isOpen: true,
+          message: buildRestorePreviewMessage(preview),
+          onConfirm: async () => {
+            setConfirmConfig(prev => ({ ...prev, isOpen: false }));
+
+            try {
+              await checkRestoreAllowed();
+            } catch (error) {
+              setAlertConfig({
+                isOpen: true,
+                message: `${t('import_error')} ${error instanceof Error ? error.message : ''}`.trim(),
+              });
+              return;
+            }
+
+            let backupPath: string | null = null;
+            try {
+              backupPath = await downloadPreRestoreBackup();
+            } catch (error) {
+              console.error('Failed to create pre-restore backup', error);
+              setAlertConfig({ isOpen: true, message: t('pre_restore_backup_failed') });
+              return;
+            }
+
+            if (!backupPath) {
+              setAlertConfig({ isOpen: true, message: t('pre_restore_backup_failed') });
+              return;
+            }
+
+            const result = await importDataJSON(content);
+            if (result.ok) {
+              const detailParts = buildImportDetailParts(result);
+              setAlertConfig({
+                isOpen: true,
+                message: `${t('import_success')} ${t('pre_restore_backup_created', { filename: backupPath })} ${detailParts.join(' ')}`.trim(),
+              });
+              refreshList();
+              refreshSettings();
+              onAdded();
+            } else {
+              setAlertConfig({ isOpen: true, message: `${t('import_error')} ${result.message}`.trim() });
+            }
+          }
+        });
+      })();
     };
 
     reader.onerror = () => {
@@ -477,7 +564,7 @@ const HabitConfig: React.FC<HabitConfigProps> = ({ isOpen, onClose, onAdded, sec
         icon={section === 'habits'
           ? <Plus size={18} className="text-gray-400" aria-hidden="true" />
           : <Settings2 size={18} className="text-gray-400" aria-hidden="true" />}
-        headerClassName="bg-gray-50/50"
+        headerClassName={section === 'settings' ? 'ui-dialog-header-borderless bg-[var(--card)] pb-1' : 'bg-gray-50/50'}
         headerAction={(
           <IconButton
             aria-label={t('close')}
@@ -646,9 +733,23 @@ const HabitConfig: React.FC<HabitConfigProps> = ({ isOpen, onClose, onAdded, sec
               )}
             </FieldSet>
 
-            <Button type="submit" size="lg" block>
-              {editingHabitId ? t('update_rule') : t('create_rule')}
-            </Button>
+            <div className="sticky bottom-0 z-10 -mx-6 -mb-6 mt-2 flex gap-2.5 border-t border-[var(--border-subtle)] bg-[var(--card)] px-6 py-3 pb-[max(0.85rem,env(safe-area-inset-bottom))] md:static md:mx-0 md:mb-0 md:border-t-0 md:bg-transparent md:p-0">
+              <Button
+                type="button"
+                variant="secondary"
+                size="lg"
+                className="min-h-[48px] md:hidden"
+                onClick={() => {
+                  resetForm();
+                  onClose();
+                }}
+              >
+                {t('cancel')}
+              </Button>
+              <Button type="submit" size="lg" block className="min-h-[48px]">
+                {editingHabitId ? t('update_rule') : t('create_rule')}
+              </Button>
+            </div>
           </form>
 
           {/* Existing Habits Section */}
@@ -658,7 +759,7 @@ const HabitConfig: React.FC<HabitConfigProps> = ({ isOpen, onClose, onAdded, sec
             </h3>
             <div className="space-y-2 max-h-64 overflow-y-auto pr-1 custom-scrollbar">
               {existingHabits.length === 0 ? (
-                <div className="text-center py-4 text-xs text-gray-400 italic">
+                <div className="text-center py-4 text-xs text-gray-500 italic">
                   {t('no_habit_rules')}
                 </div>
               ) : (
@@ -714,7 +815,8 @@ const HabitConfig: React.FC<HabitConfigProps> = ({ isOpen, onClose, onAdded, sec
           </>}
           {section === 'settings' && <>
             <PreferencesSettings {...{ profileSettings, focusSettings, desktopSettings, plannerSettings,
-              handleFocusSettingsChange, handleProfileSettingsChange, handleDesktopSettingsChange, handlePlannerSettingsChange }} />
+              handleFocusSettingsChange, handleProfileSettingsChange, handleDesktopSettingsChange, handlePlannerSettingsChange,
+              hideAppearance }} />
           {/* Local Data Management Section */}
           <div id="settings-data" className="scroll-mt-16 border-t border-gray-100 pt-6">
             <h3 className="mb-3 block text-[13px] font-semibold text-gray-600">
@@ -753,8 +855,8 @@ const HabitConfig: React.FC<HabitConfigProps> = ({ isOpen, onClose, onAdded, sec
             </div>
 
             <div className="mt-3 flex flex-wrap gap-2">
-              <Button variant="secondary" size="sm" onClick={() => setConfirmConfig({ isOpen: true, message: t('backup_desktop_warning'), onConfirm: () => { setConfirmConfig(c => ({ ...c, isOpen: false })); void handleBackup(true); } })}>{t('backup_desktop_compatible')}</Button>
-              <Button variant="secondary" size="sm" onClick={() => setConfirmConfig({ isOpen: true, message: t('backup_android_warning'), onConfirm: () => { setConfirmConfig(c => ({ ...c, isOpen: false })); void handleBackup('android'); } })}>{t('backup_android_compatible')}</Button>
+              <Button variant="secondary" size="sm" onClick={() => void handleCompatibleBackup(true)}>{t('backup_desktop_compatible')}</Button>
+              <Button variant="secondary" size="sm" onClick={() => void handleCompatibleBackup('android')}>{t('backup_android_compatible')}</Button>
               {isAndroid() && <Button variant="secondary" size="sm" onClick={() => void handleBackup(false, true)}>{t('share_backup')}</Button>}
             </div>
             <p className="mt-2 text-xs text-gray-500">{t('backup_compatibility_hint')}</p>
