@@ -71,8 +71,8 @@ MyLifeOS 最适合需要**把重复任务、每天的排期和实测专注记录
 | 使用方式 | 怎么启动 |
 | --- | --- |
 | **网页预览** | 安装 Node.js 22.12 或更新版本，在项目目录运行下面两条命令。预览使用浏览器独立存储，后台计时能力以原生端为准。 |
-| **Windows x64** | 运行打包后的 NSIS 安装器 `MyLifeOS Setup <version>.exe`（当前 `codex/windows-m09`／`m11` 基线仍为 `0.1.10`，`0.2.0` 候选将在 M12 生成）。也可在安装依赖后运行 `npm run electron:build` 自行构建，输出至 `out/windows/<version>/`。 |
-| **Android 7 及以上** | 按[安卓构建说明](docs/android/IMPLEMENTATION.md)准备 JDK 21、Android SDK 36 与签名环境。使用 `npm run android:verify` 及既有个人升级签名构建（切勿通过卸载旧包绕过签名不匹配）。 |
+| **Windows x64** | [下载 0.2.0 安装包](https://github.com/landonnorris1027-dev/MylifeOS/releases/download/v0.2.0/MyLifeOS-Setup-0.2.0.exe)。未签名，可能出现 SmartScreen 提示。自行构建可运行 `npm run electron:build`。 |
+| **Android 7 及以上** | [下载 0.2.0 APK](https://github.com/landonnorris1027-dev/MylifeOS/releases/download/v0.2.0/MyLifeOS-0.2.0.apk)。使用个人 Android Debug 证书，非商店发行。参见[构建说明](docs/android/IMPLEMENTATION.md)。 |
 
 ```sh
 npm ci
@@ -84,8 +84,8 @@ npm start
 ## 当前状态与验证
 
 - **跨端图标与界面更新。** Windows（`assets/icon.ico`）、Web（`public/assets/icons/*`）和 Android legacy／round mipmap 均已改为圆角透明底图标，保留全出血自适应前景 `ic_launcher_foreground.png` 和 `app-maskable-512.png`。桌面采用 W5C 工作台、Plan A 比例时间轴、实时 `MM:SS` 倒计时同步与可选右侧小面板模式。
-- **Windows（`0.1.10` 基线，待 M12 升至 `0.2.0`）。** 本机四项人工点验（托盘右键、可见系统通知、锁屏与休眠唤醒跨截止点）及 GitHub Actions 云端 CI（`verify`、`baseline`、`install-upgrade`）已在 `codex/windows-m09` 通过。签名策略与 `0.2.0` 候选验证归 M12 收口。见 [M09 验收单](docs/验收/M09.md)与[发布检查表](RELEASE_CHECKS.md)。
-- **Android（`0.1.10` 基线，`versionCode 11`）。** API 33 模拟器已完成原签名 Release APK、`0.1.10`／`0.1.2` 覆盖升级、F5 摘要核对、锁屏／重启／拒通知与界面检查；真机升级待单独授权。M11 已重打包并快测双端共用 `MM:SS` 倒计时、顶部实时胶囊条、计时完成防僵尸计时器与新圆角图标。见 [M10 验收单](docs/验收/M10.md)与[安卓验证记录](docs/android/VALIDATION.md)。
+- **Windows 0.2.0** 已验证安装、覆盖升级、重启、回退和卸载。修复后在本机确认点击横幅及通知中心消息均可返回窗口。托盘、锁屏、睡眠在上一候选验证。
+- **Android 0.2.0（版本码 12）** 已在 API 33 模拟器验证升级，真实手机尚未测试。升级前先导出 JSON 备份并妥善保管。如果系统提示签名不匹配，请停止安装，不要卸载清数据。
 
 ## 开发与文档
 

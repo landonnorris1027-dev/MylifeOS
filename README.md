@@ -71,8 +71,8 @@ Current builds import **v1–v8** (legacy 5/15-minute scheduling preferences nor
 | Platform | How to start |
 | --- | --- |
 | **Browser preview** | Install Node.js 22.12 or later and run the commands below from the project directory. The preview uses its own browser storage. Use a native app for background timing. |
-| **Windows x64** | Run the packaged NSIS installer `MyLifeOS Setup <version>.exe` (currently `0.1.10` on the `codex/windows-m09` / `m11` baseline; candidate `0.2.0` follows in M12). To build it, install dependencies and run `npm run electron:build`. Output goes to `out/windows/<version>/`. |
-| **Android 7 or later** | Follow the [Android build instructions](docs/android/IMPLEMENTATION.md) for JDK 21, Android SDK 36, and signing. Build with `npm run android:verify` using the preserved personal upgrade key (never uninstall to work around a signature mismatch). |
+| **Windows x64** | [Download the 0.2.0 installer](https://github.com/landonnorris1027-dev/MylifeOS/releases/download/v0.2.0/MyLifeOS-Setup-0.2.0.exe). Unsigned. SmartScreen may show a warning. To build locally, run `npm run electron:build`. |
+| **Android 7 or later** | [Download the 0.2.0 APK](https://github.com/landonnorris1027-dev/MylifeOS/releases/download/v0.2.0/MyLifeOS-0.2.0.apk). Signed with a personal Android Debug certificate for direct distribution. See [build instructions](docs/android/IMPLEMENTATION.md). |
 
 ```sh
 npm ci
@@ -84,8 +84,8 @@ Keep the terminal running and open [http://127.0.0.1:3000](http://127.0.0.1:3000
 ## Current status & verification
 
 - **Cross-platform icons & UI updates.** Rounded-corner launcher icons are applied across Windows (`assets/icon.ico`), Web (`public/assets/icons/*`), and Android legacy/round mipmaps, while keeping full-bleed `ic_launcher_foreground.png` and `app-maskable-512.png`. Desktop uses the W5C workbench with the Plan A proportional timeline, live `MM:SS` countdown sync, and optional side-panel focus mode.
-- **Windows (`0.1.10` baseline, pre-`0.2.0` release).** Local manual checks (tray menu, visible system notification, lock-screen and sleep/wake expiry) and hosted GitHub Actions CI (`verify`, `baseline`, `install-upgrade`) passed on `codex/windows-m09`. Code signing and final `0.2.0` candidate checks belong to M12. See [M09 acceptance](docs/验收/M09.md) and [release checks](RELEASE_CHECKS.md).
-- **Android (`0.1.10` baseline, `versionCode 11`).** Signed Release APK, in-place upgrade from `0.1.10` and `0.1.2`, F5 summary verification, lock-screen/reboot/denied-notification checks, and emulator visual checks passed on API 33; physical phone upgrade remains pending separate authorization. M11 rebuilds the APK with shared live `MM:SS` countdown, top live session pill, zombie-timer fix, and rounded icons. See [M10 acceptance](docs/验收/M10.md) and [Android validation](docs/android/VALIDATION.md).
+- **Windows 0.2.0** passed installation, upgrade, restart, rollback and uninstall checks. Both banners and Notification Center reopened the window on a physical PC after the fix. Tray, lock and sleep checks used the preceding candidate.
+- **Android 0.2.0 (version code 12)** was upgrade-tested on an API 33 emulator. Physical phones remain untested. Export a JSON backup before upgrading and keep it private. If signatures differ, stop the installation and keep the existing app and its data.
 
 ## Development and docs
 
