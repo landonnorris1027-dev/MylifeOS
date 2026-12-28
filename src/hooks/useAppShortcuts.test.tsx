@@ -4,6 +4,7 @@ import App from '../App';
 import { LanguageProvider } from '../contexts/LanguageContext';
 import { translations } from '../locales';
 import { KEYS, setStorageReadOnly } from '../services/storage/localStorageStore';
+import { writeOnboardingState } from '../services/onboardingSettings';
 import type { Task } from '../types';
 import { useAppShortcuts } from './useAppShortcuts';
 import type { UseAppShortcutsOptions } from './useAppShortcuts';
@@ -534,6 +535,7 @@ describe('M07-2 · App-level shortcut routing', () => {
     (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     vi.useRealTimers();
     localStorage.clear();
+    writeOnboardingState('completed');
     localStorage.setItem(KEYS.LANGUAGE, 'zh');
     setStorageReadOnly(false);
   });

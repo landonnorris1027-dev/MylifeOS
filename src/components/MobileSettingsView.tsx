@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronRight, Moon, Plus, Repeat, Settings, SlidersHorizontal, Sun } from 'lucide-react';
+import { BookOpen, ChevronRight, HelpCircle, Moon, Plus, Repeat, Settings, SlidersHorizontal, Sun } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { ThemePreference, resolveTheme } from '../services/theme';
 
@@ -11,6 +11,8 @@ interface MobileSettingsViewProps {
   onManageHabits: () => void;
   onOpenAppearance: () => void;
   onOpenSettings: () => void;
+  onOpenOnboarding?: () => void;
+  onOpenDataGuide?: () => void;
 }
 
 export const MobileSettingsView: React.FC<MobileSettingsViewProps> = ({
@@ -21,6 +23,8 @@ export const MobileSettingsView: React.FC<MobileSettingsViewProps> = ({
   onManageHabits,
   onOpenAppearance,
   onOpenSettings,
+  onOpenOnboarding,
+  onOpenDataGuide,
 }) => {
   const { language } = useLanguage();
   const zh = language === 'zh';
@@ -88,6 +92,35 @@ export const MobileSettingsView: React.FC<MobileSettingsViewProps> = ({
           <ChevronRight size={17} className="h-navrow-arrow" aria-hidden="true" />
         </button>
       </section>
+
+      {(onOpenOnboarding || onOpenDataGuide) && (
+        <section className="h-panel">
+          <div className="h-panel-head">
+            <HelpCircle size={17} aria-hidden="true" />
+            <h2>{zh ? '使用指引' : 'Help & guide'}</h2>
+          </div>
+          {onOpenOnboarding && (
+            <button type="button" className="h-navrow" data-slot="onboarding-trigger" onClick={onOpenOnboarding}>
+              <span className="h-navrow-icon"><BookOpen size={20} aria-hidden="true" /></span>
+              <span className="h-navrow-body">
+                <strong>{zh ? '新手指引' : 'Quick tour'}</strong>
+                <small>{zh ? '6 步了解建任务、排期、专注与复盘' : '6-step walkthrough of tasks, focus and stats'}</small>
+              </span>
+              <ChevronRight size={17} className="h-navrow-arrow" aria-hidden="true" />
+            </button>
+          )}
+          {onOpenDataGuide && (
+            <button type="button" className="h-navrow" data-slot="data-guide-settings-trigger" onClick={onOpenDataGuide}>
+              <span className="h-navrow-icon"><HelpCircle size={20} aria-hidden="true" /></span>
+              <span className="h-navrow-body">
+                <strong>{zh ? '如何看懂画像数据' : 'How to read your data'}</strong>
+                <small>{zh ? '实测 vs 估算、点阵图与四色占比' : 'Measured vs. estimated, matrix and mix bar'}</small>
+              </span>
+              <ChevronRight size={17} className="h-navrow-arrow" aria-hidden="true" />
+            </button>
+          )}
+        </section>
+      )}
     </div>
   );
 };

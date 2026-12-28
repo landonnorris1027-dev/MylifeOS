@@ -5,6 +5,7 @@ import App from './App';
 import { LanguageProvider } from './contexts/LanguageContext';
 import { clearToasts } from './ui';
 import { KEYS, setStorageItem } from './services/storage/localStorageStore';
+import { writeOnboardingState } from './services/onboardingSettings';
 
 /**
  * axe over the two top-level views.
@@ -52,6 +53,7 @@ describe('top-level views are accessible', () => {
   beforeEach(() => {
     (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     localStorage.clear();
+    writeOnboardingState('completed');
     clearToasts();
     setStorageItem(KEYS.LANGUAGE, 'zh');
     container = document.createElement('div');

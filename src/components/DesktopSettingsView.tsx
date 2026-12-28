@@ -2,9 +2,11 @@ import React, { useEffect, useState } from 'react';
 import {
   BarChart3,
   Bell,
+  BookOpen,
   ChevronRight,
   Clock,
   Database,
+  HelpCircle,
   Moon,
   Plus,
   Repeat,
@@ -28,6 +30,8 @@ interface DesktopSettingsViewProps {
   onOpenHabits: () => void;
   onOpenSettingsDialog: () => void;
   onChangeLanguage: () => void;
+  onOpenOnboarding?: () => void;
+  onOpenDataGuide?: () => void;
 }
 
 const priorityDotColor = (p: Habit['priority']) => {
@@ -44,6 +48,8 @@ export const DesktopSettingsView: React.FC<DesktopSettingsViewProps> = ({
   onOpenHabits,
   onOpenSettingsDialog,
   onChangeLanguage,
+  onOpenOnboarding,
+  onOpenDataGuide,
 }) => {
   const { language, t } = useLanguage();
   const zh = language === 'zh';
@@ -269,6 +275,47 @@ export const DesktopSettingsView: React.FC<DesktopSettingsViewProps> = ({
               <ChevronRight size={17} aria-hidden="true" />
             </button>
           </section>
+
+          {(onOpenOnboarding || onOpenDataGuide) && (
+            <section className="w5c-set-group">
+              <div className="w5c-set-head">
+                <HelpCircle size={17} aria-hidden="true" />
+                <h2>{zh ? '使用指引' : 'Help & guide'}</h2>
+              </div>
+
+              {onOpenOnboarding && (
+                <button
+                  type="button"
+                  className="w5c-navrow"
+                  data-slot="onboarding-trigger"
+                  onClick={onOpenOnboarding}
+                >
+                  <span className="w5c-navrow-icon"><BookOpen size={18} aria-hidden="true" /></span>
+                  <span className="w5c-navrow-body">
+                    <strong>{zh ? '新手指引' : 'Quick tour'}</strong>
+                    <small>{zh ? '6 步了解建任务、排时间轴、专注与复盘' : '6-step walkthrough of tasks, timeline, focus and stats'}</small>
+                  </span>
+                  <ChevronRight size={17} aria-hidden="true" />
+                </button>
+              )}
+
+              {onOpenDataGuide && (
+                <button
+                  type="button"
+                  className="w5c-navrow"
+                  data-slot="data-guide-settings-trigger"
+                  onClick={onOpenDataGuide}
+                >
+                  <span className="w5c-navrow-icon"><HelpCircle size={18} aria-hidden="true" /></span>
+                  <span className="w5c-navrow-body">
+                    <strong>{zh ? '如何看懂画像数据' : 'How to read your data'}</strong>
+                    <small>{zh ? '实测 vs 估算、点阵矩阵、四色占比与年度热力图' : 'Measured vs. estimated, dot matrix, mix bar and heatmap'}</small>
+                  </span>
+                  <ChevronRight size={17} aria-hidden="true" />
+                </button>
+              )}
+            </section>
+          )}
         </div>
       </div>
     </div>

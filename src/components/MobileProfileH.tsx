@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Info } from 'lucide-react';
+import { HelpCircle, Info } from 'lucide-react';
 import { Dialog, Empty } from '../ui';
 import { useLanguage } from '../contexts/LanguageContext';
 import { formatDateLocal, parseDateLocal } from '../services/storage';
@@ -37,7 +37,10 @@ const priorityColor = (p: Task['priority']) => {
   return 'var(--pnone-solid)';
 };
 
-export const MobileProfileH: React.FC<{ refreshToken?: number }> = ({ refreshToken = 0 }) => {
+export const MobileProfileH: React.FC<{ refreshToken?: number; onOpenDataGuide?: () => void }> = ({
+  refreshToken = 0,
+  onOpenDataGuide,
+}) => {
   const { language, t } = useLanguage();
   const zh = language === 'zh';
 
@@ -279,7 +282,7 @@ export const MobileProfileH: React.FC<{ refreshToken?: number }> = ({ refreshTok
     : parseDateLocal(anchor).toLocaleDateString('en-US', { year: 'numeric', month: 'short' });
 
   return (
-    <div className="h-profile" data-slot="profile-view">
+    <div className="h-profile" data-slot="profile-view" data-guide-target="profile">
       {/* Top month selector + basis info button */}
       <div className="h-ep-topbar">
         <div className="h-ep-month-pill" role="group" aria-label={zh ? '选择月份' : 'Select month'}>
@@ -287,10 +290,18 @@ export const MobileProfileH: React.FC<{ refreshToken?: number }> = ({ refreshTok
           <span>{monthLabel}</span>
           <button type="button" aria-label={zh ? '下个月' : 'Next month'} onClick={() => shiftMonth(1)}>›</button>
         </div>
-        <button type="button" className="h-ep-info-btn" onClick={() => setRulesOpen(true)}>
-          <Info size={14} aria-hidden="true" />
-          <span>{zh ? '统计口径' : 'Basis'}</span>
-        </button>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          {onOpenDataGuide && (
+            <button type="button" className="h-ep-info-btn" data-slot="data-guide-trigger" onClick={onOpenDataGuide}>
+              <HelpCircle size={14} aria-hidden="true" />
+              <span>{zh ? '看图' : 'Guide'}</span>
+            </button>
+          )}
+          <button type="button" className="h-ep-info-btn" onClick={() => setRulesOpen(true)}>
+            <Info size={14} aria-hidden="true" />
+            <span>{zh ? '统计口径' : 'Basis'}</span>
+          </button>
+        </div>
       </div>
 
       {/* Fixed 30-day interactive dot matrix */}

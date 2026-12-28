@@ -32,6 +32,8 @@ async function childMain() {
     if (attempt === 79) throw Error('Native verification renderer did not initialize');
   }
   if (mode === 'queued-close' || mode === 'renderer-conflict') {
+    await sender.executeJavaScript("(() => { const skip = Array.from(document.querySelectorAll('[data-slot=\"onboarding-guide\"] button')).find(b => /Skip tour|跳过指引/.test(b.innerText)); if (skip) skip.click(); })()");
+    await delay(300);
     await sender.executeJavaScript("Array.from(document.querySelectorAll('.w5c-rail-btn')).find(b => b.innerText.trim() === 'Settings').click()");
     await sender.executeJavaScript("new Promise(resolve => requestAnimationFrame(() => resolve(true)))");
   }

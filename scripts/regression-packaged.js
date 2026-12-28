@@ -172,6 +172,11 @@ async function main() {
     await stop();
     await launch();
     log('PASS previous Electron version data and paused timer compatibility');
+  } else {
+    await until(() => current.evaluate("!!document.querySelector('[data-slot=\"onboarding-guide\"]')"));
+    await clickText('Skip tour');
+    await until(() => current.evaluate("!document.querySelector('[data-slot=\"onboarding-guide\"]')"));
+    log('PASS first-run onboarding tour auto-opens on empty profile and skips cleanly');
   }
   const second = spawn(exe, [`--user-data-dir=${profile}`], { stdio: 'ignore', windowsHide: true });
   children.add(second);
