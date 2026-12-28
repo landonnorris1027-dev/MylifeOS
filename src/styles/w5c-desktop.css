@@ -1117,6 +1117,113 @@
     height: 22px;
   }
 
+  /* Dark mode: flat tonal surfaces (M3 + Apple Calendar discipline).
+     Reuses contrast-verified --pX-soft / --pX-line / --pX-ink tokens from tokens.css
+     instead of mixing 12% bright accents into the cool #131822 panel. */
+  :root.dark .w5c-cal-ev,
+  :root[data-theme="dark"] .w5c-cal-ev {
+    --ev-accent: var(--pnone-solid);
+    --ev-bg: var(--pnone-soft);
+    --ev-line: var(--pnone-line);
+    --ev-ink: var(--pnone-ink);
+    background: var(--ev-bg);
+    border-left-color: var(--ev-accent);
+    border-top-color: var(--ev-line);
+    border-right-color: var(--ev-line);
+    border-bottom-color: var(--ev-line);
+  }
+
+  :root.dark .w5c-cal-ev.is-p1,
+  :root[data-theme="dark"] .w5c-cal-ev.is-p1 {
+    --ev-accent: var(--p1-solid);
+    --ev-bg: var(--p1-soft);
+    --ev-line: var(--p1-line);
+    --ev-ink: var(--p1-ink);
+  }
+
+  :root.dark .w5c-cal-ev.is-p2,
+  :root[data-theme="dark"] .w5c-cal-ev.is-p2 {
+    --ev-accent: var(--p2-solid);
+    --ev-bg: var(--p2-soft);
+    --ev-line: var(--p2-line);
+    --ev-ink: var(--p2-ink);
+  }
+
+  :root.dark .w5c-cal-ev.is-p3,
+  :root[data-theme="dark"] .w5c-cal-ev.is-p3 {
+    --ev-accent: var(--p3-solid);
+    --ev-bg: var(--p3-soft);
+    --ev-line: var(--p3-line);
+    --ev-ink: var(--p3-ink);
+  }
+
+  :root.dark .w5c-cal-ev .w5c-cal-ev-main b,
+  :root[data-theme="dark"] .w5c-cal-ev .w5c-cal-ev-main b {
+    color: color-mix(in srgb, var(--ev-ink) 92%, #ffffff);
+  }
+
+  :root.dark .w5c-cal-ev .w5c-cal-ev-main b span,
+  :root[data-theme="dark"] .w5c-cal-ev .w5c-cal-ev-main b span {
+    color: color-mix(in srgb, var(--ev-ink) 74%, var(--w5c-dim)) !important;
+  }
+
+  :root.dark .w5c-cal-ev .w5c-cal-ev-main small,
+  :root[data-theme="dark"] .w5c-cal-ev .w5c-cal-ev-main small {
+    color: color-mix(in srgb, var(--ev-ink) 76%, var(--w5c-dim));
+  }
+
+  :root.dark .w5c-cal-ev .w5c-circ.is-play,
+  :root[data-theme="dark"] .w5c-cal-ev .w5c-circ.is-play {
+    background: color-mix(in srgb, var(--ev-accent) 20%, transparent);
+    color: var(--ev-ink);
+  }
+
+  :root.dark .w5c-cal-ev .w5c-circ.is-check:not(.on),
+  :root[data-theme="dark"] .w5c-cal-ev .w5c-circ.is-check:not(.on) {
+    border-color: color-mix(in srgb, var(--ev-ink) 38%, transparent);
+    color: var(--ev-ink);
+  }
+
+  :root.dark .w5c-cal-ev.is-active,
+  :root[data-theme="dark"] .w5c-cal-ev.is-active {
+    border-top-color: var(--ev-accent);
+    border-right-color: var(--ev-accent);
+    border-bottom-color: var(--ev-accent);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ev-accent) 52%, transparent);
+  }
+
+  :root.dark .w5c-cal-ev.is-done,
+  :root[data-theme="dark"] .w5c-cal-ev.is-done {
+    opacity: 1;
+    background: #161c26;
+    border-left-color: #3f4f68;
+    border-top-color: #232c3b;
+    border-right-color: #232c3b;
+    border-bottom-color: #232c3b;
+    box-shadow: none;
+  }
+
+  :root.dark .w5c-cal-ev.is-done .w5c-cal-ev-main b,
+  :root[data-theme="dark"] .w5c-cal-ev.is-done .w5c-cal-ev-main b {
+    color: #7e8ca1;
+    text-decoration: line-through;
+    text-decoration-color: rgba(126, 140, 161, 0.65);
+  }
+
+  :root.dark .w5c-cal-ev.is-done .w5c-cal-ev-main b span,
+  :root[data-theme="dark"] .w5c-cal-ev.is-done .w5c-cal-ev-main b span,
+  :root.dark .w5c-cal-ev.is-done .w5c-cal-ev-main small,
+  :root[data-theme="dark"] .w5c-cal-ev.is-done .w5c-cal-ev-main small {
+    color: #616f84 !important;
+  }
+
+  :root.dark .w5c-cal-ev.is-done .w5c-circ.is-check.on,
+  :root[data-theme="dark"] .w5c-cal-ev.is-done .w5c-circ.is-check.on {
+    background: #22344f;
+    border-color: #36527e;
+    color: #84aef2;
+  }
+
   /* Right Column: Day/Night Hero Focus Card */
   .w5c-hero {
     position: relative;
@@ -1760,6 +1867,35 @@
       height: 28px;
       padding: 0 8px;
       font-size: 11px;
+    }
+  }
+
+  /* Tablet Portrait (768px–960px, e.g. iPad Air 820x1180):
+     Keep landscape tablet (>= 961px, incl. 1024x768) 3-column,
+     and give portrait tablet a roomy 2-column top row (Inbox + wide Timeline)
+     with the Focus/Overview/Mix/Up-next stack in a balanced 2-column grid below. */
+  @media (min-width: 768px) and (max-width: 960px) {
+    .w5c-workspace:not(.is-scroll) {
+      overflow-y: auto;
+    }
+    .w5c-grid {
+      flex: none;
+      grid-template-columns: 248px minmax(0, 1fr);
+      grid-template-rows: minmax(580px, 68vh) auto;
+      gap: 10px;
+    }
+    .w5c-grid > .w5c-panel.is-fill {
+      min-height: 0;
+    }
+    .w5c-grid > .w5c-col-stack {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      overflow: visible;
+    }
+    .w5c-grid > .w5c-col-stack > .w5c-panel.is-fill {
+      min-height: 0;
     }
   }
 

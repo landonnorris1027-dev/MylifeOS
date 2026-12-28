@@ -967,7 +967,7 @@ export default function App() {
                         <div
                           key={`t-${task.id}`}
                           data-task-id={task.id}
-                          className={`h-ptask${freshTaskId === task.id ? ' is-fresh' : ''}${isDone ? ' is-done' : ''}`}
+                          className={`h-ptask priority-${task.priority}${freshTaskId === task.id ? ' is-fresh' : ''}${isDone ? ' is-done' : ''}`}
                         >
                           <button
                             type="button"
