@@ -5,6 +5,7 @@ import './styles/w5c-desktop.css';
 import SegmentedControl from './components/SegmentedControl';
 import MotionScene from './components/MotionScene';
 import BatchRescheduleModal from './components/BatchRescheduleModal';
+import OnboardingGuide, { type OnboardingMode } from './components/OnboardingGuide';
 import React from 'react';
 import { Plus, Settings2, BarChart3, Inbox as InboxIcon, ChevronLeft, ChevronRight, Calendar, CalendarClock, User, Search, Timer, Undo2, MoreHorizontal, Clock, Contrast, RotateCcw, Play, Check, Sun, Moon } from 'lucide-react';
 import { Priority, PRIORITY_STYLES, Task } from './types';
@@ -52,6 +53,7 @@ import {
 import { getHabits, updateTask } from './services/storage';
 import { isAndroid } from './services/platform';
 import { ThemePreference, applyTheme, readTheme, resolveTheme, watchSystemTheme, writeTheme } from './services/theme';
+import { hasAnyUserData, shouldAutoOpenOnboarding, writeOnboardingState } from './services/onboardingSettings';
 import { App as NativeApp } from '@capacitor/app';
 
 const UNDO_TOAST_ID = 'undo-delete';
@@ -80,6 +82,9 @@ export default function App() {
   const [foldedGaps, setFoldedGaps] = React.useState<Set<number>>(() => new Set());
   const [freshTaskId, setFreshTaskId] = React.useState<string | null>(null);
   const [isSettingsOpen, setSettingsOpen] = React.useState(false);
+  const [onboardingOpen, setOnboardingOpen] = React.useState(false);
+  const [onboardingMode, setOnboardingMode] = React.useState<OnboardingMode>('tour');
+  const onboardingCheckedRef = React.useRef(false);
   const [selectedSearchTask, setSelectedSearchTask] = React.useState<Task | null>(null);
   const searchResultRef = React.useRef<HTMLDivElement>(null);
   const { t, language, setLanguage } = useLanguage();
@@ -391,12 +396,41 @@ export default function App() {
   // Local shortcuts (registered in the renderer, not via globalShortcut, so
   // they never shadow system-wide bindings). Escape for dialogs is handled by
   // useModalBehavior.
+  // Auto-open the 6-step tour exactly once on a brand-new empty library.
+  // Existing users upgrading with saved tasks/habits/sessions are never interrupted.
+  React.useEffect(() => {
+    if (onboardingCheckedRef.current) return;
+    onboardingCheckedRef.current = true;
+    if (activeTask || restoredTimerState || pendingRecovery) return;
+    if (shouldAutoOpenOnboarding(hasAnyUserData())) {
+      setOnboardingMode('tour');
+      setOnboardingOpen(true);
+    }
+  }, [activeTask, pendingRecovery, restoredTimerState]);
+
+  const openOnboarding = React.useCallback((mode: OnboardingMode = 'tour') => {
+    setOnboardingMode(mode);
+    setOnboardingOpen(true);
+  }, []);
+
+  const closeOnboarding = React.useCallback((reason: 'completed' | 'skipped' | 'dismissed') => {
+    setOnboardingOpen(false);
+    if (onboardingMode === 'tour' && (reason === 'completed' || reason === 'skipped')) {
+      writeOnboardingState(reason);
+    }
+  }, [onboardingMode]);
+
+  const handleOnboardingNavigate = React.useCallback((targetView: 'planner' | 'profile') => {
+    setMobileSettingsTab(false);
+    setView(targetView);
+  }, [setView]);
+
   useAppShortcuts({
     view,
     isModalOpen: Boolean(
       isHabitConfigOpen || isSettingsOpen || isTaskSearchOpen || isManualTaskOpen || activeTask
       || schedulingTask || reschedulingTask || reviewingTask || isRecoveryModalOpen
-      || batchOpen || alertConfig.isOpen || confirmConfig.isOpen
+      || batchOpen || onboardingOpen || alertConfig.isOpen || confirmConfig.isOpen
     ),
     undoCount,
     setView,
@@ -804,6 +838,8 @@ export default function App() {
               onManageHabits={openHabitConfig}
               onOpenAppearance={() => setAppearanceOpen(true)}
               onOpenSettings={() => setSettingsOpen(true)}
+              onOpenOnboarding={() => openOnboarding('tour')}
+              onOpenDataGuide={() => openOnboarding('data')}
             />
           ) : (
             <DesktopSettingsView
@@ -816,18 +852,20 @@ export default function App() {
               onChangeLanguage={() => {
                 try { setLanguage(language === 'en' ? 'zh' : 'en'); } catch (error) { reportStorageError(error); }
               }}
+              onOpenOnboarding={() => openOnboarding('tour')}
+              onOpenDataGuide={() => openOnboarding('data')}
             />
           )
         ) : view === 'profile' ? (
           isMobile ? (
-            <MobileProfileH refreshToken={graphRefreshToken} />
+            <MobileProfileH refreshToken={graphRefreshToken} onOpenDataGuide={() => openOnboarding('data')} />
           ) : (
             <ErrorBoundary
               title={t('stats_unavailable_title')}
               message={t('stats_unavailable_message')}
               resetLabel={t('reload_stats')}
             >
-              <DesktopProfileW5C refreshToken={graphRefreshToken} />
+              <DesktopProfileW5C refreshToken={graphRefreshToken} onOpenDataGuide={() => openOnboarding('data')} />
             </ErrorBoundary>
           )
         ) : isMobile ? (
@@ -967,7 +1005,7 @@ export default function App() {
                         <div
                           key={`t-${task.id}`}
                           data-task-id={task.id}
-                          className={`h-ptask${freshTaskId === task.id ? ' is-fresh' : ''}${isDone ? ' is-done' : ''}`}
+                          className={`h-ptask priority-${task.priority}${freshTaskId === task.id ? ' is-fresh' : ''}${isDone ? ' is-done' : ''}`}
                         >
                           <button
                             type="button"
@@ -1227,6 +1265,27 @@ export default function App() {
           message={confirmConfig.message}
           onConfirm={confirmConfig.onConfirm}
           onCancel={closeConfirm}
+        />
+
+        <OnboardingGuide
+          open={onboardingOpen}
+          mode={onboardingMode}
+          onClose={closeOnboarding}
+          onNavigateView={handleOnboardingNavigate}
+          onCreateHabit={() => {
+            closeOnboarding('completed');
+            setMobileSettingsTab(false);
+            setView('planner');
+            if (isMobile) { setQuickNewTab('habit'); setQuickNewOpen(true); }
+            else openHabitConfig();
+          }}
+          onCreateTask={() => {
+            closeOnboarding('completed');
+            setMobileSettingsTab(false);
+            setView('planner');
+            if (isMobile) { setQuickNewTab('task'); setQuickNewOpen(true); }
+            else openManualTask();
+          }}
         />
       </ErrorBoundary>
       {view === 'planner' && !mobileSettingsTab && (

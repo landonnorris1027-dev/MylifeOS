@@ -350,7 +350,7 @@ export const DesktopW5CWorkbench: React.FC<DesktopW5CWorkbenchProps> = ({
   return (
     <div className="w5c-grid" data-slot="w5c-workbench">
       {/* LEFT COLUMN: Single Unified Quick-Add + Pending + Completed + Habits shortcut */}
-      <section className="w5c-panel is-fill" aria-label={zh ? '待安排' : 'Inbox'}>
+      <section className="w5c-panel is-fill" data-guide-target="inbox" aria-label={zh ? '待安排' : 'Inbox'}>
         <div className="w5c-panel-head">
           <h2>
             <InboxIcon size={14} aria-hidden="true" />
@@ -574,7 +574,7 @@ export const DesktopW5CWorkbench: React.FC<DesktopW5CWorkbenchProps> = ({
       </section>
 
       {/* CENTER COLUMN: Full 08:00–22:00 Proportional Timeline */}
-      <section className="w5c-panel is-fill" aria-label={zh ? '比例时间轴' : 'Timeline'}>
+      <section className="w5c-panel is-fill" data-guide-target="timeline" aria-label={zh ? '比例时间轴' : 'Timeline'}>
         <div className="w5c-panel-head">
           <h2>
             <Clock size={14} aria-hidden="true" />
@@ -745,7 +745,7 @@ export const DesktopW5CWorkbench: React.FC<DesktopW5CWorkbenchProps> = ({
       </section>
 
       {/* RIGHT COLUMN: Hero Focus + Overview + Capsule Mix Bar + Up-next + Active Note */}
-      <div className="w5c-col-stack">
+      <div className="w5c-col-stack" data-guide-target="focus">
         <DesktopFocusPanel
           activeTask={activeTask}
           fallbackTask={heroFallbackTask}

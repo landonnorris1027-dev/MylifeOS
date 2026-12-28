@@ -11,13 +11,13 @@
 
 | 项目 | 数量 | 说明 |
 | --- | --- | --- |
-| 选择器契约 | 166 | 测试直接查询的 DOM 选择器 |
-| 依赖它们的测试文件 | 28 | 改契约的影响面 |
-| 直接断言的可见文案 | 76 | 文案改动会断的断言 |
+| 选择器契约 | 170 | 测试直接查询的 DOM 选择器 |
+| 依赖它们的测试文件 | 29 | 改契约的影响面 |
+| 直接断言的可见文案 | 83 | 文案改动会断的断言 |
 | 结构 | 4 | 依赖 DOM 层级或兄弟顺序 |
-| 类名 | 84 | 依赖样式类名 |
+| 类名 | 85 | 依赖样式类名 |
 | 组合 | 8 | 组合选择器 |
-| 语义 | 55 | 依赖 role / aria-* / data-* / title 等语义属性 |
+| 语义 | 58 | 依赖 role / aria-* / data-* / title 等语义属性 |
 | 标签 | 15 | 只依赖标签名 |
 
 ## 文案型选择器（切语言就会失配）
@@ -29,7 +29,7 @@
 | 选择器 | 使用者 |
 | --- | --- |
 | `[aria-label="仅删除今天"]` | `components/TaskCard.test.tsx` |
-| `[aria-label="关闭"]` | `components/h-redesign.test.tsx`<br>`components/w5c-desktop.test.tsx` |
+| `[aria-label="关闭"]` | `components/OnboardingGuide.test.tsx`<br>`components/h-redesign.test.tsx`<br>`components/w5c-desktop.test.tsx` |
 | `[aria-label="确认仅删除今天"]` | `components/TaskCard.test.tsx` |
 | `[title="提前完成"]` | `components/PomodoroTimer.test.tsx`<br>`m04-focus-reliability.test.tsx` |
 | `button[aria-label="排入 19:30"]` | `components/w5c-desktop.test.tsx` |
@@ -48,7 +48,7 @@ _依赖 DOM 层级或兄弟顺序 · 4 条_
 
 ## 类名契约（改样式类就断）
 
-_依赖样式类名 · 84 条_
+_依赖样式类名 · 85 条_
 
 | 选择器 | 使用处 | 使用者 |
 | --- | --- | --- |
@@ -81,6 +81,7 @@ _依赖样式类名 · 84 条_
 | `.motion-saved-actions` | 1 | `components/PomodoroTimer.test.tsx` |
 | `.motion-secondary` | 1 | `m04-focus-reliability.test.tsx` |
 | `.motion-task-focus` | 1 | `components/TaskCard.test.tsx` |
+| `.ob-zone` | 1 | `components/OnboardingGuide.test.tsx` |
 | `.profile-activity-compact` | 1 | `components/StorageBoundary.android.test.tsx` |
 | `.profile-distribution-card` | 1 | `components/CompletedFocusDistribution.test.tsx` |
 | `.profile-distribution-duration` | 1 | `components/CompletedFocusDistribution.test.tsx` |
@@ -147,20 +148,20 @@ _组合选择器 · 8 条_
 | `#hNightSky` | 2 | `components/h-redesign.test.tsx`<br>`components/w5c-desktop.test.tsx` |
 | `#settings-appearance` | 1 | `components/h-redesign.test.tsx` |
 | `li strong` | 1 | `components/CompletedFocusDistribution.test.tsx` |
-| `nav button` | 1 | `app-views.a11y.test.tsx` |
+| `nav button` | 2 | `app-views.a11y.test.tsx`<br>`components/OnboardingGuide.test.tsx` |
 | `tbody tr` | 3 | `components/DesktopFocusStats.test.tsx`<br>`components/FocusCharts.test.tsx`<br>`m05-statistics-accuracy.test.tsx` |
 | `tfoot tr` | 1 | `m05-statistics-accuracy.test.tsx` |
 | `thead th` | 1 | `m05-statistics-accuracy.test.tsx` |
 
 ## 语义契约（推荐长期依赖）
 
-_依赖 role / aria-* / data-* / title 等语义属性 · 55 条_
+_依赖 role / aria-* / data-* / title 等语义属性 · 58 条_
 
 | 选择器 | 使用处 | 使用者 |
 | --- | --- | --- |
 | `[aria-haspopup="menu"]` | 2 | `components/CompletedTaskCard.test.tsx`<br>`components/TaskCard.test.tsx` |
 | `[aria-label="仅删除今天"]` | 1 | `components/TaskCard.test.tsx` |
-| `[aria-label="关闭"]` | 2 | `components/h-redesign.test.tsx`<br>`components/w5c-desktop.test.tsx` |
+| `[aria-label="关闭"]` | 3 | `components/OnboardingGuide.test.tsx`<br>`components/h-redesign.test.tsx`<br>`components/w5c-desktop.test.tsx` |
 | `[aria-label="确认仅删除今天"]` | 1 | `components/TaskCard.test.tsx` |
 | `[aria-live]` | 1 | `components/FocusCharts.test.tsx` |
 | `[aria-selected="true"]` | 1 | `components/h-redesign.test.tsx` |
@@ -172,11 +173,14 @@ _依赖 role / aria-* / data-* / title 等语义属性 · 55 条_
 | `[data-overlay]` | 1 | `hooks/useMotionPresence.test.tsx` |
 | `[data-side="prefix"]` | 1 | `ui/field.test.tsx` |
 | `[data-side="suffix"]` | 1 | `ui/field.test.tsx` |
+| `[data-slot="data-guide-trigger"]` | 1 | `components/OnboardingGuide.test.tsx` |
 | `[data-slot="desktop-settings-view"]` | 1 | `app-views.a11y.test.tsx` |
 | `[data-slot="dialog-overlay"]` | 1 | `ui/dialog.test.tsx` |
 | `[data-slot="empty"]` | 1 | `components/CommandPalette.test.tsx` |
 | `[data-slot="field-error"]` | 1 | `components/ManualTaskModal.test.tsx` |
 | `[data-slot="icon-button"]` | 2 | `components/dialog-actions.test.tsx`<br>`ui/dialog.test.tsx` |
+| `[data-slot="onboarding-guide"]` | 1 | `components/OnboardingGuide.test.tsx` |
+| `[data-slot="onboarding-trigger"]` | 1 | `components/OnboardingGuide.test.tsx` |
 | `[data-slot="profile-view"]` | 2 | `app-views.a11y.test.tsx`<br>`components/w5c-desktop.test.tsx` |
 | `[data-slot="settings-trigger"]` | 1 | `app-views.a11y.test.tsx` |
 | `[data-slot="toast"]` | 2 | `components/dialog-actions.test.tsx`<br>`ui/toast.test.tsx` |
@@ -201,7 +205,7 @@ _依赖 role / aria-* / data-* / title 等语义属性 · 55 条_
 | `[role="radio"]` | 1 | `components/ManualTaskModal.test.tsx` |
 | `[role="radiogroup"]` | 1 | `components/ManualTaskModal.test.tsx` |
 | `[role="switch"]` | 1 | `ui/field.test.tsx` |
-| `[role="tab"]` | 1 | `components/h-redesign.test.tsx` |
+| `[role="tab"]` | 2 | `components/OnboardingGuide.test.tsx`<br>`components/h-redesign.test.tsx` |
 | `[role=button]` | 1 | `components/StorageBoundary.test.tsx` |
 | `[title="提前完成"]` | 2 | `components/PomodoroTimer.test.tsx`<br>`m04-focus-reliability.test.tsx` |
 | `a[href="#settings-appearance"]` | 1 | `components/h-redesign.test.tsx` |
@@ -221,7 +225,7 @@ _只依赖标签名 · 15 条_
 | 选择器 | 使用处 | 使用者 |
 | --- | --- | --- |
 | `a` | 1 | `ui/button.test.tsx` |
-| `button` | 15 | `app-views.a11y.test.tsx`<br>`components/DesktopFocusStats.test.tsx`<br>`components/FocusCharts.test.tsx`<br>…另 12 个 |
+| `button` | 16 | `app-views.a11y.test.tsx`<br>`components/DesktopFocusStats.test.tsx`<br>`components/FocusCharts.test.tsx`<br>…另 13 个 |
 | `circle` | 1 | `components/DeleteButton.test.tsx` |
 | `dt` | 1 | `components/DesktopFocusStats.test.tsx` |
 | `fieldset` | 2 | `components/StorageBoundary.android.test.tsx`<br>`components/StorageBoundary.test.tsx` |
@@ -258,7 +262,9 @@ _只依赖标签名 · 15 条_
 | D:/Backups/full-only.json | `components/M03Restore.test.tsx` |
 | D:/Backups/full-v8-for-v6.json | `components/M03Restore.test.tsx` |
 | Diagnostic copy only | `components/StorageBoundary.test.tsx` |
+| How to read your data | `components/OnboardingGuide.test.tsx` |
 | Measured focus time | `components/StorageBoundary.android.test.tsx` |
+| Measured vs. Estimated | `components/OnboardingGuide.test.tsx` |
 | No task records in this period | `components/DesktopFocusStats.test.tsx` |
 | P1 · P2 · P3 完成度 | `components/h-redesign.test.tsx` |
 | Period review | `components/StorageBoundary.android.test.tsx` |
@@ -273,6 +279,7 @@ _只依赖标签名 · 15 条_
 | vibration preferences | `components/M03Restore.test.tsx` |
 | writes are blocked | `components/StorageBoundary.test.tsx` |
 | 不携带会话记录、排期精度、撤销保留的历史时长、专注默认模式及振动设置，且手动任务无优先级会映射为 P3 | `components/M03Restore.test.tsx` |
+| 专注投入矩阵 | `components/OnboardingGuide.test.tsx` |
 | 临时任务 | `components/h-redesign.test.tsx`<br>`ui/dialog.test.tsx` |
 | 任务 B | `ui/toast.test.tsx` |
 | 任务: 日期无效 x2 | `components/M03Restore.test.tsx` |
@@ -281,6 +288,7 @@ _只依赖标签名 · 15 条_
 | 取消 | `components/M03Restore.test.tsx` |
 | 名称重复 | `ui/field.test.tsx` |
 | 外观 | `components/h-redesign.test.tsx` |
+| 如何看懂画像数据 | `components/OnboardingGuide.test.tsx` |
 | 完成明细 | `components/h-redesign.test.tsx`<br>`components/w5c-desktop.test.tsx` |
 | 完整 v8 备份包含会话、排期精度、撤销保留的历史时长、可选专注默认模式与手动任务无优先级 | `components/M03Restore.test.tsx` |
 | 小时 | `ui/field.test.tsx` |
@@ -293,10 +301,12 @@ _只依赖标签名 · 15 条_
 | 搜索 | `components/w5c-desktop.test.tsx` |
 | 撤销 | `components/w5c-desktop.test.tsx`<br>`ui/toast.test.tsx` |
 | 数学真题精练 | `components/FocusCharts.test.tsx` |
+| 数据归你自己 | `components/OnboardingGuide.test.tsx` |
 | 暂停 | `components/PomodoroTimer.test.tsx`<br>`components/w5c-desktop.test.tsx` |
 | 暂无已完成任务的实际计时 | `components/CompletedFocusDistribution.test.tsx` |
 | 最多 60 字 | `ui/field.test.tsx` |
 | 未能创建当前数据备份，已停止恢复。 | `components/HabitConfig.test.tsx`<br>`components/M03Restore.test.tsx` |
+| 欢迎使用 MyLifeOS | `components/OnboardingGuide.test.tsx` |
 | 正在保存 | `components/PomodoroTimer.test.tsx` |
 | 正在删除 | `components/DeleteButton.test.tsx` |
 | 正在启动 | `components/PomodoroTimer.test.tsx` |
@@ -316,6 +326,7 @@ _只依赖标签名 · 15 条_
 | 过滤明细： | `components/M03Restore.test.tsx` |
 | 近 30 日 | `components/h-redesign.test.tsx` |
 | 重试保存 | `components/PomodoroTimer.test.tsx` |
+| 顶部 4 个 KPI | `components/OnboardingGuide.test.tsx` |
 
 ## 怎么用
 

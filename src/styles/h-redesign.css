@@ -470,6 +470,80 @@
   .h-ptask.is-done {
     opacity: 0.72;
   }
+  .dark .h-ptask {
+    --pt-solid: var(--pnone-solid);
+    --pt-bg: var(--pnone-soft);
+    --pt-line: var(--pnone-line);
+    --pt-ink: var(--pnone-ink);
+    background: var(--pt-bg);
+    border-color: var(--pt-line);
+    box-shadow: none;
+  }
+  .dark .h-ptask.priority-P1 {
+    --pt-solid: var(--p1-solid);
+    --pt-bg: var(--p1-soft);
+    --pt-line: var(--p1-line);
+    --pt-ink: var(--p1-ink);
+  }
+  .dark .h-ptask.priority-P2 {
+    --pt-solid: var(--p2-solid);
+    --pt-bg: var(--p2-soft);
+    --pt-line: var(--p2-line);
+    --pt-ink: var(--p2-ink);
+  }
+  .dark .h-ptask.priority-P3 {
+    --pt-solid: var(--p3-solid);
+    --pt-bg: var(--p3-soft);
+    --pt-line: var(--p3-line);
+    --pt-ink: var(--p3-ink);
+  }
+  .dark .h-ptask:not(.is-done) .h-ptask-time {
+    color: var(--pt-ink);
+  }
+  .dark .h-ptask:not(.is-done) .h-ptask-time small,
+  .dark .h-ptask:not(.is-done) .h-ptask-body small {
+    color: color-mix(in srgb, var(--pt-ink) 74%, var(--muted-foreground));
+  }
+  .dark .h-ptask:not(.is-done) .h-ptask-body b {
+    color: color-mix(in srgb, var(--pt-ink) 92%, #ffffff);
+  }
+  .dark .h-ptask:not(.is-done) .h-pop-play {
+    background: color-mix(in srgb, var(--pt-solid) 20%, transparent);
+    color: var(--pt-ink);
+  }
+  .dark .h-ptask:not(.is-done) .h-pop-done:not(.is-checked) {
+    border-color: color-mix(in srgb, var(--pt-ink) 38%, transparent);
+    color: var(--pt-ink);
+  }
+  .dark .h-ptask.is-fresh {
+    border-color: var(--pt-solid);
+    box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--pt-solid) 45%, transparent);
+  }
+  .dark .h-ptask.is-done {
+    opacity: 1;
+    background: #161c26;
+    border-color: #232c3b;
+  }
+  .dark .h-ptask.is-done .h-edge {
+    background: #3f4f68 !important;
+  }
+  .dark .h-ptask.is-done .h-ptask-time {
+    color: #6b7a90;
+  }
+  .dark .h-ptask.is-done .h-ptask-time small,
+  .dark .h-ptask.is-done .h-ptask-body small {
+    color: #616f84;
+  }
+  .dark .h-ptask.is-done .h-ptask-body b {
+    color: #7e8ca1;
+    text-decoration: line-through;
+    text-decoration-color: rgba(126, 140, 161, 0.65);
+  }
+  .dark .h-ptask.is-done .h-pop-done.is-checked {
+    background: #22344f;
+    border-color: #36527e;
+    color: #84aef2;
+  }
   .h-ptask-main {
     flex: 1;
     min-width: 0;

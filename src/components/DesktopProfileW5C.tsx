@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Info } from 'lucide-react';
+import { ChevronLeft, ChevronRight, HelpCircle, Info } from 'lucide-react';
 import { Dialog, Empty } from '../ui';
 import { useLanguage } from '../contexts/LanguageContext';
 import { formatDateLocal, parseDateLocal } from '../services/storage';
@@ -38,7 +38,10 @@ const priorityColor = (p: Task['priority']) => {
   return 'var(--pnone-solid, #10b981)';
 };
 
-export const DesktopProfileW5C: React.FC<{ refreshToken?: number }> = ({ refreshToken = 0 }) => {
+export const DesktopProfileW5C: React.FC<{ refreshToken?: number; onOpenDataGuide?: () => void }> = ({
+  refreshToken = 0,
+  onOpenDataGuide,
+}) => {
   const { language, t } = useLanguage();
   const zh = language === 'zh';
 
@@ -269,7 +272,7 @@ export const DesktopProfileW5C: React.FC<{ refreshToken?: number }> = ({ refresh
   const detailDay = detailDate ? matrixDays.find((d) => d.from === detailDate) ?? null : null;
 
   return (
-    <div className="w5c-profile" data-slot="profile-view">
+    <div className="w5c-profile" data-slot="profile-view" data-guide-target="profile">
       {/* Top month selector + basis info + 30/60d range */}
       <div className="w5c-prof-top">
         <div className="w5c-month-pill" role="group" aria-label={zh ? '选择月份' : 'Select month'}>
@@ -283,6 +286,12 @@ export const DesktopProfileW5C: React.FC<{ refreshToken?: number }> = ({ refresh
         </div>
 
         <div className="w5c-prof-top-right">
+          {onOpenDataGuide && (
+            <button type="button" className="w5c-chip-btn" data-slot="data-guide-trigger" onClick={onOpenDataGuide}>
+              <HelpCircle size={14} aria-hidden="true" />
+              <span>{zh ? '看图指引' : 'Guide'}</span>
+            </button>
+          )}
           <button type="button" className="w5c-chip-btn" onClick={() => setRulesOpen(true)}>
             <Info size={14} aria-hidden="true" />
             <span>{zh ? '统计口径' : 'Basis'}</span>
