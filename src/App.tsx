@@ -1246,6 +1246,7 @@ export default function App() {
             jumpToTask(task);
           }}
           onCreateTask={openManualTask}
+          onAddHabit={() => { setQuickNewTab('habit'); setQuickNewOpen(true); }}
           onOpenSettings={() => setSettingsOpen(true)}
           onOpenHabits={openHabitConfig}
         />
@@ -1294,8 +1295,8 @@ export default function App() {
             closeOnboarding('completed');
             setMobileSettingsTab(false);
             setView('planner');
-            if (isMobile) { setQuickNewTab('habit'); setQuickNewOpen(true); }
-            else openHabitConfig();
+            setQuickNewTab('habit');
+            setQuickNewOpen(true);
           }}
           onCreateTask={() => {
             closeOnboarding('completed');
@@ -1329,9 +1330,13 @@ export default function App() {
               <Plus size={17} aria-hidden="true" />
               <span>{language === 'zh' ? '新增临时任务' : 'New one-time task'}</span>
             </button>
-            <button type="button" className="mobile-fab-item" onClick={() => { setFabMenuOpen(false); openHabitConfig(); }}>
+            <button type="button" className="mobile-fab-item" onClick={() => { setFabMenuOpen(false); setQuickNewTab('habit'); setQuickNewOpen(true); }}>
               <RotateCcw size={16} aria-hidden="true" />
-              <span>{language === 'zh' ? '制定习惯计划' : 'Configure habits'}</span>
+              <span>{t('new_habit_title')}</span>
+            </button>
+            <button type="button" className="mobile-fab-item" onClick={() => { setFabMenuOpen(false); openHabitConfig(); }}>
+              <Settings2 size={16} aria-hidden="true" />
+              <span>{t('manage_habits_page_title')}</span>
             </button>
           </PopoverContent>
         </Popover>

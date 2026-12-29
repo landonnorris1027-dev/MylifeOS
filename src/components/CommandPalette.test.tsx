@@ -68,7 +68,7 @@ describe('command palette', () => {
     await mount();
 
     const labels = Array.from(container.querySelectorAll('.ui-command-item-label')).map((node) => node.textContent);
-    expect(labels).toEqual(['新增任务', '设置', '习惯配置']);
+    expect(labels).toEqual(['新增任务', '设置', '管理习惯']);
 
     const first = container.querySelectorAll('.ui-command-item')[0] as HTMLElement;
     expect(first.getAttribute('aria-selected')).toBe('true');
@@ -110,5 +110,15 @@ describe('command palette', () => {
     await type('不存在的关键词');
 
     expect(container.querySelector('[data-slot="empty"]')?.textContent).toContain('输入任务名、目标或备注试试');
+  });
+
+  it('includes the New Habit shortcut action when onAddHabit is provided', async () => {
+    const onAddHabit = vi.fn();
+    await mount({ onAddHabit });
+    const labels = Array.from(container.querySelectorAll('.ui-command-item-label')).map((node) => node.textContent);
+    expect(labels).toEqual(['新增任务', '新增习惯', '设置', '管理习惯']);
+    const newHabitItem = container.querySelectorAll('.ui-command-item')[1] as HTMLButtonElement;
+    await act(async () => { newHabitItem.click(); });
+    expect(onAddHabit).toHaveBeenCalledTimes(1);
   });
 });
