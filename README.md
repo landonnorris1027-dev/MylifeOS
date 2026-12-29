@@ -8,16 +8,16 @@ MyLifeOS is an offline-first productivity app for exam prep, research, and long-
 
 [Downloads (`v0.2.2`)](#quick-start--downloads) · [What’s new](#whats-new-in-v02) · [Focus Profile](#read-your-focus-profile) · [Quick tour](#built-in-onboarding-and-data-guide) · [Full user guide](USER_GUIDE.en.md)
 
-![MyLifeOS v0.2.2 desktop planner with the Inbox, Plan A proportional timeline, overlapping lanes, and day-sky Focus Hero](docs/profile-ui/planner-desktop.png)
+![MyLifeOS v0.2.2 desktop planner with the Inbox, Plan A proportional timeline, overlapping lanes, and day-sky Focus Hero](docs/profile-ui/planner-desktop-en.png)
 
 *Desktop planner running `v0.2.2` with synthetic sample data — unified 30-minute proportional timeline, automatic lane packing (`14:00` + `14:30`), compact off-grid task (`13:07 · 25m`), day-sky Focus Hero, and rounded launcher icon.*
 
 <details>
 <summary>See the dark theme planner (tonal dark task blocks) and New Habit form</summary>
 
-![MyLifeOS v0.2.2 dark mode desktop planner with tonal dark task blocks and night-sky Focus Hero](docs/profile-ui/planner-dark-desktop.png)
+![MyLifeOS v0.2.2 dark mode desktop planner with tonal dark task blocks and night-sky Focus Hero](docs/profile-ui/planner-dark-desktop-en.png)
 
-![MyLifeOS v0.2.2 split New Habit creation form with P1 semantic colour and pinned footer](docs/profile-ui/habit-form-desktop.png)
+![MyLifeOS v0.2.2 split New Habit creation form with P1 semantic colour and pinned footer](docs/profile-ui/habit-form-desktop-en.png)
 
 </details>
 
@@ -56,11 +56,11 @@ Create a weekday habit called “Read papers” with two 30-minute sessions per 
 - **Zero data pollution**: Preview numbers inside the guide are never written to your database. Onboarding state lives in a separate local preference key (`mylifeos_onboarding_v1`), leaving backup schemas `v1–v8` completely unchanged.
 - **On-demand replay**: Open either guide anytime from **Settings → Help & guide**, or jump straight to chart explanations via **Profile → Guide**.
 
-![MyLifeOS v0.2.2 interactive 1-to-5 data reading guide over the Focus Profile](docs/profile-ui/data-guide-desktop.png)
+![MyLifeOS v0.2.2 interactive 1-to-5 data reading guide over the Focus Profile](docs/profile-ui/data-guide-desktop-en.png)
 
 ## Read your Focus Profile
 
-![Light theme Focus Profile with KPIs, 30-day dot matrix, focus mix bar, and annual heatmap](docs/profile-ui/profile-dot-matrix-desktop.png)
+![Light theme Focus Profile with KPIs, 30-day dot matrix, focus mix bar, and annual heatmap](docs/profile-ui/profile-dot-matrix-desktop-en.png)
 
 *Focus Profile (`v0.2.2`) showing 4 KPI tiles, 30-day dot matrix with gray plan-gap cells, completion ring + sparkline, four-colour capsule mix bar, and the 2026 annual heatmap.*
 
@@ -74,9 +74,9 @@ Blocks are rounded for visual clarity; totals and details sum exact underlying s
 <details>
 <summary>See the dark theme Profile and annual monthly bars</summary>
 
-![Dark theme Focus Profile with the color-coded time breakdown](docs/profile-ui/profile-dot-matrix-dark-desktop.png)
+![Dark theme Focus Profile with the color-coded time breakdown](docs/profile-ui/profile-dot-matrix-dark-desktop-en.png)
 
-![Focus Profile switched to the 12-month bar overview](docs/profile-ui/compact-heatmap-desktop.png)
+![Focus Profile switched to the 12-month bar overview](docs/profile-ui/compact-heatmap-desktop-en.png)
 
 </details>
 
@@ -142,4 +142,4 @@ Built with **React 18**, **TypeScript**, **Vite**, **Electron**, and **Capacitor
 
 - [Profile design (pre-W5C baseline)](docs/PROFILE_FOCUS_INTERACTION_PLAN.md) · [Release checks (0.1.2–0.1.10 notes)](RELEASE_CHECKS.md)
 - [Android 0.1.4 implementation notes](docs/android/IMPLEMENTATION.md) · [Android validation log](docs/android/VALIDATION.md)
-- All desktop screenshots under `docs/profile-ui/` (`planner-desktop.png`, `planner-dark-desktop.png`, `profile-dot-matrix-desktop.png`, `profile-dot-matrix-dark-desktop.png`, `compact-heatmap-desktop.png`, `data-guide-desktop.png`, `habit-form-desktop.png`) were captured directly from **`v0.2.2`** with synthetic sample data. Local `experiments/` records are preserved unedited.
+- All English desktop screenshots under `docs/profile-ui/` (`planner-desktop-en.png`, `planner-dark-desktop-en.png`, `profile-dot-matrix-desktop-en.png`, `profile-dot-matrix-dark-desktop-en.png`, `compact-heatmap-desktop-en.png`, `data-guide-desktop-en.png`, `habit-form-desktop-en.png`) were captured directly from **`v0.2.2`** with synthetic sample data (Chinese counterparts without the `-en` suffix are used by `README.zh-CN.md`). Local `experiments/` records are preserved unedited.
