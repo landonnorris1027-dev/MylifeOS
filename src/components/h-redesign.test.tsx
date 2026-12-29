@@ -203,11 +203,23 @@ describe('H-version UI components', () => {
     await act(async () => { dayBtn.click(); });
     expect(container.textContent).toContain('P1 · P2 · P3 完成度');
 
+    // Chinese annual heatmap weekday axis
+    expect(Array.from(container.querySelectorAll('.h-dp-week-axis span')).map((el) => el.textContent))
+      .toEqual(['一', '', '三', '', '五', '', '']);
+
     // Switch annual focus to 月柱
     const barsBtn = Array.from(container.querySelectorAll('.h-dp-seg button'))
       .find((b) => b.textContent === '月柱') as HTMLButtonElement;
     await act(async () => { barsBtn.click(); });
     expect(container.querySelectorAll('.h-dp-bar-col')).toHaveLength(12);
+
+    // English annual heatmap weekday axis
+    setStorageItem(KEYS.LANGUAGE, 'en');
+    await act(async () => {
+      root.render(<LanguageProvider key="en"><MobileProfileH refreshToken={2} /></LanguageProvider>);
+    });
+    expect(Array.from(container.querySelectorAll('.h-dp-week-axis span')).map((el) => el.textContent))
+      .toEqual(['Mon', '', 'Wed', '', 'Fri', '', '']);
   });
 
   it('separates 外观 sheet from 设置 and removes duplicate 外观 section inside PreferencesSettings', async () => {

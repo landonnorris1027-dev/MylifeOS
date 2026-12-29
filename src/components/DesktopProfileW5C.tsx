@@ -536,7 +536,7 @@ export const DesktopProfileW5C: React.FC<{ refreshToken?: number; onOpenDataGuid
         {heatView === 'grid' ? (
           <div className="w5c-heat-wrap">
             <div className="w5c-heat-week" aria-hidden="true">
-              <span>一</span><span /><span>三</span><span /><span>五</span><span /><span />
+              <span>{zh ? '一' : t('weekday_monday_short')}</span><span /><span>{zh ? '三' : t('weekday_wednesday_short')}</span><span /><span>{zh ? '五' : t('weekday_friday_short')}</span><span /><span />
             </div>
             <div className="w5c-heat-scroll">
               <div className="w5c-heat-months" style={{ width: `${annual.totalCols * 15}px` }}>
