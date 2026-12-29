@@ -429,6 +429,16 @@
 .ui-dialog-body { padding: 24px; overflow-y: auto; min-height: 0; overscroll-behavior: contain; }
 .ui-dialog-body[data-padding="sm"] { padding: 16px; }
 .ui-dialog-body[data-padding="none"] { padding: 0; }
+.ui-dialog-footer-bar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--border-subtle);
+  background: var(--ui-surface);
+}
 .ui-dialog-footer { display: flex; justify-content: flex-end; gap: 8px; padding-top: 8px; }
 
 .ui-dialog[data-variant="notice"] .ui-dialog-body { text-align: center; }
@@ -751,3 +761,121 @@
   .ui-skeleton { animation: none; }
   .ui-empty { animation: none; }
 }
+
+/* ---------- Themed DatePicker ---------- */
+.ui-date-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.ui-date-trigger-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ui-date-trigger-text.is-placeholder { color: var(--ui-placeholder); }
+.ui-date-trigger-icon { flex-shrink: 0; color: var(--ui-label); }
+.ui-date-trigger[data-invalid="true"] { border-color: var(--ui-danger); background: var(--ui-danger-soft); }
+
+.ui-calendar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: var(--foreground);
+}
+.ui-calendar-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ui-calendar-heading {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+}
+.ui-calendar-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--foreground);
+  cursor: pointer;
+  transition: background-color 140ms, border-color 140ms;
+}
+.ui-calendar-nav-btn:hover { background: var(--muted); border-color: var(--primary-line); }
+.ui-calendar-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+.ui-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.ui-calendar-blank { aspect-ratio: 1; }
+.ui-calendar-day {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--foreground);
+  font-size: 13.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 140ms, color 140ms, border-color 140ms;
+}
+.ui-calendar-day:hover:not(:disabled):not([data-selected="true"]) { background: var(--muted); }
+.ui-calendar-day[data-today="true"]:not([data-selected="true"]) {
+  border-color: var(--primary);
+  color: var(--primary);
+  font-weight: 700;
+}
+.ui-calendar-day[data-selected="true"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 700;
+}
+.ui-calendar-day:disabled { opacity: 0.35; cursor: not-allowed; }
+.ui-calendar-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+}
+.ui-calendar-footer-end { display: inline-flex; align-items: center; gap: 6px; }
+.ui-calendar-action {
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  border: 0;
+  background: transparent;
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms;
+}
+.ui-calendar-action:hover { background: var(--primary-soft); }
+.ui-calendar-action.is-muted { color: var(--muted-foreground); }
+.ui-calendar-action.is-muted:hover { background: var(--muted); color: var(--foreground); }

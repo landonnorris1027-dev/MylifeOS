@@ -28,6 +28,7 @@ interface DesktopSettingsViewProps {
   refreshToken: number;
   onChangeTheme: (pref: ThemePreference) => void;
   onOpenHabits: () => void;
+  onAddHabit?: () => void;
   onOpenSettingsDialog: () => void;
   onChangeLanguage: () => void;
   onOpenOnboarding?: () => void;
@@ -46,6 +47,7 @@ export const DesktopSettingsView: React.FC<DesktopSettingsViewProps> = ({
   refreshToken,
   onChangeTheme,
   onOpenHabits,
+  onAddHabit,
   onOpenSettingsDialog,
   onChangeLanguage,
   onOpenOnboarding,
@@ -103,7 +105,7 @@ export const DesktopSettingsView: React.FC<DesktopSettingsViewProps> = ({
             </span>
           </div>
 
-          <button type="button" className="w5c-navrow" onClick={onOpenHabits}>
+          <button type="button" className="w5c-navrow" onClick={onAddHabit ?? onOpenHabits}>
             <span className="w5c-navrow-icon"><Plus size={18} aria-hidden="true" /></span>
             <span className="w5c-navrow-body">
               <strong>{zh ? '新增习惯' : 'Add habit'}</strong>

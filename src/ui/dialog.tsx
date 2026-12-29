@@ -33,6 +33,9 @@ export interface DialogProps {
   bodyClassName?: string;
   /** Body padding preset: md = 24px, sm = 16px, none = 0. */
   bodyPadding?: 'md' | 'sm' | 'none';
+  /** Optional pinned footer rendered below the scrollable body without overlapping content. */
+  footer?: React.ReactNode;
+  footerClassName?: string;
   initialFocusSelector?: string;
   closeOnEscape?: boolean;
   /** Clicking the backdrop dismisses the dialog. Defaults to true for `dialog`, false for `alertdialog`. */
@@ -65,6 +68,8 @@ export const Dialog: React.FC<DialogProps> = ({
   panelClassName,
   bodyClassName,
   bodyPadding = 'md',
+  footer,
+  footerClassName,
   initialFocusSelector,
   closeOnEscape = true,
   closeOnOverlayClick,
@@ -133,6 +138,11 @@ export const Dialog: React.FC<DialogProps> = ({
             <div className={cn('ui-dialog-body', bodyClassName)} data-slot="dialog-body" data-padding={bodyPadding}>
               {children}
             </div>
+            {footer ? (
+              <div className={cn('ui-dialog-footer-bar', footerClassName)} data-slot="dialog-footer-bar">
+                {footer}
+              </div>
+            ) : null}
           </>
         ) : (
           <div className={cn('ui-dialog-body', bodyClassName)} data-slot="dialog-body" data-padding={bodyPadding}>

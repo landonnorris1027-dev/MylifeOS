@@ -64,8 +64,8 @@
 .motion-overload-note { color: var(--danger); font-size: 13px; margin-bottom: 12px; }
 .motion-planner-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .motion-date-tools, .motion-schedule-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.motion-date-input { display: flex; align-items: center; gap: 8px; padding: 6px; color: var(--motion-muted); }
-.motion-date-input input { min-width: 0; width: 110px; background: transparent; color: var(--motion-ink); font-size: 14px; font-variant-numeric: tabular-nums; }
+.motion-date-input { display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--motion-ink); font-size: 14px; font-variant-numeric: tabular-nums; cursor: pointer; }
+.motion-date-input:hover { background: var(--muted); }
 .motion-today { background: var(--surface-card); border: 1px solid var(--motion-line); min-height: 36px; padding: 7px 15px; }
 .motion-today[aria-pressed="true"] { color: var(--motion-primary); border-color: var(--primary-line); background: var(--primary-soft); }
 .motion-interval-label { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--motion-muted); padding-left: 12px; }
@@ -357,16 +357,10 @@
     padding: 0 8px;
     font-size: 14px;
     font-weight: 650;
+    background: transparent;
+    border: 0;
     color: var(--foreground);
     white-space: nowrap;
-    cursor: pointer;
-  }
-  .mobile-date-main input[type="date"] {
-    position: absolute;
-    inset: 0;
-    opacity: 0;
-    width: 100%;
-    height: 100%;
     cursor: pointer;
   }
   .mobile-today-dot {

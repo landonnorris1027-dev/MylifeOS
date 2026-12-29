@@ -1,10 +1,10 @@
 import PreferencesSettings from './PreferencesSettings';
 import BuildInformation from './BuildInformation';
-import DurationPicker from './DurationPicker';
 import DeleteButton from './DeleteButton';
+import HabitForm, { HabitFormPayload } from './HabitForm';
 import React, { useState, useRef, useEffect } from 'react';
-import { X, Plus, Download, Upload, Pencil, RotateCcw, Sparkles, Settings2 } from 'lucide-react';
-import { Button, CheckboxChip, Dialog, Field, FieldLegend, FieldSet, IconButton, Input, NumberField } from '../ui';
+import { X, Plus, Download, Upload, Pencil, Sparkles, Settings2, SlidersHorizontal } from 'lucide-react';
+import { Button, Dialog, IconButton } from '../ui';
 import { Priority, PRIORITY_STYLES, Habit } from '../types';
 import {
   addGoal,
@@ -35,7 +35,6 @@ import { flushStorageWrites } from '../services/storage/localStorageStore';
 import { formatImportFilterReasons } from '../services/importReport';
 import AlertModal from './AlertModal';
 import ConfirmModal from './ConfirmModal';
-import PrioritySelector from './PrioritySelector';
 
 
 interface HabitTemplate {
@@ -90,27 +89,33 @@ const formatBackupTimestamp = (date: Date) => {
   return `${formatDateLocal(date)}_${hours}${minutes}${seconds}`;
 };
 
+const EDITOR_FORM_ID = 'habit-editor-form';
+
 interface HabitConfigProps {
   isOpen: boolean;
   onClose: () => void;
   onAdded: () => void;
   section?: 'habits' | 'settings';
   hideAppearance?: boolean;
+  /** Optional handler to jump to the unified create flow (e.g. QuickNewSheet on the habit tab). */
+  onAddHabit?: () => void;
 }
 
-const HabitConfig: React.FC<HabitConfigProps> = ({ isOpen, onClose, onAdded, section = 'habits', hideAppearance = false }) => {
+const HabitConfig: React.FC<HabitConfigProps> = ({
+  isOpen,
+  onClose,
+  onAdded,
+  section = 'habits',
+  hideAppearance = false,
+  onAddHabit,
+}) => {
   const { t, language } = useLanguage();
-  const [name, setName] = useState('');
-  const [priority, setPriority] = useState<Priority>('P1');
-  const [quota, setQuota] = useState(1);
-  const [duration, setDuration] = useState<number | ''>(25);
-  const [effectiveType, setEffectiveType] = useState<'permanent' | 'range'>('permanent');
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
-  const [repeatMode, setRepeatMode] = useState<'daily' | 'workdays' | 'custom'>('daily');
-  const [customWeekdays, setCustomWeekdays] = useState<number[]>([]);
-  const [goalName, setGoalName] = useState('');
-  const [editingHabitId, setEditingHabitId] = useState<string | null>(null);
+  const zh = language === 'zh';
+  const [editorState, setEditorState] = useState<{ open: boolean; habit: Habit | null }>({
+    open: false,
+    habit: null,
+  });
+  const [editorResetToken, setEditorResetToken] = useState(0);
   const [focusSettings, setFocusSettings] = useState<FocusSettings>(() => getFocusSettings());
   const [profileSettings, setProfileSettings] = useState<ProfileSettings>(() => getProfileSettings());
   const [desktopSettings, setDesktopSettings] = useState<DesktopSettings>(() => getDesktopSettings());
@@ -155,85 +160,64 @@ const HabitConfig: React.FC<HabitConfigProps> = ({ isOpen, onClose, onAdded, sec
     }
   }, [isOpen]);
 
-  const resetForm = () => {
-    setName('');
-    setPriority('P1');
-    setQuota(1);
-    setDuration(25);
-    setEffectiveType('permanent');
-    setStartDate('');
-    setEndDate('');
-    setRepeatMode('daily');
-    setCustomWeekdays([]);
-    setGoalName('');
-    setEditingHabitId(null);
+  const closeEditor = () => {
+    setEditorState({ open: false, habit: null });
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const habitName = name.trim();
-    if (!habitName || duration === '' || !Number.isInteger(duration)
-      || duration < 1 || duration > 180) return;
-    if (repeatMode === 'custom' && customWeekdays.length === 0) {
-      setAlertConfig({ isOpen: true, message: t('repeat_choose_day') });
+  const openCreateEditor = () => {
+    if (onAddHabit) {
+      onClose();
+      onAddHabit();
       return;
     }
-    const weekdays = repeatMode === 'daily' ? undefined : repeatMode === 'workdays'
-      ? [1, 2, 3, 4, 5] : [...customWeekdays].sort();
+    setEditorResetToken((n) => n + 1);
+    setEditorState({ open: true, habit: null });
+  };
 
+  const handleSaveHabit = (payload: HabitFormPayload) => {
     try {
-      const goal = goalName.trim() ? addGoal(goalName) : null;
+      const goal = payload.goalName ? addGoal(payload.goalName) : null;
       const goalId = goal?.id;
 
-      if (editingHabitId) {
+      if (editorState.habit) {
         updateHabit({
-          id: editingHabitId,
+          id: editorState.habit.id,
           goalId,
-          name: habitName,
-          priority,
-          dailyQuota: quota,
-          defaultDurationMinutes: duration,
-          effectiveType,
-          startDate: effectiveType === 'range' ? startDate || undefined : undefined,
-          endDate: effectiveType === 'range' ? endDate || undefined : undefined,
-          weekdays,
+          name: payload.name,
+          priority: payload.priority,
+          dailyQuota: payload.dailyQuota,
+          defaultDurationMinutes: payload.defaultDurationMinutes,
+          effectiveType: payload.effectiveType,
+          startDate: payload.startDate,
+          endDate: payload.endDate,
+          weekdays: payload.weekdays,
         });
       } else {
         addHabit(
-          habitName,
-          priority,
-          quota,
-          duration,
-          effectiveType,
-          effectiveType === 'range' ? startDate || undefined : undefined,
-          effectiveType === 'range' ? endDate || undefined : undefined,
+          payload.name,
+          payload.priority,
+          payload.dailyQuota,
+          payload.defaultDurationMinutes,
+          payload.effectiveType,
+          payload.startDate,
+          payload.endDate,
           goalId,
-          weekdays,
+          payload.weekdays,
         );
       }
 
-      resetForm();
+      closeEditor();
       refreshList();
       onAdded();
     } catch (error) {
-      console.error("CRITICAL: Failed to add habit:", error);
+      console.error("CRITICAL: Failed to save habit:", error);
       setAlertConfig({ isOpen: true, message: t('storage_write_failed') });
     }
   };
 
   const handleEdit = (habit: Habit) => {
-    setEditingHabitId(habit.id);
-    setName(habit.name);
-    setPriority(habit.priority);
-    setQuota(habit.dailyQuota);
-    setDuration(habit.defaultDurationMinutes);
-    setEffectiveType(habit.effectiveType);
-    setStartDate(habit.startDate || '');
-    setEndDate(habit.endDate || '');
-    const weekdays = habit.weekdays;
-    setRepeatMode(!weekdays ? 'daily' : weekdays.join(',') === '1,2,3,4,5' ? 'workdays' : 'custom');
-    setCustomWeekdays(weekdays || []);
-    setGoalName(goalOptions.find((goal) => goal.id === habit.goalId)?.name || '');
+    setEditorResetToken((n) => n + 1);
+    setEditorState({ open: true, habit });
   };
 
   const handleApplyTemplate = (template: HabitTemplate) => {
@@ -241,7 +225,6 @@ const HabitConfig: React.FC<HabitConfigProps> = ({ isOpen, onClose, onAdded, sec
       template.habits.forEach((habit) => {
         addHabit(t(habit.nameKey), habit.priority, habit.quota, habit.duration);
       });
-      resetForm();
       refreshList();
       onAdded();
     } catch (error) {
@@ -293,7 +276,7 @@ const HabitConfig: React.FC<HabitConfigProps> = ({ isOpen, onClose, onAdded, sec
 
   const handleDelete = (habitId: string) => {
     deleteHabit(habitId);
-    if (editingHabitId === habitId) resetForm();
+    if (editorState.habit?.id === habitId) closeEditor();
     refreshList();
     onAdded();
     return true;
@@ -553,24 +536,35 @@ const HabitConfig: React.FC<HabitConfigProps> = ({ isOpen, onClose, onAdded, sec
     return goalOptions.find((goal) => goal.id === habit.goalId)?.name || t('goal_unknown');
   };
 
+  const habitsFooter = section === 'habits' ? (
+    <Button type="button" size="lg" block onClick={openCreateEditor}>
+      <Plus size={16} aria-hidden="true" />
+      {t('new_habit_title')}
+    </Button>
+  ) : undefined;
+
   return (
     <>
       <Dialog
         open={isOpen}
-        onClose={onClose}
+        onClose={() => {
+          closeEditor();
+          onClose();
+        }}
         size="md"
         sheet
-        title={t(section === 'habits' ? 'config_habit_title' : 'settings_title')}
+        title={t(section === 'habits' ? 'manage_habits_page_title' : 'settings_title')}
         icon={section === 'habits'
-          ? <Plus size={18} className="text-gray-400" aria-hidden="true" />
+          ? <SlidersHorizontal size={18} className="text-gray-400" aria-hidden="true" />
           : <Settings2 size={18} className="text-gray-400" aria-hidden="true" />}
-        headerClassName={section === 'settings' ? 'ui-dialog-header-borderless bg-[var(--card)] pb-1' : 'bg-gray-50/50'}
+        headerClassName={section === 'settings' ? 'ui-dialog-header-borderless bg-[var(--card)] pb-1' : 'bg-[var(--card)]'}
+        footer={habitsFooter}
         headerAction={(
           <IconButton
             aria-label={t('close')}
             size="sm"
             onClick={() => {
-              resetForm();
+              closeEditor();
               onClose();
             }}
           >
@@ -578,238 +572,82 @@ const HabitConfig: React.FC<HabitConfigProps> = ({ isOpen, onClose, onAdded, sec
           </IconButton>
         )}
       >
-        <div className="space-y-8">
+        <div className="space-y-6">
           {section === 'habits' && <>
-          {existingHabits.length === 0 && !editingHabitId && (
-            <div className="rounded-xl border border-blue-100 bg-blue-50/60 p-4">
-              <div className="mb-3 flex items-center gap-2 text-blue-900">
-                <Sparkles size={16} />
-                <h3 className="text-sm font-semibold">{t('starter_templates_title')}</h3>
-              </div>
-              <p className="mb-4 text-xs leading-relaxed text-blue-800">{t('starter_templates_desc')}</p>
-              <div className="grid grid-cols-1 gap-2">
-                {STARTER_TEMPLATES.map((template) => (
-                  <button
-                    key={template.id}
-                    type="button"
-                    onClick={() => handleApplyTemplate(template)}
-                    className="rounded-lg border border-blue-100 bg-white px-3 py-2 text-left text-sm shadow-sm transition-colors hover:bg-blue-50"
-                  >
-                    <div className="font-semibold text-gray-900">{t(template.titleKey)}</div>
-                    <div className="mt-1 text-xs text-gray-500">{t(template.descriptionKey)}</div>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
+          <div className="flex items-center justify-between text-xs font-medium text-[var(--muted-foreground)]">
+            <span>{zh ? `共 ${existingHabits.length} 项习惯` : `${existingHabits.length} active`}</span>
+            <span>{zh ? '点铅笔编辑，点垃圾桶删除' : 'Edit or remove existing rules'}</span>
+          </div>
 
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {editingHabitId && (
-              <div className="flex items-center justify-between rounded-lg border border-amber-100 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-                <span className="font-semibold">{t('editing_habit_notice')}</span>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={resetForm}
-                >
-                  <RotateCcw size={12} aria-hidden="true" />
-                  {t('cancel_edit')}
-                </Button>
-              </div>
-            )}
-
-            {/* Name */}
-            <Field label={t('habit_name')} required>
-              <Input
-                type="text"
-                value={name}
-                onChange={e => setName(e.target.value)}
-                placeholder={t('habit_placeholder')}
-                autoFocus
-              />
-            </Field>
-
-            <Field label={t('goal_name')}>
-              <Input
-                type="text"
-                value={goalName}
-                onChange={e => setGoalName(e.target.value)}
-                list="habit-goal-options"
-                placeholder={t('goal_placeholder')}
-              />
-              <datalist id="habit-goal-options">
-                {goalOptions.map((goal) => (
-                  <option key={goal.id} value={goal.name} />
-                ))}
-              </datalist>
-            </Field>
-
-            {/* Priority */}
-            <FieldSet>
-              <FieldLegend>{t('priority_class')}</FieldLegend>
-              <PrioritySelector value={priority} onChange={setPriority} />
-            </FieldSet>
-
-            <div className="grid grid-cols-1 gap-5">
-              {/* Quota */}
-              <Field label={t('daily_quota')} description={t('quota_desc', { n: quota })}>
-                <NumberField
-                  value={quota}
-                  onChange={(next) => setQuota(next === '' ? 1 : next)}
-                  min={1}
-                  max={10}
-                  size="lg"
-                  decreaseLabel={t('stepper_decrease', { label: t('daily_quota') })}
-                  increaseLabel={t('stepper_increase', { label: t('daily_quota') })}
-                />
-              </Field>
-
-              {/* Duration */}
-              <Field label={t('habit_duration')}>
-                <DurationPicker value={duration} onChange={setDuration} label={t('habit_duration')} />
-              </Field>
-            </div>
-
-            {/* Effective Mode */}
-            <FieldSet>
-              <FieldLegend>{t('effective_mode')}</FieldLegend>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setEffectiveType('permanent')}
-                  aria-pressed={effectiveType === 'permanent'}
-                  className={`flex-1 py-2 text-xs font-medium rounded-lg border transition-all ${effectiveType === 'permanent' ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-500 border-gray-200 hover:bg-gray-50'}`}
-                >
-                  {t('mode_permanent')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setEffectiveType('range')}
-                  aria-pressed={effectiveType === 'range'}
-                  className={`flex-1 py-2 text-xs font-medium rounded-lg border transition-all ${effectiveType === 'range' ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-500 border-gray-200 hover:bg-gray-50'}`}
-                >
-                  {t('mode_range')}
-                </button>
-              </div>
-
-              {effectiveType === 'range' && (
-                <div className="grid grid-cols-2 gap-3">
-                  <Field label={t('start_date')}>
-                    <Input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} />
-                  </Field>
-                  <Field label={t('end_date')}>
-                    <Input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} />
-                  </Field>
-                </div>
-              )}
-            </FieldSet>
-
-            <FieldSet>
-              <FieldLegend>{t('repeat_days')}</FieldLegend>
-              <div className="grid grid-cols-3 gap-2">
-                {(['daily', 'workdays', 'custom'] as const).map((mode) => (
-                  <button key={mode} type="button" onClick={() => setRepeatMode(mode)}
-                    aria-pressed={repeatMode === mode}
-                    className={`rounded-lg border px-2 py-2 text-xs font-medium ${repeatMode === mode ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-200 bg-white text-gray-600'}`}>
-                    {t(mode === 'daily' ? 'repeat_daily' : mode === 'workdays' ? 'repeat_workdays' : 'repeat_custom')}
-                  </button>
-                ))}
-              </div>
-              {repeatMode === 'custom' && (
-                <div className="grid grid-cols-4 sm:grid-cols-7 gap-1">
-                  {Array.from({ length: 7 }, (_, day) => (
-                    <CheckboxChip
-                      key={day}
-                      label={new Date(2024, 0, 7 + day).toLocaleDateString(t('date_locale'), { weekday: 'short' })}
-                      ariaLabel={new Date(2024, 0, 7 + day).toLocaleDateString(t('date_locale'), { weekday: 'long' })}
-                      checked={customWeekdays.includes(day)}
-                      onChange={(checked) => setCustomWeekdays((days) => checked
-                        ? [...days, day].sort()
-                        : days.filter((item) => item !== day))}
-                    />
-                  ))}
-                </div>
-              )}
-            </FieldSet>
-
-            <div className="sticky bottom-0 z-10 -mx-6 -mb-6 mt-2 flex gap-2.5 border-t border-[var(--border-subtle)] bg-[var(--card)] px-6 py-3 pb-[max(0.85rem,env(safe-area-inset-bottom))] md:static md:mx-0 md:mb-0 md:border-t-0 md:bg-transparent md:p-0">
-              <Button
-                type="button"
-                variant="secondary"
-                size="lg"
-                className="min-h-[48px] md:hidden"
-                onClick={() => {
-                  resetForm();
-                  onClose();
-                }}
-              >
-                {t('cancel')}
-              </Button>
-              <Button type="submit" size="lg" block className="min-h-[48px]">
-                {editingHabitId ? t('update_rule') : t('create_rule')}
-              </Button>
-            </div>
-          </form>
-
-          {/* Existing Habits Section */}
-          <div className="border-t border-gray-100 pt-6">
-            <h3 className="mb-4 block text-[13px] font-semibold text-gray-600">
-              {t('manage_habits_title')}
-            </h3>
-            <div className="space-y-2 max-h-64 overflow-y-auto pr-1 custom-scrollbar">
-              {existingHabits.length === 0 ? (
-                <div className="text-center py-4 text-xs text-gray-500 italic">
+          <div className="space-y-2.5">
+            {existingHabits.length === 0 ? (
+              <div className="space-y-4">
+                <div className="rounded-xl border border-dashed border-[var(--border)] px-4 py-6 text-center text-xs text-[var(--muted-foreground)]">
                   {t('no_habit_rules')}
                 </div>
-              ) : (
-                existingHabits.map(habit => {
-                  const style = PRIORITY_STYLES[habit.priority];
-                  const habitGoalName = getHabitGoalName(habit);
-                  return (
-                    <div key={habit.id} className="flex items-center justify-between gap-3 p-3 bg-gray-50 rounded-xl border border-gray-100 group transition-all hover:bg-white hover:shadow-sm">
-                      <div className="flex min-w-0 items-center gap-3">
-                        <div className={`w-2 h-2 rounded-full ${style.accent}`} />
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-gray-800">{habit.name}</p>
-                          {habitGoalName && (
-                            <p className="truncate text-xs font-medium text-blue-600">
-                              {habitGoalName}
-                            </p>
-                          )}
-                          <p className="text-xs text-gray-500">
-                            {t('habit_summary', {
-                              quota: habit.dailyQuota,
-                              duration: habit.defaultDurationMinutes,
-                              effective: habit.effectiveType === 'permanent' ? t('mode_permanent') : `${habit.startDate || '?'} ~ ${habit.endDate || '?'}`,
-                            })}
+                <div className="rounded-xl border border-blue-100 bg-blue-50/60 p-4">
+                  <div className="mb-2.5 flex items-center gap-2 text-blue-900">
+                    <Sparkles size={16} aria-hidden="true" />
+                    <h3 className="text-sm font-semibold">{t('starter_templates_title')}</h3>
+                  </div>
+                  <p className="mb-3.5 text-xs leading-relaxed text-blue-800">{t('starter_templates_desc')}</p>
+                  <div className="grid grid-cols-1 gap-2">
+                    {STARTER_TEMPLATES.map((template) => (
+                      <button
+                        key={template.id}
+                        type="button"
+                        onClick={() => handleApplyTemplate(template)}
+                        className="rounded-lg border border-blue-100 bg-white px-3 py-2 text-left text-sm shadow-sm transition-colors hover:bg-blue-50"
+                      >
+                        <div className="font-semibold text-gray-900">{t(template.titleKey)}</div>
+                        <div className="mt-1 text-xs text-gray-500">{t(template.descriptionKey)}</div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              existingHabits.map(habit => {
+                const style = PRIORITY_STYLES[habit.priority];
+                const habitGoalName = getHabitGoalName(habit);
+                return (
+                  <div key={habit.id} className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-faint)] p-3.5 transition-colors hover:bg-[var(--card)]">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className={`h-2.5 w-2.5 flex-shrink-0 rounded-full ${style.accent}`} />
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-[var(--foreground)]">{habit.name}</p>
+                        {habitGoalName && (
+                          <p className="truncate text-xs font-medium text-[var(--primary)]">
+                            {habitGoalName}
                           </p>
-                          <p className="text-xs text-gray-500">
-                            {habit.weekdays ? habit.weekdays.map((day) => new Date(2024, 0, 7 + day).toLocaleDateString(t('date_locale'), { weekday: 'short' })).join(' · ') : t('repeat_daily')}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex flex-shrink-0 items-center gap-1">
-                        <IconButton
-                          aria-label={t('edit_habit')}
-                          title={t('edit_habit')}
-                          size="sm"
-                          onMouseDown={(e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            handleEdit(habit);
-                          }}
-                          style={{ pointerEvents: 'auto', position: 'relative', zIndex: 50 }}
-                        >
-                          <Pencil size={16} style={{ pointerEvents: 'none' }} />
-                        </IconButton>
-                        <DeleteButton label={`${t('delete_habit')} ${habit.name}`} description={t('delete_confirm')} onConfirm={() => handleDelete(habit.id)} />
+                        )}
+                        <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">
+                          {t('habit_summary', {
+                            quota: habit.dailyQuota,
+                            duration: habit.defaultDurationMinutes,
+                            effective: habit.effectiveType === 'permanent' ? t('mode_permanent') : `${habit.startDate || '?'} ~ ${habit.endDate || '?'}`,
+                          })}
+                        </p>
+                        <p className="text-xs text-[var(--muted-foreground)]">
+                          {habit.weekdays ? habit.weekdays.map((day) => new Date(2024, 0, 7 + day).toLocaleDateString(t('date_locale'), { weekday: 'short' })).join(' · ') : t('repeat_daily')}
+                        </p>
                       </div>
                     </div>
-                  );
-                })
-              )}
-            </div>
+                    <div className="flex flex-shrink-0 items-center gap-1">
+                      <IconButton
+                        aria-label={t('edit_habit')}
+                        title={t('edit_habit')}
+                        size="sm"
+                        onClick={() => handleEdit(habit)}
+                      >
+                        <Pencil size={16} aria-hidden="true" />
+                      </IconButton>
+                      <DeleteButton label={`${t('delete_habit')} ${habit.name}`} description={t('delete_confirm')} onConfirm={() => handleDelete(habit.id)} />
+                    </div>
+                  </div>
+                );
+              })
+            )}
           </div>
 
           </>}
@@ -894,6 +732,36 @@ const HabitConfig: React.FC<HabitConfigProps> = ({ isOpen, onClose, onAdded, sec
           <BuildInformation />
           </>}
         </div>
+      </Dialog>
+
+      <Dialog
+        open={editorState.open}
+        onClose={closeEditor}
+        size="md"
+        layer="alert"
+        sheet
+        title={t(editorState.habit ? 'edit_habit_title' : 'new_habit_title')}
+        closeLabel={t('close')}
+        footer={(
+          <>
+            <Button type="button" variant="secondary" size="lg" onClick={closeEditor}>
+              {t('cancel')}
+            </Button>
+            <Button type="submit" form={EDITOR_FORM_ID} size="lg" block>
+              {editorState.habit ? t('update_rule') : t('create_rule')}
+            </Button>
+          </>
+        )}
+      >
+        <HabitForm
+          formId={EDITOR_FORM_ID}
+          goalOptions={goalOptions}
+          initialHabit={editorState.habit}
+          resetToken={editorResetToken}
+          autoFocus
+          onSave={handleSaveHabit}
+          onAlert={(message) => setAlertConfig({ isOpen: true, message })}
+        />
       </Dialog>
 
       <AlertModal

@@ -40,7 +40,7 @@ import { useIsMobile } from './hooks/useIsMobile';
 import { useMotionScope, useTaskLayout } from './hooks/useMotionScope';
 import { scrollToElement } from './hooks/useReducedMotion';
 import ErrorBoundary from './components/ErrorBoundary';
-import { Empty, Popover, PopoverContent, PopoverTrigger, Toaster, dismissToast, toast } from './ui';
+import { DatePicker, Empty, Popover, PopoverContent, PopoverTrigger, Toaster, dismissToast, toast } from './ui';
 import {
   buildGapTickMinutes,
   buildTimelineSegments,
@@ -633,15 +633,17 @@ export default function App() {
                 <button type="button" onClick={() => changeDate(-1)} aria-label={t('ui_previous_day')}>
                   <ChevronLeft size={16} aria-hidden="true" />
                 </button>
-                <label aria-label={t('select_date')}>
+                <DatePicker
+                  value={selectedDate}
+                  required
+                  allowClear={false}
+                  unstyled
+                  ariaLabel={t('select_date')}
+                  title={t('select_date')}
+                  onChange={(next) => { if (next) selectDate(next); }}
+                >
                   <Calendar size={15} aria-hidden="true" />
-                  <input
-                    type="date"
-                    value={selectedDate}
-                    aria-label={t('select_date')}
-                    onChange={event => { if (event.target.value) selectDate(event.target.value); }}
-                  />
-                </label>
+                </DatePicker>
                 <button type="button" onClick={() => changeDate(1)} aria-label={t('ui_next_day')}>
                   <ChevronRight size={16} aria-hidden="true" />
                 </button>
@@ -686,16 +688,19 @@ export default function App() {
               <button type="button" onClick={() => changeDate(-1)} aria-label={t('ui_previous_day')}>
                 <ChevronLeft size={18} aria-hidden="true" />
               </button>
-              <label className="mobile-date-main">
+              <DatePicker
+                value={selectedDate}
+                required
+                allowClear={false}
+                unstyled
+                className="mobile-date-main"
+                ariaLabel={t('select_date')}
+                title={t('select_date')}
+                onChange={(next) => { if (next) selectDate(next); }}
+              >
                 {isToday && <span className="mobile-today-dot" aria-hidden="true" />}
                 <span>{formattedDate}</span>
-                <input
-                  type="date"
-                  value={selectedDate}
-                  aria-label={t('select_date')}
-                  onChange={event => { if (event.target.value) selectDate(event.target.value); }}
-                />
-              </label>
+              </DatePicker>
               <button type="button" onClick={() => changeDate(1)} aria-label={t('ui_next_day')}>
                 <ChevronRight size={18} aria-hidden="true" />
               </button>
@@ -773,7 +778,18 @@ export default function App() {
           <div className="motion-date-tools">
             <button type="button" className="motion-icon-button" onClick={() => changeDate(-7)} title={t('previous_week')} aria-label={`−7 ${t('previous_week')}`}>−7</button>
             <button type="button" className="motion-icon-button" onClick={() => changeDate(-1)} aria-label={t('ui_previous_day')}><ChevronLeft size={17}/></button>
-            <label className="motion-date-input"><input type="date" value={selectedDate} aria-label={t('select_date')} title={t('select_date')} onChange={event => {if(event.target.value) selectDate(event.target.value);}} /></label>
+            <DatePicker
+              value={selectedDate}
+              required
+              allowClear={false}
+              unstyled
+              className="motion-date-input"
+              ariaLabel={t('select_date')}
+              title={t('select_date')}
+              onChange={(next) => { if (next) selectDate(next); }}
+            >
+              <span>{selectedDate}</span>
+            </DatePicker>
             <button type="button" className="motion-icon-button" onClick={() => changeDate(1)} aria-label={t('ui_next_day')}><ChevronRight size={17}/></button>
             <button type="button" className="motion-icon-button" onClick={() => changeDate(7)} title={t('next_week')} aria-label={`+7 ${t('next_week')}`}>+7</button>
             <button type="button" onClick={goToToday} className="motion-button motion-today" aria-pressed={isToday}>{t('today_btn')}</button>
@@ -847,6 +863,7 @@ export default function App() {
               themePreference={themePreference}
               refreshToken={state.graphRefreshToken + (state.isHabitConfigOpen ? 1 : 0) + (isSettingsOpen ? 1 : 0)}
               onChangeTheme={handleDesktopThemeSelect}
+              onAddHabit={() => { setQuickNewTab('habit'); setQuickNewOpen(true); }}
               onOpenHabits={openHabitConfig}
               onOpenSettingsDialog={() => setSettingsOpen(true)}
               onChangeLanguage={() => {
@@ -1155,6 +1172,7 @@ export default function App() {
           isOpen={isHabitConfigOpen || isSettingsOpen}
           section={isSettingsOpen ? 'settings' : 'habits'}
           hideAppearance={isMobile && isSettingsOpen}
+          onAddHabit={() => { setQuickNewTab('habit'); setQuickNewOpen(true); }}
           onClose={() => { closeHabitConfig(); setSettingsOpen(false); }}
           onAdded={() => {
             loadData(selectedDate);

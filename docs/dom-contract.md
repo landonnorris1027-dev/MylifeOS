@@ -11,13 +11,13 @@
 
 | 项目 | 数量 | 说明 |
 | --- | --- | --- |
-| 选择器契约 | 170 | 测试直接查询的 DOM 选择器 |
-| 依赖它们的测试文件 | 29 | 改契约的影响面 |
-| 直接断言的可见文案 | 83 | 文案改动会断的断言 |
+| 选择器契约 | 178 | 测试直接查询的 DOM 选择器 |
+| 依赖它们的测试文件 | 30 | 改契约的影响面 |
+| 直接断言的可见文案 | 87 | 文案改动会断的断言 |
 | 结构 | 4 | 依赖 DOM 层级或兄弟顺序 |
-| 类名 | 85 | 依赖样式类名 |
+| 类名 | 86 | 依赖样式类名 |
 | 组合 | 8 | 组合选择器 |
-| 语义 | 58 | 依赖 role / aria-* / data-* / title 等语义属性 |
+| 语义 | 65 | 依赖 role / aria-* / data-* / title 等语义属性 |
 | 标签 | 15 | 只依赖标签名 |
 
 ## 文案型选择器（切语言就会失配）
@@ -48,7 +48,7 @@ _依赖 DOM 层级或兄弟顺序 · 4 条_
 
 ## 类名契约（改样式类就断）
 
-_依赖样式类名 · 85 条_
+_依赖样式类名 · 86 条_
 
 | 选择器 | 使用处 | 使用者 |
 | --- | --- | --- |
@@ -71,7 +71,6 @@ _依赖样式类名 · 85 条_
 | `.h-hero-panel.is-day` | 1 | `components/h-redesign.test.tsx` |
 | `.h-hero-panel.is-night` | 1 | `components/h-redesign.test.tsx` |
 | `.h-prio-pills` | 1 | `components/h-redesign.test.tsx` |
-| `.h-prio-pills button` | 1 | `components/h-redesign.test.tsx` |
 | `.h-slot-grid button` | 1 | `components/h-redesign.test.tsx` |
 | `.h-slot-pick-item` | 1 | `components/h-redesign.test.tsx` |
 | `.h-unplan-btn` | 1 | `components/h-redesign.test.tsx` |
@@ -105,8 +104,10 @@ _依赖样式类名 · 85 条_
 | `.profile-stats-basis` | 1 | `m05-statistics-accuracy.test.tsx` |
 | `.profile-summary-note` | 1 | `m05-statistics-accuracy.test.tsx` |
 | `.rare-duration-input` | 2 | `components/DurationInputs.test.tsx`<br>`components/ManualTaskModal.test.tsx` |
+| `.rare-duration-surface` | 1 | `components/h-redesign.test.tsx` |
 | `.rare-duration-toggle` | 2 | `components/DurationInputs.test.tsx`<br>`components/ManualTaskModal.test.tsx` |
 | `.ui-btn` | 1 | `components/dialog-actions.test.tsx` |
+| `.ui-calendar-action` | 1 | `ui/date-picker.test.tsx` |
 | `.ui-command-input` | 1 | `components/CommandPalette.test.tsx` |
 | `.ui-command-item` | 1 | `components/CommandPalette.test.tsx` |
 | `.ui-command-item-label` | 1 | `components/CommandPalette.test.tsx` |
@@ -155,11 +156,14 @@ _组合选择器 · 8 条_
 
 ## 语义契约（推荐长期依赖）
 
-_依赖 role / aria-* / data-* / title 等语义属性 · 58 条_
+_依赖 role / aria-* / data-* / title 等语义属性 · 65 条_
 
 | 选择器 | 使用处 | 使用者 |
 | --- | --- | --- |
 | `[aria-haspopup="menu"]` | 2 | `components/CompletedTaskCard.test.tsx`<br>`components/TaskCard.test.tsx` |
+| `[aria-label="2026-12-09"]` | 1 | `ui/date-picker.test.tsx` |
+| `[aria-label="2026-12-20"]` | 1 | `ui/date-picker.test.tsx` |
+| `[aria-label="2026-12-31"]` | 1 | `ui/date-picker.test.tsx` |
 | `[aria-label="仅删除今天"]` | 1 | `components/TaskCard.test.tsx` |
 | `[aria-label="关闭"]` | 3 | `components/OnboardingGuide.test.tsx`<br>`components/h-redesign.test.tsx`<br>`components/w5c-desktop.test.tsx` |
 | `[aria-label="确认仅删除今天"]` | 1 | `components/TaskCard.test.tsx` |
@@ -174,6 +178,8 @@ _依赖 role / aria-* / data-* / title 等语义属性 · 58 条_
 | `[data-side="prefix"]` | 1 | `ui/field.test.tsx` |
 | `[data-side="suffix"]` | 1 | `ui/field.test.tsx` |
 | `[data-slot="data-guide-trigger"]` | 1 | `components/OnboardingGuide.test.tsx` |
+| `[data-slot="date-picker"]` | 1 | `ui/date-picker.test.tsx` |
+| `[data-slot="date-picker-calendar"]` | 1 | `ui/date-picker.test.tsx` |
 | `[data-slot="desktop-settings-view"]` | 1 | `app-views.a11y.test.tsx` |
 | `[data-slot="dialog-overlay"]` | 1 | `ui/dialog.test.tsx` |
 | `[data-slot="empty"]` | 1 | `components/CommandPalette.test.tsx` |
@@ -204,6 +210,7 @@ _依赖 role / aria-* / data-* / title 等语义属性 · 58 条_
 | `[role="menuitem"]` | 2 | `components/CompletedTaskCard.test.tsx`<br>`components/TaskCard.test.tsx` |
 | `[role="radio"]` | 1 | `components/ManualTaskModal.test.tsx` |
 | `[role="radiogroup"]` | 1 | `components/ManualTaskModal.test.tsx` |
+| `[role="radiogroup"] [role="radio"]` | 1 | `components/h-redesign.test.tsx` |
 | `[role="switch"]` | 1 | `ui/field.test.tsx` |
 | `[role="tab"]` | 2 | `components/OnboardingGuide.test.tsx`<br>`components/h-redesign.test.tsx` |
 | `[role=button]` | 1 | `components/StorageBoundary.test.tsx` |
@@ -212,6 +219,7 @@ _依赖 role / aria-* / data-* / title 等语义属性 · 58 条_
 | `a[href="#settings-profile"]` | 1 | `components/h-redesign.test.tsx` |
 | `button[aria-label="排入 19:30"]` | 1 | `components/w5c-desktop.test.tsx` |
 | `button[title="编辑习惯"]` | 1 | `components/DurationInputs.test.tsx` |
+| `input[type="date"]` | 1 | `ui/date-picker.test.tsx` |
 | `input[type="file"]` | 2 | `components/HabitConfig.test.tsx`<br>`components/M03Restore.test.tsx` |
 | `input[type="text"]` | 2 | `components/DurationInputs.test.tsx`<br>`components/ManualTaskModal.test.tsx` |
 | `input[type=file]` | 1 | `components/StorageBoundary.test.tsx` |
@@ -225,7 +233,7 @@ _只依赖标签名 · 15 条_
 | 选择器 | 使用处 | 使用者 |
 | --- | --- | --- |
 | `a` | 1 | `ui/button.test.tsx` |
-| `button` | 16 | `app-views.a11y.test.tsx`<br>`components/DesktopFocusStats.test.tsx`<br>`components/FocusCharts.test.tsx`<br>…另 13 个 |
+| `button` | 17 | `app-views.a11y.test.tsx`<br>`components/DesktopFocusStats.test.tsx`<br>`components/DurationInputs.test.tsx`<br>…另 14 个 |
 | `circle` | 1 | `components/DeleteButton.test.tsx` |
 | `dt` | 1 | `components/DesktopFocusStats.test.tsx` |
 | `fieldset` | 2 | `components/StorageBoundary.android.test.tsx`<br>`components/StorageBoundary.test.tsx` |
@@ -256,6 +264,7 @@ _只依赖标签名 · 15 条_
 | 2026-10-05 – 2026-10-11 | `components/CompletedFocusDistribution.test.tsx` |
 | 2026-10-06 | `components/FocusCharts.test.tsx` |
 | 2026-10-09 | `components/CompletedFocusDistribution.test.tsx` |
+| 2026-12-29 | `ui/date-picker.test.tsx` |
 | 22:00 | `components/w5c-desktop.test.tsx` |
 | 50% | `m05-statistics-accuracy.test.tsx` |
 | <1 min | `components/CompletedFocusDistribution.test.tsx` |
@@ -302,6 +311,7 @@ _只依赖标签名 · 15 条_
 | 撤销 | `components/w5c-desktop.test.tsx`<br>`ui/toast.test.tsx` |
 | 数学真题精练 | `components/FocusCharts.test.tsx` |
 | 数据归你自己 | `components/OnboardingGuide.test.tsx` |
+| 日期范围 | `components/h-redesign.test.tsx` |
 | 暂停 | `components/PomodoroTimer.test.tsx`<br>`components/w5c-desktop.test.tsx` |
 | 暂无已完成任务的实际计时 | `components/CompletedFocusDistribution.test.tsx` |
 | 最多 60 字 | `ui/field.test.tsx` |
@@ -316,6 +326,7 @@ _只依赖标签名 · 15 条_
 | 线性代数错题 | `components/h-redesign.test.tsx` |
 | 结束后播放提示 | `ui/field.test.tsx` |
 | 继续 | `components/PomodoroTimer.test.tsx` |
+| 自选星期 | `components/h-redesign.test.tsx` |
 | 要恢复 | `components/M03Restore.test.tsx` |
 | 计时器启动失败，请重试。 | `components/PomodoroTimer.test.tsx` |
 | 设置 | `components/h-redesign.test.tsx` |
@@ -326,6 +337,7 @@ _只依赖标签名 · 15 条_
 | 过滤明细： | `components/M03Restore.test.tsx` |
 | 近 30 日 | `components/h-redesign.test.tsx` |
 | 重试保存 | `components/PomodoroTimer.test.tsx` |
+| 长期生效 | `components/h-redesign.test.tsx` |
 | 顶部 4 个 KPI | `components/OnboardingGuide.test.tsx` |
 
 ## 怎么用

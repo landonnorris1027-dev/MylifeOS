@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Dialog } from '../ui';
-import { Priority } from '../types';
 import { useLanguage } from '../contexts/LanguageContext';
-import { addHabit, getHabits } from '../services/storage';
+import { addGoal, addHabit, getGoals, getHabits } from '../services/storage';
+import HabitForm, { HabitFormPayload } from './HabitForm';
 
 interface QuickNewSheetProps {
   open: boolean;
@@ -15,6 +15,7 @@ interface QuickNewSheetProps {
 }
 
 const DURATION_PRESETS = [15, 25, 45, 60] as const;
+const HABIT_FORM_ID = 'quick-new-habit-form';
 
 export const QuickNewSheet: React.FC<QuickNewSheetProps> = ({
   open,
@@ -29,36 +30,29 @@ export const QuickNewSheet: React.FC<QuickNewSheetProps> = ({
   const zh = language === 'zh';
   const [tab, setTab] = useState<'task' | 'habit'>(initialTab);
   const [habitCount, setHabitCount] = useState(0);
+  const [goalOptions, setGoalOptions] = useState(() => getGoals());
+  const [habitResetToken, setHabitResetToken] = useState(0);
 
   // Task form state (manual task stays priority='none' to preserve real data contract)
   const [taskName, setTaskName] = useState('');
   const [taskDur, setTaskDur] = useState('25');
   const [taskError, setTaskError] = useState('');
 
-  // Habit form state (P1 / P2 / P3)
-  const [habitName, setHabitName] = useState('');
-  const [habitDur, setHabitDur] = useState('30');
-  const [habitPrio, setHabitPrio] = useState<Priority>('P2');
-  const [habitQuota, setHabitQuota] = useState(1);
-  const [habitRepeat, setHabitRepeat] = useState<'daily' | 'workdays'>('daily');
-  const [habitError, setHabitError] = useState('');
-
   const taskInputRef = useRef<HTMLInputElement>(null);
-  const habitInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!open) return;
     setTab(initialTab);
     setHabitCount(getHabits().length);
+    setGoalOptions(getGoals());
     setTaskError('');
-    setHabitError('');
+    setHabitResetToken((n) => n + 1);
   }, [open, initialTab]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || tab !== 'task') return;
     const id = window.setTimeout(() => {
-      if (tab === 'task') taskInputRef.current?.focus({ preventScroll: true });
-      else habitInputRef.current?.focus({ preventScroll: true });
+      taskInputRef.current?.focus({ preventScroll: true });
     }, 30);
     return () => window.clearTimeout(id);
   }, [open, tab]);
@@ -67,12 +61,7 @@ export const QuickNewSheet: React.FC<QuickNewSheetProps> = ({
     setTaskName('');
     setTaskDur('25');
     setTaskError('');
-    setHabitName('');
-    setHabitDur('30');
-    setHabitPrio('P2');
-    setHabitQuota(1);
-    setHabitRepeat('daily');
-    setHabitError('');
+    setHabitResetToken((n) => n + 1);
   };
 
   const handleClose = () => {
@@ -97,23 +86,23 @@ export const QuickNewSheet: React.FC<QuickNewSheetProps> = ({
     resetForms();
   };
 
-  const handleHabitSubmit = (event: React.FormEvent) => {
-    event.preventDefault();
-    const trimmed = habitName.trim();
-    const mins = Number(habitDur);
-    if (!trimmed) {
-      setHabitError(zh ? '请输入习惯名称' : 'Habit name is required');
-      habitInputRef.current?.focus();
-      return;
-    }
-    if (!Number.isInteger(mins) || mins < 1 || mins > 180) {
-      setHabitError(zh ? '请输入 1–180 之间的整数分钟' : 'Enter whole minutes between 1 and 180');
-      return;
-    }
+  const handleHabitSave = (payload: HabitFormPayload) => {
     try {
-      const weekdays = habitRepeat === 'workdays' ? [1, 2, 3, 4, 5] : undefined;
-      addHabit(trimmed, habitPrio, habitQuota, mins, 'permanent', undefined, undefined, undefined, weekdays);
+      const goal = payload.goalName ? addGoal(payload.goalName) : null;
+      addHabit(
+        payload.name,
+        payload.priority,
+        payload.dailyQuota,
+        payload.defaultDurationMinutes,
+        payload.effectiveType,
+        payload.startDate,
+        payload.endDate,
+        goal?.id,
+        payload.weekdays,
+      );
       resetForms();
+      setHabitCount(getHabits().length);
+      setGoalOptions(getGoals());
       onHabitAdded();
       onClose();
     } catch (error) {
@@ -121,15 +110,34 @@ export const QuickNewSheet: React.FC<QuickNewSheetProps> = ({
     }
   };
 
+  const habitFooter = tab === 'habit' ? (
+    <div className="flex w-full flex-col gap-1.5">
+      <button type="submit" form={HABIT_FORM_ID} className="h-confirm-primary !mt-0">
+        {zh ? '保存习惯' : 'Save habit'}
+      </button>
+      <button
+        type="button"
+        className="h-manage-link"
+        onClick={() => {
+          handleClose();
+          onManageHabits();
+        }}
+      >
+        {zh ? `管理已有习惯 (${habitCount})` : `Manage habits (${habitCount})`}
+      </button>
+    </div>
+  ) : undefined;
+
   return (
     <Dialog
       open={open}
       onClose={handleClose}
-      size="sm"
+      size={tab === 'habit' ? 'md' : 'sm'}
       sheet
       title={zh ? '新增' : 'New'}
       closeLabel={t('close')}
       bodyPadding="md"
+      footer={habitFooter}
     >
       <div className="h-new-sheet">
         <div className="h-mini-tabs" role="tablist" aria-label={zh ? '新增类型' : 'Item type'}>
@@ -205,92 +213,13 @@ export const QuickNewSheet: React.FC<QuickNewSheetProps> = ({
             </button>
           </form>
         ) : (
-          <form className="h-quick-form" onSubmit={handleHabitSubmit} noValidate>
-            <label className="h-field-label">
-              <span>{zh ? '习惯名称' : 'Habit name'}</span>
-              <input
-                ref={habitInputRef}
-                type="text"
-                maxLength={64}
-                placeholder={zh ? '例如，英语长难句精读' : 'e.g. Reading practice'}
-                value={habitName}
-                onChange={(e) => { setHabitName(e.target.value); if (habitError) setHabitError(''); }}
-                required
-              />
-            </label>
-
-            <div className="h-field-label">
-              <span>{zh ? '单次时长（分钟）' : 'Duration (minutes)'}</span>
-              <div className="h-dur-pills">
-                {DURATION_PRESETS.map((d) => (
-                  <button
-                    key={d}
-                    type="button"
-                    aria-pressed={habitDur === String(d)}
-                    onClick={() => { setHabitDur(String(d)); if (habitError) setHabitError(''); }}
-                  >
-                    {d}
-                  </button>
-                ))}
-              </div>
-              <input
-                type="number"
-                min={1}
-                max={180}
-                value={habitDur}
-                aria-label={zh ? '自定义习惯分钟数' : 'Custom habit minutes'}
-                onChange={(e) => { setHabitDur(e.target.value); if (habitError) setHabitError(''); }}
-                required
-              />
-            </div>
-
-            <div className="h-field-label">
-              <span>{zh ? '优先级' : 'Priority'}</span>
-              <div className="h-prio-pills" role="group" aria-label={zh ? '习惯优先级' : 'Habit priority'}>
-                {(['P1', 'P2', 'P3'] as const).map((p, idx) => (
-                  <button
-                    key={p}
-                    type="button"
-                    aria-pressed={habitPrio === p}
-                    onClick={() => setHabitPrio(p)}
-                  >
-                    {zh ? `${p} ${['重点', '重要', '常规'][idx]}` : p}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="h-inline-row">
-              <label className="h-field-label">
-                <span>{zh ? '每日次数' : 'Daily quota'}</span>
-                <select value={habitQuota} onChange={(e) => setHabitQuota(Number(e.target.value))}>
-                  {[1, 2, 3, 4, 5].map((q) => (
-                    <option key={q} value={q}>{zh ? `${q} 次` : `${q}x`}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="h-field-label">
-                <span>{zh ? '重复频率' : 'Repeat'}</span>
-                <select value={habitRepeat} onChange={(e) => setHabitRepeat(e.target.value as 'daily' | 'workdays')}>
-                  <option value="daily">{zh ? '每天' : 'Daily'}</option>
-                  <option value="workdays">{zh ? '工作日' : 'Weekdays'}</option>
-                </select>
-              </label>
-            </div>
-
-            {habitError && <p className="h-form-error" role="alert">{habitError}</p>}
-
-            <button type="submit" className="h-confirm-primary">
-              {zh ? '保存习惯' : 'Save habit'}
-            </button>
-            <button
-              type="button"
-              className="h-manage-link"
-              onClick={() => { handleClose(); onManageHabits(); }}
-            >
-              {zh ? `管理已有习惯 (${habitCount})` : `Manage habits (${habitCount})`}
-            </button>
-          </form>
+          <HabitForm
+            formId={HABIT_FORM_ID}
+            goalOptions={goalOptions}
+            resetToken={habitResetToken}
+            autoFocus
+            onSave={handleHabitSave}
+          />
         )}
       </div>
     </Dialog>

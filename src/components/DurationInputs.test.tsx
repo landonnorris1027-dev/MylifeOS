@@ -33,10 +33,11 @@ describe('task duration editing', () => {
   };
   const submit = async () => {
     await act(async () => {
-      container.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      const forms = Array.from(container.querySelectorAll('form'));
+      forms[forms.length - 1]!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     });
   };
-  const open = async (kind: 'manual' | 'habit') => {
+  const open = async (kind: 'manual' | 'habit', { openCreate = true } = {}) => {
     const onCreate = vi.fn();
     const onClose = vi.fn();
     const addHabit = vi.spyOn(storage, 'addHabit');
@@ -47,93 +48,126 @@ describe('task duration editing', () => {
           : <HabitConfig isOpen onClose={onClose} onAdded={vi.fn()} />}
       </LanguageProvider>,
     ));
-    await change(container.querySelector('input[type="text"]')!, 'Duration regression');
-    const [hours, minutes] = Array.from(container.querySelectorAll('.rare-duration-input')) as HTMLInputElement[];
-    const edit = async () => { await act(async () => { (container.querySelector('.rare-duration-toggle') as HTMLButtonElement).click(); }); };
+    if (kind === 'habit' && openCreate) {
+      const createBtn = Array.from(container.querySelectorAll('button'))
+        .find((b) => b.textContent?.trim() === '新增习惯') as HTMLButtonElement;
+      await act(async () => { createBtn.click(); });
+    }
+    const getInputs = () => Array.from(container.querySelectorAll('.rare-duration-input')) as HTMLInputElement[];
+    const getToggle = () => container.querySelector('.rare-duration-toggle') as HTMLButtonElement;
+    const fillName = async (text: string) => {
+      const nameInput = container.querySelector('input[type="text"]') as HTMLInputElement;
+      await change(nameInput, text);
+    };
+    const edit = async () => { await act(async () => { getToggle().click(); }); };
     const savedValues = () => kind === 'manual'
       ? onCreate.mock.calls.map(([task]) => task.durationMinutes)
       : addHabit.mock.calls.map((args) => args[3]);
-    return { hours, minutes, edit, savedValues, onClose };
+    return {
+      get hours() { return getInputs()[0]; },
+      get minutes() { return getInputs()[1]; },
+      edit,
+      fillName,
+      savedValues,
+      onClose,
+      openCreate: async () => {
+        const createBtn = Array.from(container.querySelectorAll('button'))
+          .find((b) => b.textContent?.trim() === '新增习惯') as HTMLButtonElement;
+        await act(async () => { createBtn.click(); });
+      },
+    };
   };
 
   describe.each(['manual', 'habit'] as const)('%s form', kind => {
     it('allows deleting the last digit, retyping, and saving the entered minutes', async () => {
-      const { minutes: input, edit, savedValues } = await open(kind);
-      expect(input.value).toBe('25');
-      expect(input.readOnly).toBe(true);
-      await edit();
-      await change(input, '2');
-      await change(input, '');
-      expect(input.value).toBe('');
-      await change(input, '40');
+      const form = await open(kind);
+      await form.fillName('Duration regression');
+      expect(form.minutes.value).toBe('25');
+      expect(form.minutes.readOnly).toBe(true);
+      await form.edit();
+      await change(form.minutes, '2');
+      await change(form.minutes, '');
+      expect(form.minutes.value).toBe('');
+      await change(form.minutes, '40');
       await submit();
-      expect(savedValues()).toEqual([40]);
-      expect(input.value).toBe('25');
+      expect(form.savedValues()).toEqual([40]);
+      if (kind === 'manual') expect(form.minutes.value).toBe('25');
     });
 
     it('does not save a blank or zero total while editing', async () => {
-      const { minutes: input, edit, savedValues } = await open(kind);
-      await edit();
+      const form = await open(kind);
+      await form.fillName('Duration regression');
+      await form.edit();
       for (const value of ['', '0']) {
-        await change(input, value);
+        await change(form.minutes, value);
         await submit();
-        expect(savedValues()).toEqual([]);
-        expect(input.value).toBe(value);
+        expect(form.savedValues()).toEqual([]);
+        expect(form.minutes.value).toBe(value);
       }
     });
 
     it('preserves the valid 1 and 180 minute boundaries', async () => {
-      const { hours, minutes, edit, savedValues } = await open(kind);
-      await edit();
-      await change(minutes, '1');
+      const form = await open(kind);
+      await form.fillName('Duration regression');
+      await form.edit();
+      await change(form.minutes, '1');
       await submit();
-      await change(container.querySelector('input[type="text"]')!, 'Three hour boundary');
-      await edit();
-      await change(hours, '3');
+      if (kind === 'habit') await form.openCreate();
+      await form.fillName('Three hour boundary');
+      await form.edit();
+      await change(form.hours, '3');
       await submit();
-      expect(savedValues()).toEqual([1, 180]);
+      expect(form.savedValues()).toEqual([1, 180]);
     });
 
     it('saves hours plus minutes and clamps excess duration to the existing limit', async () => {
-      const { hours, minutes, edit, savedValues } = await open(kind);
-      await edit();
-      await change(hours, '1'); await change(minutes, '30');
+      const form = await open(kind);
+      await form.fillName('Duration regression');
+      await form.edit();
+      await change(form.hours, '1'); await change(form.minutes, '30');
       await submit();
-      await change(container.querySelector('input[type="text"]')!, 'Clamped duration');
-      await edit();
-      await change(hours, '3'); await change(minutes, '45');
-      expect(hours.value).toBe('3'); expect(minutes.value).toBe('');
-      await edit();
+      if (kind === 'habit') await form.openCreate();
+      await form.fillName('Clamped duration');
+      await form.edit();
+      await change(form.hours, '3'); await change(form.minutes, '45');
+      expect(form.hours.value).toBe('3'); expect(form.minutes.value).toBe('');
+      await form.edit();
       await submit();
-      expect(savedValues()).toEqual([90, 180]);
+      expect(form.savedValues()).toEqual([90, 180]);
     });
 
     it('Escape restores the previous total before a second Escape closes the dialog', async () => {
-      const { hours, minutes, edit, onClose } = await open(kind);
-      await edit(); await change(hours, '1');
-      await act(async () => { hours.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
-      expect(onClose).not.toHaveBeenCalled();
-      expect(hours.value).toBe(''); expect(minutes.value).toBe('25');
+      const form = await open(kind);
+      await form.fillName('Duration regression');
+      await form.edit(); await change(form.hours, '1');
+      await act(async () => { form.hours.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
+      expect(form.onClose).not.toHaveBeenCalled();
+      expect(form.hours.value).toBe(''); expect(form.minutes.value).toBe('25');
       expect(document.activeElement).toBe(container.querySelector('.rare-duration-toggle'));
       await act(async () => { document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
-      expect(onClose).toHaveBeenCalledTimes(1);
+      if (kind === 'manual') {
+        expect(form.onClose).toHaveBeenCalledTimes(1);
+      } else {
+        // First Escape closes the nested create dialog, leaving Manage Habits open until another Escape.
+        expect(form.onClose).not.toHaveBeenCalled();
+      }
     });
   });
 
   it('lets an existing habit duration be cleared and replaced without losing its identity', async () => {
     const habit = storage.addHabit('Existing habit', 'P2', 2, 45);
     const updateHabit = vi.spyOn(storage, 'updateHabit');
-    const { minutes: input, edit: editDuration } = await open('habit');
-    const edit = container.querySelector('button[title="编辑习惯"]') as HTMLButtonElement;
-    await act(async () => { edit.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); });
-    expect(input.value).toBe('45');
-    await editDuration();
-    await change(input, '');
-    expect(input.value).toBe('');
+    const form = await open('habit', { openCreate: false });
+    const editBtn = container.querySelector('button[title="编辑习惯"]') as HTMLButtonElement;
+    await act(async () => { editBtn.click(); });
+    expect(form.minutes.value).toBe('45');
+    await form.edit();
+    await change(form.minutes, '');
+    expect(form.minutes.value).toBe('');
     await submit();
     expect(updateHabit).not.toHaveBeenCalled();
     expect(storage.getHabits()[0].defaultDurationMinutes).toBe(45);
-    await change(input, '30');
+    await change(form.minutes, '30');
     await submit();
     expect(updateHabit).toHaveBeenCalledWith(expect.objectContaining({ id: habit.id, defaultDurationMinutes: 30, priority: 'P2', dailyQuota: 2 }));
     expect(storage.getHabits()).toHaveLength(1);

@@ -65,7 +65,12 @@ describe('H-version UI components', () => {
     const habitTab = Array.from(container.querySelectorAll('[role="tab"]'))
       .find((b) => b.textContent === '习惯') as HTMLButtonElement;
     await act(async () => { habitTab.click(); });
-    expect(container.querySelectorAll('.h-prio-pills button')).toHaveLength(3);
+    // Now renders the full HabitForm with semantic PrioritySelector radios, goal input, duration picker, and effective mode.
+    expect(container.querySelectorAll('[role="radiogroup"] [role="radio"]')).toHaveLength(3);
+    expect(container.querySelector('.rare-duration-surface')).not.toBeNull();
+    expect(container.textContent).toContain('长期生效');
+    expect(container.textContent).toContain('日期范围');
+    expect(container.textContent).toContain('自选星期');
   });
 
   it('QuickScheduleSheet shows 4-col grid with non-half-hour edge, unplan button and collapsed custom fold', async () => {

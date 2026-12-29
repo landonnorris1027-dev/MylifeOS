@@ -3,7 +3,7 @@ import { CornerDownLeft, Search, SlidersHorizontal } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { getGoals, searchTasks, TaskSearchFilters } from '../services/storage';
 import { Task } from '../types';
-import { Dialog, Empty, Field, Input, Select } from '../ui';
+import { DatePicker, Dialog, Empty, Field, Select } from '../ui';
 
 interface CommandPaletteProps {
   open: boolean;
@@ -183,10 +183,10 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({
         {showFilters ? (
           <div className="ui-command-filters">
             <Field label={t('start_date')}>
-              <Input type="date" value={filters.from || ''} onChange={(event) => update({ from: event.target.value })} />
+              <DatePicker value={filters.from || ''} ariaLabel={t('start_date')} onChange={(next) => update({ from: next })} />
             </Field>
             <Field label={t('end_date')}>
-              <Input type="date" value={filters.to || ''} onChange={(event) => update({ to: event.target.value })} />
+              <DatePicker value={filters.to || ''} ariaLabel={t('end_date')} onChange={(next) => update({ to: next })} />
             </Field>
             <Field label={t('goal_name')}>
               <Select value={filters.goalId || ''} onChange={(event) => update({ goalId: event.target.value || undefined })}>
