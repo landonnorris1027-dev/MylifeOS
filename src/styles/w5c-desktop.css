@@ -1741,6 +1741,7 @@
   }
 
   .w5c-habit-mgmt-row {
+    width: 100%;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -1751,6 +1752,14 @@
     background: var(--w5c-card2);
     margin-top: 6px;
     font-size: 12px;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 140ms, background-color 140ms;
+  }
+
+  .w5c-habit-mgmt-row:hover {
+    border-color: var(--primary-line);
+    background: var(--card);
   }
 
   .w5c-habit-mgmt-row span {

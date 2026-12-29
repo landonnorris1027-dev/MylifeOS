@@ -10,6 +10,7 @@ interface CommandPaletteProps {
   onClose: () => void;
   onSelectTask: (task: Task) => void;
   onCreateTask: () => void;
+  onAddHabit?: () => void;
   onOpenSettings: () => void;
   onOpenHabits: () => void;
 }
@@ -33,6 +34,7 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({
   onClose,
   onSelectTask,
   onCreateTask,
+  onAddHabit,
   onOpenSettings,
   onOpenHabits,
 }) => {
@@ -60,13 +62,14 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({
   const actions = useMemo<CommandItem[]>(() => {
     const all: CommandItem[] = [
       { key: 'new-task', label: t('ui_new_task'), run: onCreateTask },
+      ...(onAddHabit ? [{ key: 'new-habit', label: t('new_habit_title'), run: onAddHabit }] : []),
       { key: 'open-settings', label: t('settings_title'), run: onOpenSettings },
-      { key: 'open-habits', label: t('config_habits'), run: onOpenHabits },
+      { key: 'open-habits', label: t('manage_habits_page_title'), run: onOpenHabits },
     ];
     if (!trimmed) return all;
     const needle = trimmed.toLocaleLowerCase();
     return all.filter((item) => item.label.toLocaleLowerCase().includes(needle));
-  }, [trimmed, t, onCreateTask, onOpenSettings, onOpenHabits]);
+  }, [trimmed, t, onCreateTask, onAddHabit, onOpenSettings, onOpenHabits]);
 
   const items = useMemo<CommandItem[]>(() => [
     ...tasks.map((task) => ({

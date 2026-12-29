@@ -129,7 +129,13 @@ export const DesktopSettingsView: React.FC<DesktopSettingsViewProps> = ({
                 {zh ? '当前启用' : 'Active habits'}
               </div>
               {habits.map((habit) => (
-                <div key={habit.id} className="w5c-habit-mgmt-row">
+                <button
+                  key={habit.id}
+                  type="button"
+                  className="w5c-habit-mgmt-row"
+                  onClick={onOpenHabits}
+                  title={zh ? '管理习惯' : 'Manage habits'}
+                >
                   <span>
                     <i style={{ background: priorityDotColor(habit.priority) }} aria-hidden="true" />
                     {habit.name}
@@ -137,7 +143,7 @@ export const DesktopSettingsView: React.FC<DesktopSettingsViewProps> = ({
                   <small>
                     {weekdayLabel(habit)} · {habit.defaultDurationMinutes}m · {habit.priority}
                   </small>
-                </div>
+                </button>
               ))}
             </>
           )}
