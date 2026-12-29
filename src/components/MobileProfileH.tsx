@@ -533,7 +533,7 @@ export const MobileProfileH: React.FC<{ refreshToken?: number; onOpenDataGuide?:
           <>
             <div className="h-dp-heat-wrap">
               <div className="h-dp-week-axis" aria-hidden="true">
-                <span>一</span><span /><span>三</span><span /><span>五</span><span /><span />
+                <span>{zh ? '一' : t('weekday_monday_short')}</span><span /><span>{zh ? '三' : t('weekday_wednesday_short')}</span><span /><span>{zh ? '五' : t('weekday_friday_short')}</span><span /><span />
               </div>
               <div className="h-dp-heat-scroll" ref={heatScrollRef}>
                 <div className="h-dp-months-row" style={{ width: `${annual.totalCols * 14}px` }}>

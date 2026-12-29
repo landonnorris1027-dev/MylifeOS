@@ -259,12 +259,28 @@ describe('W5C unified desktop & tablet layout', () => {
     const closeBtn = container.querySelector<HTMLButtonElement>('[aria-label="关闭"]');
     await act(async () => { closeBtn!.click(); });
 
+    // Chinese annual heatmap weekday axis
+    expect(Array.from(container.querySelectorAll('.w5c-heat-week span')).map((el) => el.textContent))
+      .toEqual(['一', '', '三', '', '五', '', '']);
+
     // Toggle annual heatmap to monthly bars
     const barsBtn = Array.from(container.querySelectorAll<HTMLButtonElement>('button'))
       .find((b) => b.textContent?.trim() === '月柱');
     expect(barsBtn).toBeDefined();
     await act(async () => { barsBtn!.click(); });
     expect(container.querySelectorAll('.w5c-year-bar-col').length).toBe(12);
+
+    // English annual heatmap weekday axis
+    setStorageItem(KEYS.LANGUAGE, 'en');
+    await act(async () => {
+      root.render(
+        <LanguageProvider key="en">
+          <DesktopProfileW5C refreshToken={2} />
+        </LanguageProvider>,
+      );
+    });
+    expect(Array.from(container.querySelectorAll('.w5c-heat-week span')).map((el) => el.textContent))
+      .toEqual(['Mon', '', 'Wed', '', 'Fri', '', '']);
   });
 
   it('prevents long inbox task titles from overflowing the W5C column or clipping action buttons', async () => {

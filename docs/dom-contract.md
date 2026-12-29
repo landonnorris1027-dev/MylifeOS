@@ -11,11 +11,11 @@
 
 | 项目 | 数量 | 说明 |
 | --- | --- | --- |
-| 选择器契约 | 178 | 测试直接查询的 DOM 选择器 |
+| 选择器契约 | 180 | 测试直接查询的 DOM 选择器 |
 | 依赖它们的测试文件 | 30 | 改契约的影响面 |
 | 直接断言的可见文案 | 87 | 文案改动会断的断言 |
 | 结构 | 4 | 依赖 DOM 层级或兄弟顺序 |
-| 类名 | 86 | 依赖样式类名 |
+| 类名 | 88 | 依赖样式类名 |
 | 组合 | 8 | 组合选择器 |
 | 语义 | 65 | 依赖 role / aria-* / data-* / title 等语义属性 |
 | 标签 | 15 | 只依赖标签名 |
@@ -48,7 +48,7 @@ _依赖 DOM 层级或兄弟顺序 · 4 条_
 
 ## 类名契约（改样式类就断）
 
-_依赖样式类名 · 86 条_
+_依赖样式类名 · 88 条_
 
 | 选择器 | 使用处 | 使用者 |
 | --- | --- | --- |
@@ -66,6 +66,7 @@ _依赖样式类名 · 86 条_
 | `.h-dp-bar-col` | 1 | `components/h-redesign.test.tsx` |
 | `.h-dp-col` | 1 | `components/h-redesign.test.tsx` |
 | `.h-dp-seg button` | 1 | `components/h-redesign.test.tsx` |
+| `.h-dp-week-axis span` | 1 | `components/h-redesign.test.tsx` |
 | `.h-dur-pills button` | 1 | `components/h-redesign.test.tsx` |
 | `.h-fg-readout` | 1 | `components/h-redesign.test.tsx` |
 | `.h-hero-panel.is-day` | 1 | `components/h-redesign.test.tsx` |
@@ -116,6 +117,7 @@ _依赖样式类名 · 86 条_
 | `.w5c-cal-end` | 1 | `components/w5c-desktop.test.tsx` |
 | `.w5c-cal-hour` | 1 | `components/w5c-desktop.test.tsx` |
 | `.w5c-dur-pill` | 1 | `components/w5c-desktop.test.tsx` |
+| `.w5c-heat-week span` | 1 | `components/w5c-desktop.test.tsx` |
 | `.w5c-hero-progress` | 1 | `components/w5c-desktop.test.tsx` |
 | `.w5c-hero-timer` | 1 | `components/w5c-desktop.test.tsx` |
 | `.w5c-hero.is-day` | 1 | `components/w5c-desktop.test.tsx` |
