@@ -248,10 +248,12 @@ async function main() {
   await openSettingsRow('Add habit');
   await fill('input[placeholder="e.g. Deep Work, Read Book"]', `P1 weekday habit ${Date.now()}`);
   await clickText('Weekdays');
-  await clickText('Create Habit Rule');
-  const habits = await current.evaluate("JSON.parse(window.electronAPI.sendSync('storage-get-sync', {key:'mylifeos_habits'}) || '[]')");
-  assert.deepEqual(habits[habits.length - 1].weekdays, [1, 2, 3, 4, 5]);
-  await current.evaluate("document.querySelector('[role=dialog] > div:first-child button').click()");
+  await clickText('Save habit');
+  await until(async () => {
+    const habits = await current.evaluate("JSON.parse(window.electronAPI.sendSync('storage-get-sync', {key:'mylifeos_habits'}) || '[]')");
+    return Array.isArray(habits) && habits.length > 0 && JSON.stringify(habits[habits.length - 1].weekdays) === '[1,2,3,4,5]';
+  });
+  await until(() => current.evaluate("!Array.from(document.querySelectorAll('[role=dialog]')).some(d => !d.closest('[inert]'))"));
   log('PASS weekday habit rule through UI');
 
   await openSettingsRow('Backup, export & restore');
@@ -498,10 +500,24 @@ async function main() {
   await clickText('Stop focus');
   const preciseSessions = await current.evaluate("JSON.parse(window.electronAPI.sendSync('storage-get-sync',{key:'mylifeos_focus_sessions'}) || '[]')");
   assert.ok(preciseSessions.some(s => s.taskId === efficiencyTasks[0].id && s.result === 'stopped'));
+  const pickDate = async (targetYmd) => {
+    const targetYm = targetYmd.slice(0, 7);
+    await clickControl('[role=dialog] [data-slot="date-picker"]');
+    await until(() => current.evaluate("!!document.querySelector('[data-slot=\"date-picker-calendar\"]')"));
+    for (let step = 0; step < 36; step++) {
+      const visibleYm = await current.evaluate("document.querySelector('[data-slot=\"date-picker-calendar\"] button[aria-label^=\"20\"]')?.getAttribute('aria-label')?.slice(0, 7) || ''");
+      if (visibleYm === targetYm) break;
+      const navLabel = visibleYm < targetYm ? 'Next month' : 'Previous month';
+      await clickControl(`[data-slot="date-picker-calendar"] button[aria-label="${navLabel}"]`);
+      await until(() => current.evaluate(`(document.querySelector('[data-slot="date-picker-calendar"] button[aria-label^="20"]')?.getAttribute('aria-label')?.slice(0, 7) || '') !== ${JSON.stringify(visibleYm)}`));
+    }
+    await clickControl(`[data-slot="date-picker-calendar"] button[aria-label="${targetYmd}"]`);
+    await until(() => current.evaluate("!Array.from(document.querySelectorAll('[data-slot=\"date-picker-calendar\"]')).some(el => !el.closest('[inert]'))"));
+  };
   for (let round = 0; round < 2; round++) {
     await clickText('Batch', '.w5c-link-btn');
     await current.evaluate(`Array.from(document.querySelectorAll('[role=dialog] label')).filter(l => ${JSON.stringify(efficiencyNames)}.some(n => l.textContent.includes(n))).forEach(l => l.querySelector('input[type=checkbox]').click())`);
-    await fill('[role=dialog] input[type=date]', day); await clickText('Move selected tasks');
+    await pickDate(day); await clickText('Move selected tasks');
     await until(async () => {
       const moved = (await readLogs())[day].tasks;
       return efficiencyTasks.every(task => moved.some(t => t.id === task.id));
