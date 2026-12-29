@@ -33,4 +33,6 @@ export { Input, Textarea, Select, InputGroup } from './input';
 export type { InputProps, TextareaProps, SelectProps, InputGroupProps } from './input';
 export { NumberField } from './number-field';
 export type { NumberFieldProps } from './number-field';
+export { DatePicker } from './date-picker';
+export type { DatePickerProps } from './date-picker';
 export { Switch, Checkbox, CheckboxChip } from './choice';

@@ -3,6 +3,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { useModalBehavior } from '../hooks/useModalBehavior';
 import { useMotionPresence } from '../hooks/useMotionPresence';
 import { Task } from '../types';
+import { DatePicker, Field } from '../ui';
 
 interface Props {
   task: Task | null;
@@ -32,14 +33,19 @@ const RescheduleModal: React.FC<Props> = ({ task: currentTask, onClose, onConfir
         }} className="space-y-4">
         <h2 className="font-semibold">{t('reschedule_title')}</h2>
         <p className="text-sm text-gray-600">{task.name}</p>
-        <label className="block text-sm">{t('reschedule_target')}
-          <input type="date" required value={date} onChange={(event) => setDate(event.target.value)}
-            className="mt-1 block w-full rounded-lg border p-2" />
-        </label>
+        <Field label={t('reschedule_target')}>
+          <DatePicker
+            value={date}
+            required
+            allowClear={false}
+            ariaLabel={t('reschedule_target')}
+            onChange={setDate}
+          />
+        </Field>
         <p className="text-xs text-gray-500">{t('reschedule_inbox_hint')}</p>
         <div className="flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="rounded-lg px-3 py-2 text-sm">{t('cancel')}</button>
-          <button type="submit" disabled={busy || date === task.date} className="rounded-lg bg-gray-900 px-3 py-2 text-sm text-white disabled:opacity-50">{t('reschedule_action')}</button>
+          <button type="button" onClick={onClose} className="rounded-lg px-3 py-2 text-sm text-[var(--foreground)] hover:bg-[var(--muted)]">{t('cancel')}</button>
+          <button type="submit" disabled={busy || !date || date === task.date} className="rounded-lg bg-[var(--primary)] px-3 py-2 text-sm font-semibold text-[var(--primary-foreground)] disabled:opacity-50">{t('reschedule_action')}</button>
         </div>
       </form>
       </div>

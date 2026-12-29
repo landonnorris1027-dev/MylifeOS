@@ -309,8 +309,7 @@
     gap: 2px;
     flex-shrink: 0;
   }
-  .h-date-arrows > button,
-  .h-date-arrows > label {
+  .h-date-arrows > button {
     min-width: 34px;
     min-height: 34px;
     border-radius: 999px;
@@ -320,14 +319,6 @@
     display: grid;
     place-items: center;
     position: relative;
-  }
-  .h-date-arrows > label input[type="date"] {
-    position: absolute;
-    inset: 0;
-    opacity: 0;
-    width: 100%;
-    height: 100%;
-    cursor: pointer;
   }
   .h-summary-row {
     display: flex;
