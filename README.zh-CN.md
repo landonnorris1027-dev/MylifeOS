@@ -8,9 +8,18 @@ MyLifeOS 是一款面向备考、科研和长期个人项目的**离线优先**�
 
 [下载与快速开始（`v0.2.2`）](#快速开始与下载) · [v0.2 更新亮点](#v02-核心更新) · [内置新手指引](#内置新手指引与数据解读) · [专注画像](#看懂专注画像) · [完整使用指南](USER_GUIDE.md)
 
-![MyLifeOS 规划页，左侧是待办池，右侧是有颜色区分的任务时间线](docs/profile-ui/planner-desktop.png)
+![MyLifeOS v0.2.2 桌面规划页：待安排、Plan A 比例时间轴、自动分列与昼景专注卡](docs/profile-ui/planner-desktop.png)
 
-*桌面规划页示例数据（截图拍自 `83235af` 历史基线，早于 W5C Plan A 比例时间轴、深色任务块、新手指引及圆角图标更新）。*
+*`v0.2.2` 桌面规划页实拍（合成示例数据）—— 30 分钟比例时间轴、重叠任务自动分列（`14:00` + `14:30`）、紧凑非整刻块（`13:07 · 25m`）、昼景专注卡与圆角启动图标。*
+
+<details>
+<summary>查看深色规划页（tonal 深色任务块）与新版「新增习惯」表单</summary>
+
+![MyLifeOS v0.2.2 深色模式桌面规划页与夜景专注卡](docs/profile-ui/planner-dark-desktop.png)
+
+![MyLifeOS v0.2.2 拆分后的「新增习惯」完整表单与底部固定操作栏](docs/profile-ui/habit-form-desktop.png)
+
+</details>
 
 ## v0.2 核心更新
 
@@ -47,11 +56,13 @@ MyLifeOS 是一款面向备考、科研和长期个人项目的**离线优先**�
 - **零数据污染**：导览中的示意数值不会写入你的业务库；指引完成/跳过状态保存在独立偏好键 `mylifeos_onboarding_v1`，完全不改动 `schema v1–v8` 备份结构。
 - **随时重开**：需要复习时，在「设置 → 使用指引」重新进入，或在「画像 → 看图指引」单独打开图表讲解。
 
+![MyLifeOS v0.2.2 内置 ①–⑤ 画像数据解读弹窗](docs/profile-ui/data-guide-desktop.png)
+
 ## 看懂专注画像
 
-![专注画像浅色界面，显示近 30 日的彩色方块、单日任务明细和四类投入占比](docs/profile-ui/profile-dot-matrix-desktop.png)
+![专注画像浅色界面：4 个 KPI 瓦片、近 30 日点阵矩阵、四色占比与年度热力图](docs/profile-ui/profile-dot-matrix-desktop.png)
 
-*示例日计划 300 分钟、实测专注 210 分钟，差额 90 分钟。右侧明细列出这 210 分钟分别花在哪些任务上。*
+*`v0.2.2` 专注画像实拍（合成示例数据）—— 顶部 4 项核心指标、近 30 日实测点阵与灰色计划差额、完成圆环与趋势条、四色胶囊占比及 2026 年度热力图。*
 
 - **顶部 4 个核心指标**：区分**实际专注**（仅统计计时器真实保存的秒数）与**历史估算**（手动勾完但未计时的任务及保留的历史时长），同时展示**完成任务**数与**计划达成**（封顶 100%）。
 - **专注投入矩阵（`近 30 日 / 近 60 日`）**：每列代表一天，彩色方块按约 30 分钟一格展示实测投入，灰色方块表示未完成的计划差额。悬停或轻点某列可更新底部汇总条；再点同一列（或点「详情 ›」）即可查看每项任务的起止时间与完成状态。
@@ -61,11 +72,11 @@ MyLifeOS 是一款面向备考、科研和长期个人项目的**离线优先**�
 方块是视觉取整摘要，明细与汇总先累加底层实测秒数再做显示取整。已完成和主动停止的专注均计入实测，暂停与休息时间从中扣除。
 
 <details>
-<summary>查看深色模式和年度热力图</summary>
+<summary>查看深色模式画像与年度月柱视图</summary>
 
 ![深色模式下的专注画像与投入占比](docs/profile-ui/profile-dot-matrix-dark-desktop.png)
 
-![以日期为单位展示长期专注节奏的年度热力图](docs/profile-ui/compact-heatmap-desktop.png)
+![切换为「月柱」视图的 12 个月年度专注统计](docs/profile-ui/compact-heatmap-desktop.png)
 
 </details>
 
@@ -131,4 +142,4 @@ MyLifeOS 最适合需要**把重复习惯、每天的排期和实测专注记录
 
 - [画像设计（W5C 之前基线）](docs/PROFILE_FOCUS_INTERACTION_PLAN.md) · [发布检查表（0.1.2–0.1.10 历史记录）](RELEASE_CHECKS.md)
 - [安卓 0.1.4 实现说明](docs/android/IMPLEMENTATION.md) · [安卓验证记录](docs/android/VALIDATION.md)
-- `docs/profile-ui/` 截图拍自 `83235af`（早于 W5C Plan A 时间轴、深色任务块、新手指引与圆角图标更新）。本机 `experiments/` 历史记录原样保留。
+- `docs/profile-ui/` 下的 7 张桌面截图（`planner-desktop.png`、`planner-dark-desktop.png`、`profile-dot-matrix-desktop.png`、`profile-dot-matrix-dark-desktop.png`、`compact-heatmap-desktop.png`、`data-guide-desktop.png`、`habit-form-desktop.png`）均为 **`v0.2.2`** 实拍（合成示例数据）。本机 `experiments/` 历史记录原样保留。

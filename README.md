@@ -8,9 +8,18 @@ MyLifeOS is an offline-first productivity app for exam prep, research, and long-
 
 [Downloads (`v0.2.2`)](#quick-start--downloads) · [What’s new](#whats-new-in-v02) · [Focus Profile](#read-your-focus-profile) · [Quick tour](#built-in-onboarding-and-data-guide) · [Full user guide](USER_GUIDE.en.md)
 
-![MyLifeOS desktop planner with the inbox on the left and color-coded tasks on the Timeline](docs/profile-ui/planner-desktop.png)
+![MyLifeOS v0.2.2 desktop planner with the Inbox, Plan A proportional timeline, overlapping lanes, and day-sky Focus Hero](docs/profile-ui/planner-desktop.png)
 
-*Desktop planner example (historical screenshot from `83235af`, prior to the W5C Plan A timeline, tonal dark blocks, onboarding guide, and rounded icons).*
+*Desktop planner running `v0.2.2` with synthetic sample data — unified 30-minute proportional timeline, automatic lane packing (`14:00` + `14:30`), compact off-grid task (`13:07 · 25m`), day-sky Focus Hero, and rounded launcher icon.*
+
+<details>
+<summary>See the dark theme planner (tonal dark task blocks) and New Habit form</summary>
+
+![MyLifeOS v0.2.2 dark mode desktop planner with tonal dark task blocks and night-sky Focus Hero](docs/profile-ui/planner-dark-desktop.png)
+
+![MyLifeOS v0.2.2 split New Habit creation form with P1 semantic colour and pinned footer](docs/profile-ui/habit-form-desktop.png)
+
+</details>
 
 ## What’s new in v0.2
 
@@ -47,11 +56,13 @@ Create a weekday habit called “Read papers” with two 30-minute sessions per 
 - **Zero data pollution**: Preview numbers inside the guide are never written to your database. Onboarding state lives in a separate local preference key (`mylifeos_onboarding_v1`), leaving backup schemas `v1–v8` completely unchanged.
 - **On-demand replay**: Open either guide anytime from **Settings → Help & guide**, or jump straight to chart explanations via **Profile → Guide**.
 
+![MyLifeOS v0.2.2 interactive 1-to-5 data reading guide over the Focus Profile](docs/profile-ui/data-guide-desktop.png)
+
 ## Read your Focus Profile
 
-![Light theme Focus Profile with a 30-day matrix, individual session details and a four-category time breakdown](docs/profile-ui/profile-dot-matrix-desktop.png)
+![Light theme Focus Profile with KPIs, 30-day dot matrix, focus mix bar, and annual heatmap](docs/profile-ui/profile-dot-matrix-desktop.png)
 
-*Example day: 300 minutes planned and 210 minutes measured (a 90-minute gap). The detail panel shows which tasks make up those 210 minutes.*
+*Focus Profile (`v0.2.2`) showing 4 KPI tiles, 30-day dot matrix with gray plan-gap cells, completion ring + sparkline, four-colour capsule mix bar, and the 2026 annual heatmap.*
 
 - **Top 4 KPIs**: Distinguish **Measured** focus (saved timer seconds only) from **Historical est.** (manually completed tasks without a timer plus retained history), alongside **Completed** count and **Plan attainment** (capped at 100%).
 - **Focus dot matrix (`30d / 60d`)**: Each column is one day. Coloured blocks summarize measured focus in roughly 30-minute units, and gray blocks show unfinished planned time. Select a day to update the readout bar; click it again (or click **Details ›**) for task-level start/end times and completion state.
@@ -61,11 +72,11 @@ Create a weekday habit called “Read papers” with two 30-minute sessions per 
 Blocks are rounded for visual clarity; totals and details sum exact underlying seconds before display rounding. Completed and manually stopped focus sessions both count, while pauses and breaks are excluded.
 
 <details>
-<summary>See the dark theme and yearly heatmap</summary>
+<summary>See the dark theme Profile and annual monthly bars</summary>
 
 ![Dark theme Focus Profile with the color-coded time breakdown](docs/profile-ui/profile-dot-matrix-dark-desktop.png)
 
-![Yearly heatmap showing longer-term focus patterns by day](docs/profile-ui/compact-heatmap-desktop.png)
+![Focus Profile switched to the 12-month bar overview](docs/profile-ui/compact-heatmap-desktop.png)
 
 </details>
 
@@ -131,4 +142,4 @@ Built with **React 18**, **TypeScript**, **Vite**, **Electron**, and **Capacitor
 
 - [Profile design (pre-W5C baseline)](docs/PROFILE_FOCUS_INTERACTION_PLAN.md) · [Release checks (0.1.2–0.1.10 notes)](RELEASE_CHECKS.md)
 - [Android 0.1.4 implementation notes](docs/android/IMPLEMENTATION.md) · [Android validation log](docs/android/VALIDATION.md)
-- Screenshots under `docs/profile-ui/` were captured from `83235af` (prior to W5C Plan A timeline, dark task blocks, onboarding guide, and rounded-icon updates). Local `experiments/` records are preserved unedited.
+- All desktop screenshots under `docs/profile-ui/` (`planner-desktop.png`, `planner-dark-desktop.png`, `profile-dot-matrix-desktop.png`, `profile-dot-matrix-dark-desktop.png`, `compact-heatmap-desktop.png`, `data-guide-desktop.png`, `habit-form-desktop.png`) were captured directly from **`v0.2.2`** with synthetic sample data. Local `experiments/` records are preserved unedited.
