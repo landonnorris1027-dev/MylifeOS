@@ -11,11 +11,11 @@
 
 | 项目 | 数量 | 说明 |
 | --- | --- | --- |
-| 选择器契约 | 180 | 测试直接查询的 DOM 选择器 |
-| 依赖它们的测试文件 | 30 | 改契约的影响面 |
-| 直接断言的可见文案 | 87 | 文案改动会断的断言 |
+| 选择器契约 | 184 | 测试直接查询的 DOM 选择器 |
+| 依赖它们的测试文件 | 31 | 改契约的影响面 |
+| 直接断言的可见文案 | 92 | 文案改动会断的断言 |
 | 结构 | 4 | 依赖 DOM 层级或兄弟顺序 |
-| 类名 | 88 | 依赖样式类名 |
+| 类名 | 92 | 依赖样式类名 |
 | 组合 | 8 | 组合选择器 |
 | 语义 | 65 | 依赖 role / aria-* / data-* / title 等语义属性 |
 | 标签 | 15 | 只依赖标签名 |
@@ -48,7 +48,7 @@ _依赖 DOM 层级或兄弟顺序 · 4 条_
 
 ## 类名契约（改样式类就断）
 
-_依赖样式类名 · 88 条_
+_依赖样式类名 · 92 条_
 
 | 选择器 | 使用处 | 使用者 |
 | --- | --- | --- |
@@ -71,12 +71,16 @@ _依赖样式类名 · 88 条_
 | `.h-fg-readout` | 1 | `components/h-redesign.test.tsx` |
 | `.h-hero-panel.is-day` | 1 | `components/h-redesign.test.tsx` |
 | `.h-hero-panel.is-night` | 1 | `components/h-redesign.test.tsx` |
+| `.h-live-session-pill` | 1 | `components/mobile-focus-hero.test.tsx` |
+| `.h-mobile-focus-hero` | 1 | `components/mobile-focus-hero.test.tsx` |
 | `.h-prio-pills` | 1 | `components/h-redesign.test.tsx` |
 | `.h-slot-grid button` | 1 | `components/h-redesign.test.tsx` |
 | `.h-slot-pick-item` | 1 | `components/h-redesign.test.tsx` |
 | `.h-unplan-btn` | 1 | `components/h-redesign.test.tsx` |
 | `.motion-clock-digits` | 1 | `components/PomodoroTimer.test.tsx` |
 | `.motion-container` | 1 | `app-views.a11y.test.tsx` |
+| `.motion-focus-close` | 1 | `components/mobile-focus-hero.test.tsx` |
+| `.motion-focus-overlay` | 1 | `components/mobile-focus-hero.test.tsx` |
 | `.motion-focus-primary` | 2 | `components/PomodoroTimer.test.tsx`<br>`m04-focus-reliability.test.tsx` |
 | `.motion-saved-actions` | 1 | `components/PomodoroTimer.test.tsx` |
 | `.motion-secondary` | 1 | `m04-focus-reliability.test.tsx` |
@@ -118,12 +122,12 @@ _依赖样式类名 · 88 条_
 | `.w5c-cal-hour` | 1 | `components/w5c-desktop.test.tsx` |
 | `.w5c-dur-pill` | 1 | `components/w5c-desktop.test.tsx` |
 | `.w5c-heat-week span` | 1 | `components/w5c-desktop.test.tsx` |
-| `.w5c-hero-progress` | 1 | `components/w5c-desktop.test.tsx` |
-| `.w5c-hero-timer` | 1 | `components/w5c-desktop.test.tsx` |
-| `.w5c-hero.is-day` | 1 | `components/w5c-desktop.test.tsx` |
-| `.w5c-hero.is-night` | 1 | `components/w5c-desktop.test.tsx` |
-| `.w5c-hpri` | 1 | `components/w5c-desktop.test.tsx` |
-| `.w5c-hsec` | 1 | `components/w5c-desktop.test.tsx` |
+| `.w5c-hero-progress` | 2 | `components/mobile-focus-hero.test.tsx`<br>`components/w5c-desktop.test.tsx` |
+| `.w5c-hero-timer` | 2 | `components/mobile-focus-hero.test.tsx`<br>`components/w5c-desktop.test.tsx` |
+| `.w5c-hero.is-day` | 2 | `components/mobile-focus-hero.test.tsx`<br>`components/w5c-desktop.test.tsx` |
+| `.w5c-hero.is-night` | 2 | `components/mobile-focus-hero.test.tsx`<br>`components/w5c-desktop.test.tsx` |
+| `.w5c-hpri` | 2 | `components/mobile-focus-hero.test.tsx`<br>`components/w5c-desktop.test.tsx` |
+| `.w5c-hsec` | 2 | `components/mobile-focus-hero.test.tsx`<br>`components/w5c-desktop.test.tsx` |
 | `.w5c-kpi-tile` | 1 | `components/w5c-desktop.test.tsx` |
 | `.w5c-mat-col` | 1 | `components/w5c-desktop.test.tsx` |
 | `.w5c-prof-top-right .w5c-seg-pill button` | 1 | `components/w5c-desktop.test.tsx` |
@@ -147,8 +151,8 @@ _组合选择器 · 8 条_
 
 | 选择器 | 使用处 | 使用者 |
 | --- | --- | --- |
-| `#hDaySky` | 2 | `components/h-redesign.test.tsx`<br>`components/w5c-desktop.test.tsx` |
-| `#hNightSky` | 2 | `components/h-redesign.test.tsx`<br>`components/w5c-desktop.test.tsx` |
+| `#hDaySky` | 3 | `components/h-redesign.test.tsx`<br>`components/mobile-focus-hero.test.tsx`<br>`components/w5c-desktop.test.tsx` |
+| `#hNightSky` | 3 | `components/h-redesign.test.tsx`<br>`components/mobile-focus-hero.test.tsx`<br>`components/w5c-desktop.test.tsx` |
 | `#settings-appearance` | 1 | `components/h-redesign.test.tsx` |
 | `li strong` | 1 | `components/CompletedFocusDistribution.test.tsx` |
 | `nav button` | 2 | `app-views.a11y.test.tsx`<br>`components/OnboardingGuide.test.tsx` |
@@ -268,6 +272,8 @@ _只依赖标签名 · 15 条_
 | 2026-10-09 | `components/CompletedFocusDistribution.test.tsx` |
 | 2026-12-29 | `ui/date-picker.test.tsx` |
 | 22:00 | `components/w5c-desktop.test.tsx` |
+| 44:27 | `components/mobile-focus-hero.test.tsx` |
+| 44:29 | `components/mobile-focus-hero.test.tsx` |
 | 50% | `m05-statistics-accuracy.test.tsx` |
 | <1 min | `components/CompletedFocusDistribution.test.tsx` |
 | D:/Backups/full-only.json | `components/M03Restore.test.tsx` |
@@ -295,14 +301,17 @@ _只依赖标签名 · 15 条_
 | 任务 B | `ui/toast.test.tsx` |
 | 任务: 日期无效 x2 | `components/M03Restore.test.tsx` |
 | 休息 | `m04-focus-reliability.test.tsx` |
+| 六级词汇 | `components/mobile-focus-hero.test.tsx` |
 | 删除未完成 | `components/DeleteButton.test.tsx` |
 | 取消 | `components/M03Restore.test.tsx` |
 | 名称重复 | `ui/field.test.tsx` |
 | 外观 | `components/h-redesign.test.tsx` |
 | 如何看懂画像数据 | `components/OnboardingGuide.test.tsx` |
+| 完成 | `components/mobile-focus-hero.test.tsx` |
 | 完成明细 | `components/h-redesign.test.tsx`<br>`components/w5c-desktop.test.tsx` |
 | 完整 v8 备份包含会话、排期精度、撤销保留的历史时长、可选专注默认模式与手动任务无优先级 | `components/M03Restore.test.tsx` |
 | 小时 | `ui/field.test.tsx` |
+| 展开 | `components/mobile-focus-hero.test.tsx` |
 | 已保存 | `components/dialog-actions.test.tsx` |
 | 已删除 | `components/DeleteButton.test.tsx` |
 | 已取消或未完成完整 v8 备份，已停止导出兼容备份。 | `components/M03Restore.test.tsx` |
@@ -314,7 +323,7 @@ _只依赖标签名 · 15 条_
 | 数学真题精练 | `components/FocusCharts.test.tsx` |
 | 数据归你自己 | `components/OnboardingGuide.test.tsx` |
 | 日期范围 | `components/h-redesign.test.tsx` |
-| 暂停 | `components/PomodoroTimer.test.tsx`<br>`components/w5c-desktop.test.tsx` |
+| 暂停 | `components/PomodoroTimer.test.tsx`<br>`components/mobile-focus-hero.test.tsx`<br>`components/w5c-desktop.test.tsx` |
 | 暂无已完成任务的实际计时 | `components/CompletedFocusDistribution.test.tsx` |
 | 最多 60 字 | `ui/field.test.tsx` |
 | 未能创建当前数据备份，已停止恢复。 | `components/HabitConfig.test.tsx`<br>`components/M03Restore.test.tsx` |
@@ -327,7 +336,7 @@ _只依赖标签名 · 15 条_
 | 管理已有习惯 (0) | `components/h-redesign.test.tsx` |
 | 线性代数错题 | `components/h-redesign.test.tsx` |
 | 结束后播放提示 | `ui/field.test.tsx` |
-| 继续 | `components/PomodoroTimer.test.tsx` |
+| 继续 | `components/PomodoroTimer.test.tsx`<br>`components/mobile-focus-hero.test.tsx` |
 | 自选星期 | `components/h-redesign.test.tsx` |
 | 要恢复 | `components/M03Restore.test.tsx` |
 | 计时器启动失败，请重试。 | `components/PomodoroTimer.test.tsx` |
