@@ -11,11 +11,11 @@
 
 | 项目 | 数量 | 说明 |
 | --- | --- | --- |
-| 选择器契约 | 184 | 测试直接查询的 DOM 选择器 |
+| 选择器契约 | 186 | 测试直接查询的 DOM 选择器 |
 | 依赖它们的测试文件 | 31 | 改契约的影响面 |
-| 直接断言的可见文案 | 92 | 文案改动会断的断言 |
+| 直接断言的可见文案 | 91 | 文案改动会断的断言 |
 | 结构 | 4 | 依赖 DOM 层级或兄弟顺序 |
-| 类名 | 92 | 依赖样式类名 |
+| 类名 | 94 | 依赖样式类名 |
 | 组合 | 8 | 组合选择器 |
 | 语义 | 65 | 依赖 role / aria-* / data-* / title 等语义属性 |
 | 标签 | 15 | 只依赖标签名 |
@@ -48,7 +48,7 @@ _依赖 DOM 层级或兄弟顺序 · 4 条_
 
 ## 类名契约（改样式类就断）
 
-_依赖样式类名 · 92 条_
+_依赖样式类名 · 94 条_
 
 | 选择器 | 使用处 | 使用者 |
 | --- | --- | --- |
@@ -122,12 +122,14 @@ _依赖样式类名 · 92 条_
 | `.w5c-cal-hour` | 1 | `components/w5c-desktop.test.tsx` |
 | `.w5c-dur-pill` | 1 | `components/w5c-desktop.test.tsx` |
 | `.w5c-heat-week span` | 1 | `components/w5c-desktop.test.tsx` |
+| `.w5c-hero-expand` | 1 | `components/mobile-focus-hero.test.tsx` |
 | `.w5c-hero-progress` | 2 | `components/mobile-focus-hero.test.tsx`<br>`components/w5c-desktop.test.tsx` |
 | `.w5c-hero-timer` | 2 | `components/mobile-focus-hero.test.tsx`<br>`components/w5c-desktop.test.tsx` |
-| `.w5c-hero.is-day` | 2 | `components/mobile-focus-hero.test.tsx`<br>`components/w5c-desktop.test.tsx` |
+| `.w5c-hero.is-compact.is-day` | 1 | `components/mobile-focus-hero.test.tsx` |
+| `.w5c-hero.is-day` | 1 | `components/w5c-desktop.test.tsx` |
 | `.w5c-hero.is-night` | 2 | `components/mobile-focus-hero.test.tsx`<br>`components/w5c-desktop.test.tsx` |
 | `.w5c-hpri` | 2 | `components/mobile-focus-hero.test.tsx`<br>`components/w5c-desktop.test.tsx` |
-| `.w5c-hsec` | 2 | `components/mobile-focus-hero.test.tsx`<br>`components/w5c-desktop.test.tsx` |
+| `.w5c-hsec` | 1 | `components/w5c-desktop.test.tsx` |
 | `.w5c-kpi-tile` | 1 | `components/w5c-desktop.test.tsx` |
 | `.w5c-mat-col` | 1 | `components/w5c-desktop.test.tsx` |
 | `.w5c-prof-top-right .w5c-seg-pill button` | 1 | `components/w5c-desktop.test.tsx` |
@@ -311,7 +313,6 @@ _只依赖标签名 · 15 条_
 | 完成明细 | `components/h-redesign.test.tsx`<br>`components/w5c-desktop.test.tsx` |
 | 完整 v8 备份包含会话、排期精度、撤销保留的历史时长、可选专注默认模式与手动任务无优先级 | `components/M03Restore.test.tsx` |
 | 小时 | `ui/field.test.tsx` |
-| 展开 | `components/mobile-focus-hero.test.tsx` |
 | 已保存 | `components/dialog-actions.test.tsx` |
 | 已删除 | `components/DeleteButton.test.tsx` |
 | 已取消或未完成完整 v8 备份，已停止导出兼容备份。 | `components/M03Restore.test.tsx` |

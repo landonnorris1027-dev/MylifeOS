@@ -669,6 +669,7 @@ export default function App() {
             {restoredTimerState && !activeTask && !(restoredTimerState.mode === 'focus' && restoredTimerState.focusCompleted) && (
               <div className="h-mobile-focus-hero">
                 <DesktopFocusPanel
+                  variant="compact"
                   activeTask={null}
                   fallbackTask={mobileRunningTask}
                   restoredState={restoredTimerState}
