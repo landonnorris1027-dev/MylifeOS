@@ -118,18 +118,18 @@ describe('mobile active focus hero card', () => {
       closeBtn!.click();
     });
 
-    // Day-mode illustrated hero card replaces the plain session pill.
+    // Compact day-mode illustrated hero card replaces the plain session pill.
     expect(container.querySelector('.h-live-session-pill')).toBeNull();
     const heroWrapper = container.querySelector('.h-mobile-focus-hero');
     expect(heroWrapper).not.toBeNull();
-    expect(heroWrapper?.querySelector('.w5c-hero.is-day')).not.toBeNull();
+    expect(heroWrapper?.querySelector('.w5c-hero.is-compact.is-day')).not.toBeNull();
     expect(heroWrapper?.querySelector('#hDaySky')).not.toBeNull();
     expect(heroWrapper?.textContent).toContain('六级词汇');
     expect(heroWrapper?.querySelector('.w5c-hero-timer')?.textContent).toBe('44:29');
     expect(heroWrapper?.querySelector('.w5c-hero-progress')).not.toBeNull();
     expect(heroWrapper?.textContent).toContain('暂停');
     expect(heroWrapper?.textContent).toContain('完成');
-    expect(heroWrapper?.textContent).toContain('展开');
+    expect(heroWrapper?.querySelectorAll('.w5c-hero-expand')).toHaveLength(1);
 
     // Live countdown advances second-by-second.
     await act(async () => {
@@ -153,10 +153,9 @@ describe('mobile active focus hero card', () => {
     });
     expect(heroWrapper?.textContent).toContain('继续');
 
-    // Expand reopens the full-screen day/night PomodoroTimer overlay.
-    const expandBtn = Array.from(heroWrapper?.querySelectorAll('.w5c-hsec') || [])
-      .find((btn) => btn.textContent?.includes('展开')) as HTMLButtonElement | undefined;
-    expect(expandBtn).not.toBeUndefined();
+    // Expand icon button reopens the full-screen day/night PomodoroTimer overlay.
+    const expandBtn = heroWrapper?.querySelector('.w5c-hero-expand') as HTMLButtonElement | null;
+    expect(expandBtn).not.toBeNull();
     await act(async () => {
       expandBtn!.click();
       await Promise.resolve();

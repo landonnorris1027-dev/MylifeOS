@@ -10,6 +10,7 @@ interface DesktopFocusPanelProps {
   activeTask: Task | null;
   fallbackTask: Task | null;
   restoredState: TimerSessionSnapshot | null;
+  variant?: 'default' | 'compact';
   onStartFocus: (task: Task) => void;
   onTogglePause?: () => void;
   onOpenCurrentSession: () => void;
@@ -32,6 +33,7 @@ export const DesktopFocusPanel: React.FC<DesktopFocusPanelProps> = ({
   activeTask,
   fallbackTask,
   restoredState,
+  variant = 'default',
   onStartFocus,
   onTogglePause,
   onOpenCurrentSession,
@@ -111,6 +113,100 @@ export const DesktopFocusPanel: React.FC<DesktopFocusPanelProps> = ({
       startTime: displayStartTime,
     }).end)} · `
     : '';
+
+  const compactMeta = displayDuration > 0
+    ? `${timeRangeText}${displayDuration}${zh ? '分钟' : 'm'} · ${priorityTag(displayPriority, zh)}`
+    : (zh ? '从左侧添加任务开始今日计划' : 'Add a task to start your day');
+
+  if (variant === 'compact') {
+    return (
+      <section
+        className={`w5c-hero is-compact ${isDarkTheme ? 'is-night' : 'is-day'}`}
+        data-slot="w5c-focus-hero"
+        aria-label={statusText}
+      >
+        {isDarkTheme ? <NightHeroArtwork /> : <DayHeroArtwork />}
+        <div className="w5c-hero-body w5c-hero-compact-top">
+          <div className="w5c-hero-compact-info">
+            <div className="w5c-hero-compact-title">
+              <i className={`w5c-hero-dot${isRunning ? '' : ' is-paused'}`} aria-hidden="true" />
+              <h2>{displayName}</h2>
+            </div>
+            <p>{compactMeta}</p>
+          </div>
+          <div className="w5c-hero-timer" aria-live="off">{formatClock(displaySeconds)}</div>
+        </div>
+        <div className="w5c-hero-controls">
+          {hasSession && (
+            <div className="w5c-hero-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progressPct)}>
+              <i style={{ width: `${progressPct.toFixed(1)}%` }} />
+            </div>
+          )}
+          <div className="w5c-hero-compact-bottom">
+            <div className="w5c-hero-acts">
+              {hasSession ? (
+                <>
+                  <button
+                    type="button"
+                    className="w5c-hpri"
+                    onClick={isSaved ? onOpenCurrentSession : (onTogglePause || onOpenCurrentSession)}
+                  >
+                    {isSaved ? <Coffee size={12} aria-hidden="true" /> : isRunning ? <Pause size={12} aria-hidden="true" /> : <Play size={12} fill="currentColor" aria-hidden="true" />}
+                    <span>{isSaved ? (zh ? '开始休息' : 'Break') : isRunning ? (zh ? '暂停' : 'Pause') : (zh ? '继续' : 'Resume')}</span>
+                  </button>
+                  {displayTask && !isBreak && !isSaved && (
+                    <button
+                      type="button"
+                      className="w5c-hsec"
+                      onClick={() => onToggleComplete(displayTask)}
+                    >
+                      <Check size={12} aria-hidden="true" />
+                      <span>{zh ? '完成' : 'Done'}</span>
+                    </button>
+                  )}
+                </>
+              ) : (
+                displayTask && (
+                  <>
+                    <button
+                      type="button"
+                      className="w5c-hpri"
+                      onClick={() => onStartFocus(displayTask)}
+                    >
+                      <Play size={12} fill="currentColor" aria-hidden="true" />
+                      <span>{zh ? '开始专注' : 'Start focus'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="w5c-hsec"
+                      onClick={() => onToggleComplete(displayTask)}
+                    >
+                      <Check size={12} aria-hidden="true" />
+                      <span>{zh ? '完成' : 'Done'}</span>
+                    </button>
+                  </>
+                )
+              )}
+            </div>
+            {(hasSession || displayTask) && (
+              <button
+                type="button"
+                className="w5c-hero-expand"
+                aria-label={zh ? '打开全屏专注' : 'Open focus timer'}
+                title={zh ? '打开全屏专注' : 'Open focus timer'}
+                onClick={() => {
+                  if (hasSession) onOpenCurrentSession();
+                  else if (displayTask) onStartFocus(displayTask);
+                }}
+              >
+                <Maximize2 size={12} aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section
