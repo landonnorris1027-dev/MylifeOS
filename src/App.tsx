@@ -21,6 +21,7 @@ import ContributionGraph from './components/ContributionGraph';
 import ProfileStats from './components/ProfileStats';
 import MobileProfileH from './components/MobileProfileH';
 import MobileSettingsView from './components/MobileSettingsView';
+import DesktopFocusPanel from './components/DesktopFocusPanel';
 import DesktopW5CWorkbench from './components/DesktopW5CWorkbench';
 import DesktopSettingsView from './components/DesktopSettingsView';
 import DesktopProfileW5C from './components/DesktopProfileW5C';
@@ -216,21 +217,22 @@ export default function App() {
   } = actions;
 
   useTaskLayout(motionRef, inboxTasks, scheduledTasks, `${view}:${selectedDate}:${mobilePane}`);
-  const [mobileLiveSeconds, setMobileLiveSeconds] = React.useState(0);
-  React.useEffect(() => {
-    const base = restoredTimerState ? restoredTimerState.remainingSeconds : 0;
-    setMobileLiveSeconds(base);
-    if (!restoredTimerState?.isActive || base <= 0) return undefined;
-    const startedAt = Date.now();
-    const id = window.setInterval(() => {
-      setMobileLiveSeconds(Math.max(0, base - Math.floor((Date.now() - startedAt) / 1000)));
-    }, 250);
-    return () => window.clearInterval(id);
-  }, [restoredTimerState?.timerId, restoredTimerState?.mode, restoredTimerState?.remainingSeconds, restoredTimerState?.isActive]);
-  const formatLiveMmSs = (secs: number) => {
-    const safe = Math.max(0, Math.floor(secs));
-    return `${String(Math.floor(safe / 60)).padStart(2, '0')}:${String(safe % 60).padStart(2, '0')}`;
-  };
+  const mobileRunningTask = React.useMemo<Task | null>(() => {
+    if (!restoredTimerState) return null;
+    const matched = (state.dailyData?.tasks || []).find((task) => task.id === restoredTimerState.taskId);
+    if (matched) return matched;
+    return {
+      id: restoredTimerState.taskId,
+      habitId: restoredTimerState.taskHabitId,
+      origin: restoredTimerState.taskHabitId ? 'habit' : 'manual',
+      name: restoredTimerState.taskName,
+      priority: restoredTimerState.taskPriority,
+      status: 'scheduled',
+      date: restoredTimerState.taskDate,
+      durationMinutes: restoredTimerState.taskDurationMinutes,
+      startTime: restoredTimerState.taskStartTime,
+    };
+  }, [restoredTimerState, state.dailyData?.tasks]);
   const formatHours = (minutes: number) => (minutes / 60).toFixed(1);
   const formatDurZh = (minutes: number) => {
     if (minutes < 60) return language === 'zh' ? `${minutes} 分钟` : `${minutes}m`;
@@ -665,20 +667,17 @@ export default function App() {
               <i style={{ width: `${mobileDonePct}%` }} />
             </div>
             {restoredTimerState && !activeTask && !(restoredTimerState.mode === 'focus' && restoredTimerState.focusCompleted) && (
-              <button
-                type="button"
-                className="h-live-session-pill"
-                onClick={() => void openCurrentSession()}
-                aria-label={language === 'zh' ? '回到当前计时' : 'Return to active timer'}
-              >
-                <span className={`h-live-dot${restoredTimerState.isActive ? ' is-running' : ''}`} aria-hidden="true" />
-                <span className="h-live-name">
-                  {restoredTimerState.mode === 'break'
-                    ? (language === 'zh' ? '休息' : 'Break')
-                    : restoredTimerState.taskName}
-                </span>
-                <span className="h-live-clock">{formatLiveMmSs(mobileLiveSeconds)}</span>
-              </button>
+              <div className="h-mobile-focus-hero">
+                <DesktopFocusPanel
+                  activeTask={null}
+                  fallbackTask={mobileRunningTask}
+                  restoredState={restoredTimerState}
+                  onStartFocus={(task) => void handleDirectFocus(task)}
+                  onTogglePause={() => void toggleCurrentSession()}
+                  onOpenCurrentSession={() => void openCurrentSession()}
+                  onToggleComplete={handleMobileQuickToggleDone}
+                />
+              </div>
             )}
           </div>
         ) : (
